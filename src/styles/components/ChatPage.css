@@ -1,0 +1,8 @@
+/* ChatPage.css - Styling for chat page layout with Times New Roman */
+
+.chat-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  font-family: 'Times New Roman', serif; /* Prioritize Times New Roman */
+}

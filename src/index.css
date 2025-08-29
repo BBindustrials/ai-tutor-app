@@ -1,13 +1,24 @@
+/* index.css - Global styles with Times New Roman as dominant font */
+
 body {
   margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
-    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
-    sans-serif;
+  font-family: 'Times New Roman', serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  color: #000000; /* Default text color to match MarkdownRenderer */
 }
 
 code {
-  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
-    monospace;
+  font-family: 'Courier New', monospace; /* Consistent with MarkdownRenderer */
+}
+
+/* Reset heading colors to avoid browser defaults */
+h1, h2, h3, h4, h5, h6 {
+  color: #000000; /* Default to black, overridden by component-specific styles */
+}
+
+/* Ensure no global color overrides for bold text */
+strong {
+    color: #333333; /* Dark gray, or choose your preferred color */
+    font-weight: bold; /* Ensure boldness is retained */
 }

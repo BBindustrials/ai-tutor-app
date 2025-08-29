@@ -1,0 +1,131 @@
+.history-wrapper {
+  padding: 20px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.history-title {
+  font-size: 2rem;
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+.history-container {
+  display: flex;
+  gap: 20px;
+}
+
+.session-list {
+  flex: 1;
+  max-width: 300px;
+}
+
+.session-list h2 {
+  font-size: 1.5rem;
+  margin-bottom: 10px;
+}
+
+.session-list ul {
+  list-style: none;
+  padding: 0;
+}
+
+.session-item {
+  padding: 10px;
+  cursor: pointer;
+  border-bottom: 1px solid #ddd;
+}
+
+.session-item:hover {
+  background-color: #f5f5f5;
+}
+
+.session-item.selected {
+  background-color: #e0e0e0;
+  font-weight: bold;
+}
+
+.session-title {
+  font-size: 1.1rem;
+}
+
+.session-timestamp {
+  font-size: 0.9rem;
+  color: #666;
+}
+
+.session-messages {
+  flex: 2;
+  padding: 20px;
+  background-color: #fff;
+  border: 1px solid #ddd;
+  border-radius: 5px;
+}
+
+.session-messages h2 {
+  font-size: 1.5rem;
+  margin-bottom: 15px;
+}
+
+.messages-container {
+  max-height: 500px;
+  overflow-y: auto;
+}
+
+/* History.css additions */
+.history-filters {
+  margin-bottom: 20px;
+  padding: 10px;
+  background: #f5f5f5;
+  border-radius: 8px;
+}
+
+.filter-select {
+  padding: 5px 10px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  margin-left: 10px;
+}
+
+.session-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.chat-type-icon {
+  font-size: 1.2em;
+}
+
+.chat-type-name, .chat-type-badge {
+  background: #e9ecef;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 0.8em;
+  color: #6c757d;
+}
+
+.session-details {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 5px;
+  font-size: 0.9em;
+  color: #6c757d;
+}
+
+.no-session-selected {
+  text-align: center;
+  padding: 40px;
+  color: #6c757d;
+}
+
+.session-stats {
+  margin-top: 20px;
+  text-align: left;
+}
+
+.session-stats p {
+  margin: 5px 0;
+}

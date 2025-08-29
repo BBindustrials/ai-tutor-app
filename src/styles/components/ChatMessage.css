@@ -1,0 +1,245 @@
+/* src/styles/components/ChatMessage.css - Styling for chat messages with Times New Roman and blue-green theme */
+
+.chat-message {
+  display: flex;
+  gap: 15px;
+  padding: 15px;
+  margin: 10px 0;
+  max-width: 800px;
+  width: 100%;
+  font-family: 'Times New Roman', serif !important;
+  animation: fadeInUp 0.5s ease-out;
+}
+
+.user-message {
+  flex-direction: row-reverse;
+}
+
+.user-message .message-bubble {
+  background: linear-gradient(135deg, #e0f2fe 0%, #dbeafe 100%);
+  color: #000000;
+  border-radius: 12px 12px 0 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.assistant-message {
+  flex-direction: row;
+}
+
+.assistant-message .message-bubble {
+  background: #ffffff;
+  color: #000000;
+  border-radius: 12px 12px 12px 0;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+/* Override inline styles in AI responses */
+.assistant-message .markdown-content * {
+  color: inherit !important;
+  font-family: 'Times New Roman', serif !important;
+}
+
+.assistant-message .markdown-content h1,
+.assistant-message .markdown-content h2,
+.assistant-message .markdown-content h3,
+.assistant-message .markdown-content h4,
+.assistant-message .markdown-content h5,
+.assistant-message .markdown-content h6,
+.assistant-message .markdown-content strong,
+.assistant-message .markdown-content b,
+.assistant-message .markdown-content [style*="color"] {
+  color: #1e3a8a !important; /* Deep blue */
+}
+
+.assistant-message .markdown-content em,
+.assistant-message .markdown-content i {
+  color: #000000 !important;
+}
+
+.message-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.user-message .message-avatar {
+  background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 50%, #047857 100%);
+}
+
+.assistant-message .message-avatar {
+  background: linear-gradient(135deg, #047857 0%, #1e3a8a 50%, #0f172a 100%);
+}
+
+.avatar-icon {
+  font-size: 24px;
+}
+
+.message-content-wrapper {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.message-bubble {
+  padding: 15px;
+  font-size: 1em;
+  line-height: 1.6;
+}
+
+.message-footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.message-timestamp {
+  font-size: 0.85em;
+  color: #6c757d;
+  font-style: italic;
+}
+
+.tts-button {
+  background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 50%, #047857 100%);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  padding: 6px 12px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+.tts-button:hover {
+  transform: scale(1.05);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+.tts-button:focus {
+  outline: 2px solid #047857;
+  outline-offset: 2px;
+}
+
+.tts-button.speaking {
+  background: linear-gradient(135deg, #991b1b 0%, #dc2626 50%, #b91c1c 100%);
+}
+
+.tts-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.tts-icon {
+  font-size: 16px;
+}
+
+/* Animations */
+@keyframes fadeInUp {
+  0% { opacity: 0; transform: translateY(10px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+/* Responsive design */
+@media (max-width: 768px) {
+  .chat-message {
+    padding: 10px;
+    margin: 8px 0;
+  }
+
+  .message-bubble {
+    padding: 12px;
+    font-size: 0.95em;
+  }
+
+  .message-avatar {
+    width: 36px;
+    height: 36px;
+  }
+
+  .avatar-icon {
+    font-size: 20px;
+  }
+
+  .tts-button {
+    padding: 5px 10px;
+  }
+}
+
+@media (max-width: 480px) {
+  .chat-message {
+    padding: 8px;
+    margin: 5px 0;
+  }
+
+  .message-bubble {
+    padding: 10px;
+    font-size: 0.9em;
+  }
+
+  .message-timestamp {
+    font-size: 0.8em;
+  }
+}
+
+/* Dark mode support */
+@media (prefers-color-scheme: dark) {
+  .user-message .message-bubble {
+    background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%);
+    color: #e5e7eb;
+  }
+
+  .assistant-message .message-bubble {
+    background: #374151;
+    color: #e5e7eb;
+  }
+
+  .assistant-message .markdown-content h1,
+  .assistant-message .markdown-content h2,
+  .assistant-message .markdown-content h3,
+  .assistant-message .markdown-content h4,
+  .assistant-message .markdown-content h5,
+  .assistant-message .markdown-content h6,
+  .assistant-message .markdown-content strong,
+  .assistant-message .markdown-content b,
+  .assistant-message .markdown-content [style*="color"] {
+    color: #1e40af !important; /* Deep blue for dark mode */
+  }
+
+  .assistant-message .markdown-content em,
+  .assistant-message .markdown-content i {
+    color: #e5e7eb !important;
+  }
+
+  .message-timestamp {
+    color: #9ca3af;
+  }
+
+  .user-message .message-avatar {
+    background: linear-gradient(135deg, #1f2937 0%, #374151 100%);
+  }
+
+  .assistant-message .message-avatar {
+    background: linear-gradient(135deg, #374151 0%, #1e40af 50%, #1f2937 100%);
+  }
+
+  .tts-button {
+    background: linear-gradient(135deg, #1f2937 0%, #1e40af 50%, #22c55e 100%);
+  }
+
+  .tts-button.speaking {
+    background: linear-gradient(135deg, #7f1d1d 0%, #b91c1c 100%);
+  }
+}
+
+/* Accessibility */
+@media (prefers-reduced-motion: reduce) {
+  .chat-message, .tts-button {
+    animation: none !important;
+    transition: none !important;
+  }
+}

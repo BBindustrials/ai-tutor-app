@@ -1,0 +1,48 @@
+/* IDDGuide.css - Styling for IDDGuide component with Times New Roman and blue-green theme */
+
+.form-subtitle {
+  color: #1e3a8a !important; /* Deep blue */
+  font-size: 1.1rem;
+  margin-bottom: 20px;
+  text-align: center;
+  font-style: italic;
+  font-family: 'Times New Roman', serif !important;
+}
+
+.chatbot-tagline {
+  color: #1e3a8a !important; /* Deep blue */
+  font-size: 1.1rem;
+  margin: 10px 0 0;
+  opacity: 0.9;
+  font-style: italic;
+  font-family: 'Times New Roman', serif !important;
+}
+
+.form-group.full-width {
+  flex: 1;
+  padding: 0.75rem;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  font-size: 1rem;
+  font-family: 'Times New Roman', sans-serif;
+}
+
+.student-profile-form h2 {
+  color: #1e3a8a !important; /* Deep blue */
+  font-family: 'Times New Roman', serif !important;
+}
+
+.features-list h4 {
+  color: #1e3a8a !important; /* Deep blue */
+  font-family: 'Times New Roman', serif !important;
+}
+
+/* Dark Mode Support */
+@media (prefers-color-scheme: dark) {
+  .form-subtitle,
+  .chatbot-tagline,
+  .student-profile-form h2,
+  .features-list h4 {
+    color: #1e40af !important; /* Deep blue for dark mode */
+  }
+}
