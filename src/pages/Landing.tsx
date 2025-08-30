@@ -3,20 +3,17 @@ import { useNavigate } from 'react-router-dom';
 import './Landing.css';
 
 const Landing: React.FC = () => {
-  const navigate = useNavigate(); // Add this line
+  const navigate = useNavigate();
   const [isVisible, setIsVisible] = useState(false);
 
   useEffect(() => {
     setIsVisible(true);
   }, []);
 
-  // Replace the existing handleNavigation function with this:
   const handleNavigation = () => {
-    navigate('/login'); // This replaces the console.log
+    navigate('/login');
   };
 
-
-  
   const tutors = [
     {
       title: "Confusion Solver",
@@ -69,6 +66,11 @@ const Landing: React.FC = () => {
       {/* Hero Section */}
       <section className="hero-section">
         <div className="hero-content">
+          <img 
+            src="/BB-EDTECH1.png" 
+            alt="BB EDTECH1.AI Logo" 
+            className="hero-logo" 
+          />
           <div className={`hero-title ${isVisible ? 'fade-in' : ''}`}>
             <h1 className="main-title">
               <span className="brand-name">BB EDTECH.AI</span>

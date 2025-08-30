@@ -37,6 +37,13 @@
   z-index: 1;
 }
 
+.hero-logo {
+  width: 150px; /* Adjust size as needed */
+  height: auto; /* Maintain aspect ratio */
+  margin: 0 auto; /* Center and add spacing below */
+  display: block; /* Ensure it’s centered properly */
+}
+
 .hero-content {
   max-width: 800px;
   z-index: 2;

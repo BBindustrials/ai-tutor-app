@@ -42,7 +42,7 @@
   "scripts": {
     "start": "react-scripts start",
     "dev": "react-scripts start",
-    "build": "react-scripts build",
+    "build": "GENERATE_SOURCEMAP=false react-scripts build && npm run cache-bust",
     "test": "react-scripts test",
     "eject": "react-scripts eject",
     "vercel-build": "npm run build",
