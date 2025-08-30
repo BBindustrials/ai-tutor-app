@@ -65,7 +65,7 @@ const Landing: React.FC = () => {
     <div className="landing-container">
       {/* Hero Section */}
       <section className="hero-section">
-        <div className="hero-content">
+        <div className={`hero-content ${isVisible ? 'fade-in' : ''}`}>
           <img 
             src="/BB-EDTECH1.png" 
             alt="BB EDTECH1.AI Logo" 
