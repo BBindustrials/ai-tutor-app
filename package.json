@@ -45,7 +45,8 @@
     "build": "react-scripts build",
     "test": "react-scripts test",
     "eject": "react-scripts eject",
-    "vercel-build": "npm run build"
+    "vercel-build": "npm run build",
+    "cache-bust": "node scripts/cache-bust.js"
   },
   "eslintConfig": {
     "extends": [
