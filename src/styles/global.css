@@ -229,8 +229,8 @@ a:focus {
     color: #e5e7eb !important;
   }
 
-  h1, h2, h3, h4, h5, h6 {
-    color: #1e40af !important;
+  .assistant-message p {
+    color: #e5e7eb !important;
   }
 
   input, textarea, select {
