@@ -1,15 +1,14 @@
-/* MarkdownRenderer.css - Styling for Markdown content with Times New Roman and blue-green theme */
-
 .markdown-content {
   font-family: 'Times New Roman', serif !important;
   font-size: 16px;
   line-height: 1.6;
   color: #000000;
+  background: #ffffff;
   animation: fadeIn 0.6s ease-out;
 }
 
 .markdown-content [style*="color"] {
-  color: #1e3a8a !important; /* Override inline colors */
+  color: #1e3a8a !important; /* Deep blue */
 }
 
 .markdown-content h1,
@@ -60,13 +59,13 @@
 
 .markdown-content ul li:before {
   content: "•";
-  color: #047857;
+  color: #1e3a8a;
   margin-right: 0.5em;
 }
 
 .markdown-content blockquote {
   border-left: 4px solid #1e3a8a;
-  background: linear-gradient(135deg, #e0f2fe 0%, #dbeafe 100%);
+  background: #ffffff;
   padding: 15px 20px;
   margin: 1em 0;
   border-radius: 8px;
@@ -88,6 +87,7 @@
   overflow: hidden;
   margin: 1em 0;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  background: #f1f3f4;
   animation: fadeInUp 0.5s ease-out;
 }
 
@@ -107,7 +107,7 @@
 }
 
 .markdown-content th {
-  background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 50%, #047857 100%);
+  background: #1e3a8a;
   color: white;
   font-weight: bold;
 }
@@ -176,14 +176,15 @@
   100% { transform: scale(1); }
 }
 
-/* Dark Mode Support for Desktop Only */
-@media (prefers-color-scheme: dark) and (min-width: 769px) {
+/* Dark Mode Support */
+@media (prefers-color-scheme: dark) {
   .markdown-content {
-    color: #e5e7eb;
+    color: #000000;
+    background: #ffffff;
   }
 
   .markdown-content [style*="color"] {
-    color: #1e40af !important; /* Deep blue for dark mode */
+    color: #1e3a8a !important; /* Deep blue */
   }
 
   .markdown-content h1,
@@ -194,96 +195,93 @@
   .markdown-content h6,
   .markdown-content strong,
   .markdown-content b {
-    color: #1e40af !important;
+    color: #1e3a8a !important; /* Deep blue */
   }
 
   .markdown-content em,
   .markdown-content i {
-    color: #e5e7eb !important;
+    color: #000000 !important;
   }
 
   .markdown-content blockquote {
-    background: linear-gradient(135deg, #e0f2fe 0%, #dbeafe 100%);
-    color: #e5e7eb;
-    border-left-color: #1e40af;
+    background: #ffffff;
+    color: #000000;
+    border-left-color: #1e3a8a;
   }
 
   .markdown-content code {
-    background: #f4f6f8;
-    color: #e5e7eb;
+    background: #f1f3f4;
+    color: #000000;
   }
 
   .markdown-content .code-block {
-    background: #1f2937;
+    background: #f1f3f4;
   }
 
   .markdown-content table {
-    border-color: #4b5563;
+    border-color: #e0e6ed;
   }
 
   .markdown-content th {
-    background: linear-gradient(135deg, #1f2937 0%, #374151 100%);
-    color: #e5e7eb;
+    background: #1e3a8a;
+    color: white;
   }
 
   .markdown-content tr:nth-child(even) {
-    background: #374151;
+    background: #f8f9fa;
   }
 
   .markdown-content .katex {
-    color: #e5e7eb;
+    color: #000000;
   }
 
   .chart-container {
-    background: #1f2937;
+    background: #ffffff;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
   }
-}
 
-/* Dark Mode Support for Other Components on Desktop Only */
-@media (prefers-color-scheme: dark) and (min-width: 769px) {
   .math-explainer-wrapper {
-    background: linear-gradient(135deg, #020617 0%, #0c1845 50%, #064e3b 100%);
+    background: #1e3a8a;
   }
 
   .sidebar {
-    background: linear-gradient(180deg, #1f2937 0%, #111827 100%);
-    border-right-color: #4b5563;
-    color: #e5e7eb;
+    background: #1e3a8a;
+    border-right-color: #e0e6ed;
+    color: white;
   }
 
   .main-content {
-    background: #1f2937;
-    color: #e5e7eb;
+    background: #ffffff;
+    color: #000000;
   }
 
   .chat-messages-container {
-    background: #1f2937;
+    background: #ffffff;
   }
 
   .input-section {
-    background: linear-gradient(135deg, #374151 0%, #1f2937 100%);
+    background: #1e3a8a;
   }
 
   .chat-input,
   .solution-textarea {
-    background: #374151;
-    border-color: #6b7280;
-    color: #e5e7eb;
+    background: #ffffff;
+    border-color: #e0e6ed;
+    color: #000000;
   }
 
   .chat-input::placeholder,
   .solution-textarea::placeholder {
-    color: #9ca3af;
+    color: #6c757d;
   }
 
   .features-list {
-    background: linear-gradient(135deg, #374151 0%, #1f2937 100%);
-    color: #e5e7eb;
+    background: #1e3a8a;
+    color: white;
   }
 
   .features-list li {
-    color: #d1d5db;
+    color: white;
   }
 }
 

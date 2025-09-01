@@ -1,4 +1,4 @@
-/* src/styles/components/ChatMessage.css - Styling for chat messages with Times New Roman and blue-green theme */
+/* src/styles/components/ChatMessage.css - Styling for chat messages with Times New Roman and consistent white theme */
 
 .chat-message {
   display: flex;
@@ -8,6 +8,7 @@
   max-width: 800px;
   width: 100%;
   font-family: 'Times New Roman', serif !important;
+  background: #ffffff; /* White message flex background */
   animation: fadeInUp 0.5s ease-out;
 }
 
@@ -16,8 +17,8 @@
 }
 
 .user-message .message-bubble {
-  background: linear-gradient(135deg, #e0f2fe 0%, #dbeafe 100%);
-  color: #000000;
+  background: linear-gradient(135deg, #e0f2fe 0%, #dbeafe 100%); /* Unchanged user message background */
+  color: #000000; /* Black text */
   border-radius: 12px 12px 0 12px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
@@ -27,8 +28,8 @@
 }
 
 .assistant-message .message-bubble {
-  background: #ffffff;
-  color: #000000;
+  background: #ffffff; /* White message bubble */
+  color: #000000; /* Black text */
   border-radius: 12px 12px 12px 0;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
@@ -48,12 +49,12 @@
 .assistant-message .markdown-content strong,
 .assistant-message .markdown-content b,
 .assistant-message .markdown-content [style*="color"] {
-  color: #1e3a8a !important; /* Deep blue */
+  color: #1e3a8a !important; /* Deep blue for strong text */
 }
 
 .assistant-message .markdown-content em,
 .assistant-message .markdown-content i {
-  color: #000000 !important;
+  color: #000000 !important; /* Black for emphasis */
 }
 
 .message-avatar {
@@ -67,11 +68,11 @@
 }
 
 .user-message .message-avatar {
-  background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 50%, #047857 100%);
+  background: linear-gradient(135deg, #94a3b8 0%, #cbd5e1 100%); /* Lighter gradient for user avatar */
 }
 
 .assistant-message .message-avatar {
-  background: linear-gradient(135deg, #047857 0%, #1e3a8a 50%, #0f172a 100%);
+  background: linear-gradient(135deg, #94a3b8 0%, #cbd5e1 100%); /* Lighter gradient for assistant avatar */
 }
 
 .avatar-icon {
@@ -105,7 +106,7 @@
 }
 
 .tts-button {
-  background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 50%, #047857 100%);
+  background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 50%, #047857 100%); /* Unchanged TTS button */
   color: white;
   border: none;
   border-radius: 8px;
@@ -126,7 +127,7 @@
 }
 
 .tts-button.speaking {
-  background: linear-gradient(135deg, #991b1b 0%, #dc2626 50%, #b91c1c 100%);
+  background: linear-gradient(135deg, #991b1b 0%, #dc2626 50%, #b91c1c 100%); /* Unchanged speaking state */
 }
 
 .tts-button:disabled {
@@ -149,6 +150,7 @@
   .chat-message {
     padding: 10px;
     margin: 8px 0;
+    background: #ffffff; /* Consistent white background */
   }
 
   .message-bubble {
@@ -174,6 +176,7 @@
   .chat-message {
     padding: 8px;
     margin: 5px 0;
+    background: #ffffff; /* Consistent white background */
   }
 
   .message-bubble {
@@ -188,14 +191,18 @@
 
 /* Dark mode support */
 @media (prefers-color-scheme: dark) {
+  .chat-message {
+    background: #ffffff; /* Consistent white background */
+  }
+
   .user-message .message-bubble {
-    background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%);
-    color: #000611;
+    background: linear-gradient(135deg, #e0f2fe 0%, #dbeafe 100%); /* Unchanged user message background */
+    color: #000000; /* Black text */
   }
 
   .assistant-message .message-bubble {
-    background: #ffffff;
-    color: #000000;
+    background: #ffffff; /* White message bubble */
+    color: #000000; /* Black text */
   }
 
   .assistant-message .markdown-content h1,
@@ -207,32 +214,32 @@
   .assistant-message .markdown-content strong,
   .assistant-message .markdown-content b,
   .assistant-message .markdown-content [style*="color"] {
-    color: #1e3a8a !important; /* Match desktop deep blue */
+    color: #1e3a8a !important; /* Deep blue for strong text */
   }
 
   .assistant-message .markdown-content em,
   .assistant-message .markdown-content i {
-    color: #000000 !important; /* Match desktop black */
+    color: #000000 !important; /* Black for emphasis */
   }
 
   .message-timestamp {
-    color: #6c757d; /* Keep consistent with light mode */
+    color: #6c757d; /* Consistent with light mode */
   }
 
   .user-message .message-avatar {
-    background: linear-gradient(135deg, #1f2937 0%, #374151 100%);
+    background: linear-gradient(135deg, #94a3b8 0%, #cbd5e1 100%); /* Lighter gradient for user avatar */
   }
 
   .assistant-message .message-avatar {
-    background: linear-gradient(135deg, #374151 0%, #1e40af 50%, #1f2937 100%);
+    background: linear-gradient(135deg, #94a3b8 0%, #cbd5e1 100%); /* Lighter gradient for assistant avatar */
   }
 
   .tts-button {
-    background: linear-gradient(135deg, #1f2937 0%, #1e40af 50%, #22c55e 100%);
+    background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 50%, #047857 100%); /* Unchanged TTS button */
   }
 
   .tts-button.speaking {
-    background: linear-gradient(135deg, #7f1d1d 0%, #b91c1c 100%);
+    background: linear-gradient(135deg, #991b1b 0%, #dc2626 50%, #b91c1c 100%); /* Unchanged speaking state */
   }
 }
 
