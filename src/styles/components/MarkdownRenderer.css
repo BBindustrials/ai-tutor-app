@@ -176,44 +176,6 @@
   100% { transform: scale(1); }
 }
 
-/* Responsive Design */
-@media (max-width: 768px) {
-  .markdown-content {
-    font-size: 15px;
-  }
-
-  .markdown-content h1 { font-size: 1.6em; }
-  .markdown-content h2 { font-size: 1.4em; }
-  .markdown-content h3 { font-size: 1.3em; }
-  .markdown-content h4 { font-size: 1.1em; }
-  .markdown-content h5 { font-size: 1em; }
-  .markdown-content h6 { font-size: 0.9em; }
-
-  .chart-container {
-    max-width: 100%;
-    padding: 10px;
-  }
-}
-
-@media (max-width: 480px) {
-  .markdown-content {
-    font-size: 14px;
-  }
-
-  .markdown-content blockquote {
-    padding: 10px 15px;
-  }
-
-  .markdown-content table {
-    font-size: 13px;
-  }
-
-  .markdown-content th,
-  .markdown-content td {
-    padding: 8px;
-  }
-}
-
 /* Dark Mode Support */
 @media (prefers-color-scheme: dark) {
   .markdown-content {
@@ -241,7 +203,7 @@
   }
 
   .markdown-content blockquote {
-    background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%);
+    background: linear-gradient(135deg, #e0f2fe 0%, #dbeafe 100%);
     color: #e5e7eb;
     border-left-color: #1e40af;
   }
@@ -294,5 +256,52 @@
   .markdown-content table,
   .chart-container {
     animation: none !important;
+  }
+}
+
+/* ===== DARK MODE SUPPORT ===== */
+@media (prefers-color-scheme: dark) {
+  .math-explainer-wrapper {
+    background: linear-gradient(135deg, #020617 0%, #0c1845 50%, #064e3b 100%);
+  }
+
+  .sidebar {
+    background: linear-gradient(180deg, #1f2937 0%, #111827 100%);
+    border-right-color: #4b5563;
+    color: #e5e7eb;
+  }
+
+  .main-content {
+    background: #1f2937;
+    color: #e5e7eb;
+  }
+
+  .chat-messages-container {
+    background: #1f2937;
+  }
+
+  .input-section {
+    background: linear-gradient(135deg, #374151 0%, #1f2937 100%);
+  }
+
+  .chat-input,
+  .solution-textarea {
+    background: #374151;
+    border-color: #6b7280;
+    color: #e5e7eb;
+  }
+
+  .chat-input::placeholder,
+  .solution-textarea::placeholder {
+    color: #9ca3af;
+  }
+
+  .features-list {
+    background: linear-gradient(135deg, #374151 0%, #1f2937 100%);
+    color: #e5e7eb;
+  }
+
+  .features-list li {
+    color: #d1d5db;
   }
 }
