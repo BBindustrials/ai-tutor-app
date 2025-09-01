@@ -1,3 +1,5 @@
+/* src/styles/global.css - Global styles with Times New Roman and blue-green theme */
+
 * {
   margin: 0;
   padding: 0;
@@ -6,13 +8,13 @@
 
 body {
   font-family: 'Times New Roman', serif !important;
-  background: #ffffff;
+  background: linear-gradient(135deg, #f8f9fa 0%, #e0f2fe 100%);
   color: #000000;
   line-height: 1.6;
   animation: fadeIn 0.6s ease-out;
 }
 
-/* Override all inline and class-based blue colors */
+/* Override all inline and class-based sky blue colors */
 .text-blue-300,
 .text-skyblue,
 .text-sky-300,
@@ -22,7 +24,7 @@ body {
 [style*="color: #667eea"],
 [style*="color: #5a67d8"],
 [style*="color"] {
-  color: #1e3a8a !important; /* Deep blue */
+  color: #f3f4f5 !important; /* Deep blue */
 }
 
 /* Ensure AI response text uses deep blue */
@@ -40,7 +42,7 @@ body {
 .assistant-message strong,
 .assistant-message b,
 .assistant-message [style*="color"] {
-  color: #1e3a8a !important; /* Deep blue */
+  color: #507499 !important; /* Deep blue */
 }
 
 .assistant-message em,
@@ -54,12 +56,25 @@ button {
   cursor: pointer;
   border: none;
   border-radius: 8px;
-  background: #1e3a8a;
+  background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 50%, #047857 100%);
   color: white;
   padding: 10px 20px;
   font-size: 1em;
   transition: all 0.3s ease;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+/* Global styles for strong and em */
+strong {
+    color: #000000; /* Black text */
+    font-style: bold;
+    font-weight: bold; /* Bold for strong */
+}
+
+em {
+    color: #0effff; /* Black text */
+    font-style: italic; /* Italic for em */
+    font-weight: 500; /* Medium weight, consistent with previous em styling */
 }
 
 button:hover {
@@ -68,25 +83,13 @@ button:hover {
 }
 
 button:focus {
-  outline: 2px solid #1e3a8a;
+  outline: 2px solid #047857;
   outline-offset: 2px;
 }
 
 button:disabled {
   cursor: not-allowed;
   opacity: 0.6;
-}
-
-/* Global styles for strong and em */
-strong {
-  color: #1e3a8a !important; /* Deep blue */
-  font-weight: bold;
-}
-
-em {
-  color: #7aedf5;
-  font-style: italic;
-  font-weight: 500;
 }
 
 /* Global input styles */
@@ -114,11 +117,11 @@ a {
 }
 
 a:hover {
-  color: #1e3a8a; /* Consistent deep blue */
+  color: #047857; /* Green accent */
 }
 
 a:focus {
-  outline: 2px solid #1e3a8a;
+  outline: 2px solid #047857;
   outline-offset: 2px;
 }
 
@@ -138,13 +141,21 @@ a:focus {
   display: none;
 }
 
+
+h1 { font-size: 2.2em; }
+h2 { font-size: 1.8em; }
+h3 { font-size: 1.4em; }
+h4 { font-size: 1.2em; }
+h5 { font-size: 1.1em; }
+h6 { font-size: 1em; }
+
 /* Scrollbar styling */
 ::-webkit-scrollbar {
   width: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #ffffff;
+  background: #e0f2fe;
   border-radius: 4px;
 }
 
@@ -154,7 +165,7 @@ a:focus {
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #1e3a8a;
+  background: #047857;
 }
 
 /* Animations */
@@ -177,6 +188,13 @@ a:focus {
   body {
     font-size: 15px;
   }
+
+  h1 { font-size: 1.8em; }
+  h2 { font-size: 1.6em; }
+  h3 { font-size: 1.3em; }
+  h4 { font-size: 1.1em; }
+  h5 { font-size: 1em; }
+  h6 { font-size: 0.9em; }
 }
 
 @media (max-width: 480px) {
@@ -189,68 +207,78 @@ a:focus {
   }
 }
 
-/* Dark Mode Support */
+/* Dark mode support */
 @media (prefers-color-scheme: dark) {
   body {
-    background: #ffffff;
-    color: #000000;
+    background: linear-gradient(135deg, #1f2937 0%, #374151 100%);
+    color: #e5e7eb;
   }
 
-  strong {
-    color: #1e3a8a !important; /* Deep blue */
+  .text-blue-300,
+  .text-skyblue,
+  .text-sky-300,
+  [style*="color: skyblue"],
+  [style*="color: #87ceeb"],
+  [style*="color: #7dd3fc"],
+  [style*="color: #667eea"],
+  [style*="color: #5a67d8"],
+  [style*="color"] {
+    color: #1e40af !important; /* Deep blue for dark mode */
   }
 
-  em {
-    color: #000000 !important;
+  .assistant-message h1,
+  .assistant-message h2,
+  .assistant-message h3,
+  .assistant-message h4,
+  .assistant-message h5,
+  .assistant-message h6,
+  .assistant-message strong,
+  .assistant-message b,
+  .assistant-message [style*="color"] {
+    color: #1e40af !important; /* Deep blue for dark mode */
   }
 
-  button {
-    background: #1e3a8a;
+  .assistant-message em,
+  .assistant-message i {
+    color: #e5e7eb !important;
   }
 
-  button:focus {
-    outline: 2px solid #1e3a8a;
-  }
 
   input, textarea, select {
-    background: #ffffff;
-    color: #000000;
-    border-color: #e0e6ed;
+    background: #374151;
+    color: #e5e7eb;
+    border-color: #4b5563;
   }
 
   input:focus, textarea:focus, select:focus {
-    border-color: #1e3a8a;
-    box-shadow: 0 0 0 2px rgba(30, 58, 138, 0.2);
+    border-color: #1e40af;
+    box-shadow: 0 0 0 2px rgba(30, 64, 175, 0.2);
   }
 
   a {
-    color: #1e3a8a;
+    color: #1e40af;
   }
 
   a:hover {
-    color: #1e3a8a;
-  }
-
-  a:focus {
-    outline: 2px solid #1e3a8a;
+    color: #22c55e;
   }
 
   ::-webkit-scrollbar-track {
-    background: #ffffff;
+    background: #374151;
   }
 
   ::-webkit-scrollbar-thumb {
-    background: #1e3a8a;
+    background: #1e40af;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: #1e3a8a;
+    background: #22c55e;
   }
 }
 
 /* Accessibility */
 @media (prefers-reduced-motion: reduce) {
-  body, .container, button {
+  body, .container, button, a, input, textarea, select {
     animation: none !important;
     transition: none !important;
   }
