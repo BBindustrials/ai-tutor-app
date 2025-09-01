@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { getDailyQuote, getQuotePhase } from './quotes';
 import { useUserProfile } from '../hooks/useUserProfile';
 import '../styles/components/Dashboard.css';
 
 const Dashboard: React.FC = () => {
   const { userProfile, loading, error } = useUserProfile();
+  const navigate = useNavigate(); // For redirecting after logout
   const [currentQuote, setCurrentQuote] = useState('');
   const [quotePhase, setQuotePhase] = useState('');
   const [isQuoteVisible, setIsQuoteVisible] = useState(false);
@@ -38,6 +39,19 @@ const Dashboard: React.FC = () => {
       month: 'long',
       day: 'numeric'
     });
+  };
+
+  // Handle logout action
+  const handleLogout = () => {
+    try {
+      // Clear authentication data (e.g., token, user info) from localStorage
+      localStorage.clear(); // Adjust based on your storage mechanism
+      // Optionally, clear sessionStorage if used
+      // sessionStorage.clear();
+      navigate('/'); // Redirect to landing page
+    } catch (err) {
+      console.error('Logout failed:', err);
+    }
   };
 
   if (loading) {
@@ -202,6 +216,10 @@ const Dashboard: React.FC = () => {
             <span className="action-icon">💰</span>
             Pricing
           </Link>
+          <button onClick={handleLogout} className="action-btn logout-btn">
+            <span className="action-icon">🚪</span>
+            Log Out
+          </button>
         </div>
       </div>
     </div>

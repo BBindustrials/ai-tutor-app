@@ -458,17 +458,22 @@
 }
 
 .profile-btn {
-  background: linear-gradient(45deg, #0fa9e6, #ADD8E6);
+  background: linear-gradient(45deg, #016e99, #6cd4f7);
   color: white;
 }
 
 .history-btn {
-  background: linear-gradient(45deg, #0ef10e, #98FB98);
+  background: linear-gradient(45deg, #02a702, #7ef77e);
   color: white;
 }
 
 .pricing-btn {
-  background: linear-gradient(45deg, #fd02b2, #E6E6FA);
+  background: linear-gradient(45deg, #d1d404, #fddc6d);
+  color: white;
+}
+
+.logout-btn {
+  background: linear-gradient(45deg, #bd0202, #fd7a7a);
   color: white;
 }
 

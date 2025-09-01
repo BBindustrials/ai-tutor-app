@@ -32,6 +32,12 @@
   width: 60px;
 }
 
+/* Add to each chatbot's CSS file */
+.sidebar-toggle {
+  z-index: 9999 !important;
+  position: fixed !important;
+}
+
 .sidebar-header {
   display: flex;
   align-items: center;
@@ -660,4 +666,12 @@
   background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 50%, #047857 100%);
   color: white;
   border: none;
+}
+
+@media (max-width: 768px) {
+  .sidebar-toggle {
+    display: block !important;
+    position: fixed !important;
+    z-index: 9999 !important;
+  }
 }

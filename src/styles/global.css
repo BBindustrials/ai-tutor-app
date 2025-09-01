@@ -197,7 +197,7 @@ a:focus {
 @media (prefers-color-scheme: dark) {
   body {
     background: linear-gradient(135deg, #1f2937 0%, #374151 100%);
-    color: #e5e7eb;
+    color: #9dbaf5;
   }
 
   .text-blue-300,
