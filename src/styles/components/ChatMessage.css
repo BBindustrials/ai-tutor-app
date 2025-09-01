@@ -195,7 +195,7 @@
 
   .assistant-message .message-bubble {
     background: #ffffff;
-    color: #020202;
+    color: #000000;
   }
 
   .assistant-message .markdown-content h1,
@@ -207,16 +207,16 @@
   .assistant-message .markdown-content strong,
   .assistant-message .markdown-content b,
   .assistant-message .markdown-content [style*="color"] {
-    color: #052692 !important; /* Deep blue for dark mode */
+    color: #1e3a8a !important; /* Match desktop deep blue */
   }
 
   .assistant-message .markdown-content em,
   .assistant-message .markdown-content i {
-    color: #000000 !important;
+    color: #000000 !important; /* Match desktop black */
   }
 
   .message-timestamp {
-    color: #000000;
+    color: #6c757d; /* Keep consistent with light mode */
   }
 
   .user-message .message-avatar {
