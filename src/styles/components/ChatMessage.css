@@ -194,8 +194,8 @@
   }
 
   .assistant-message .message-bubble {
-    background: #374151;
-    color: #e5e7eb;
+    background: #ffffff;
+    color: #020202;
   }
 
   .assistant-message .markdown-content h1,
@@ -207,12 +207,12 @@
   .assistant-message .markdown-content strong,
   .assistant-message .markdown-content b,
   .assistant-message .markdown-content [style*="color"] {
-    color: #1e40af !important; /* Deep blue for dark mode */
+    color: #052692 !important; /* Deep blue for dark mode */
   }
 
   .assistant-message .markdown-content em,
   .assistant-message .markdown-content i {
-    color: #e5e7eb !important;
+    color: #000000 !important;
   }
 
   .message-timestamp {
