@@ -36,13 +36,3 @@
   color: #1e3a8a !important; /* Deep blue */
   font-family: 'Times New Roman', serif !important;
 }
-
-/* Dark Mode Support */
-@media (prefers-color-scheme: dark) {
-  .form-subtitle,
-  .chatbot-tagline,
-  .student-profile-form h2,
-  .features-list h4 {
-    color: #1e40af !important; /* Deep blue for dark mode */
-  }
-}

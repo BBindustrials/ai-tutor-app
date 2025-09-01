@@ -674,42 +674,6 @@
   }
 }
 
-/* ===== DARK MODE SUPPORT ===== */
-@media (prefers-color-scheme: dark) {
-  .socratic-tutor-wrapper {
-    background: linear-gradient(135deg, #0a0a0f 0%, #2a1a3f 100%);
-  }
-  
-  .sidebar {
-    background: linear-gradient(180deg, #2a1a3f 0%, #0a0a0f 100%);
-    border-right-color: #4a5568;
-    color: #e2e8f0;
-  }
-  
-  .main-content {
-    background: #1a1a2e;
-    color: #e2e8f0;
-  }
-  
-  .chat-messages-container {
-    background: #1a1a2e;
-  }
-  
-  .input-section {
-    background: linear-gradient(135deg, #2a1a3f 0%, #1a1a2e 100%);
-  }
-  
-  .chat-input {
-    background: #2a1a3f;
-    border-color: #4a5568;
-    color: #e2e8f0;
-  }
-  
-  .chat-input::placeholder {
-    color: #a0aec0;
-  }
-}
-
 /* ===== ACCESSIBILITY ===== */
 @media (prefers-reduced-motion: reduce) {
   * {
