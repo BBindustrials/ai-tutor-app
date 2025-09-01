@@ -209,7 +209,7 @@ a:focus {
   [style*="color: #667eea"],
   [style*="color: #5a67d8"],
   [style*="color"] {
-    color: #1e40af !important; /* Deep blue for dark mode */
+    color: #02ffff !important; /* Deep blue for dark mode */
   }
 
   .assistant-message h1,
@@ -221,7 +221,7 @@ a:focus {
   .assistant-message strong,
   .assistant-message b,
   .assistant-message [style*="color"] {
-    color: #1e40af !important; /* Deep blue for dark mode */
+    color: #05ffff !important; /* Deep blue for dark mode */
   }
 
   .assistant-message em,
