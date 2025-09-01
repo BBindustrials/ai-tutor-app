@@ -176,8 +176,8 @@
   100% { transform: scale(1); }
 }
 
-/* Dark Mode Support */
-@media (prefers-color-scheme: dark) {
+/* Dark Mode Support for Desktop Only */
+@media (prefers-color-scheme: dark) and (min-width: 769px) {
   .markdown-content {
     color: #e5e7eb;
   }
@@ -209,7 +209,7 @@
   }
 
   .markdown-content code {
-    background: #374151;
+    background: #f4f6f8;
     color: #e5e7eb;
   }
 
@@ -240,27 +240,8 @@
   }
 }
 
-/* Accessibility */
-@media (prefers-reduced-motion: reduce) {
-  .markdown-content,
-  .markdown-content h1,
-  .markdown-content h2,
-  .markdown-content h3,
-  .markdown-content h4,
-  .markdown-content h5,
-  .markdown-content h6,
-  .markdown-content p,
-  .markdown-content li,
-  .markdown-content blockquote,
-  .markdown-content .code-block,
-  .markdown-content table,
-  .chart-container {
-    animation: none !important;
-  }
-}
-
-/* ===== DARK MODE SUPPORT ===== */
-@media (prefers-color-scheme: dark) {
+/* Dark Mode Support for Other Components on Desktop Only */
+@media (prefers-color-scheme: dark) and (min-width: 769px) {
   .math-explainer-wrapper {
     background: linear-gradient(135deg, #020617 0%, #0c1845 50%, #064e3b 100%);
   }
@@ -303,5 +284,24 @@
 
   .features-list li {
     color: #d1d5db;
+  }
+}
+
+/* Accessibility */
+@media (prefers-reduced-motion: reduce) {
+  .markdown-content,
+  .markdown-content h1,
+  .markdown-content h2,
+  .markdown-content h3,
+  .markdown-content h4,
+  .markdown-content h5,
+  .markdown-content h6,
+  .markdown-content p,
+  .markdown-content li,
+  .markdown-content blockquote,
+  .markdown-content .code-block,
+  .markdown-content table,
+  .chart-container {
+    animation: none !important;
   }
 }
