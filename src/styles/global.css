@@ -141,7 +141,6 @@ a:focus {
   display: none;
 }
 
-
 h1 { font-size: 2.2em; }
 h2 { font-size: 1.8em; }
 h3 { font-size: 1.4em; }
@@ -204,75 +203,6 @@ h6 { font-size: 1em; }
 
   body {
     font-size: 14px;
-  }
-}
-
-/* Dark mode support */
-@media (prefers-color-scheme: dark) {
-  body {
-    background: linear-gradient(135deg, #1f2937 0%, #374151 100%);
-    color: #e5e7eb;
-  }
-
-  .text-blue-300,
-  .text-skyblue,
-  .text-sky-300,
-  [style*="color: skyblue"],
-  [style*="color: #87ceeb"],
-  [style*="color: #7dd3fc"],
-  [style*="color: #667eea"],
-  [style*="color: #5a67d8"],
-  [style*="color"] {
-    color: #1e40af !important; /* Deep blue for dark mode */
-  }
-
-  .assistant-message h1,
-  .assistant-message h2,
-  .assistant-message h3,
-  .assistant-message h4,
-  .assistant-message h5,
-  .assistant-message h6,
-  .assistant-message strong,
-  .assistant-message b,
-  .assistant-message [style*="color"] {
-    color: #1e40af !important; /* Deep blue for dark mode */
-  }
-
-  .assistant-message em,
-  .assistant-message i {
-    color: #e5e7eb !important;
-  }
-
-
-  input, textarea, select {
-    background: #374151;
-    color: #e5e7eb;
-    border-color: #4b5563;
-  }
-
-  input:focus, textarea:focus, select:focus {
-    border-color: #1e40af;
-    box-shadow: 0 0 0 2px rgba(30, 64, 175, 0.2);
-  }
-
-  a {
-    color: #1e40af;
-  }
-
-  a:hover {
-    color: #22c55e;
-  }
-
-  ::-webkit-scrollbar-track {
-    background: #374151;
-  }
-
-  ::-webkit-scrollbar-thumb {
-    background: #1e40af;
-  }
-
-  ::-webkit-scrollbar-thumb:hover {
-    background: #22c55e;
   }
 }
 
