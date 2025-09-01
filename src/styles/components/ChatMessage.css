@@ -190,7 +190,7 @@
 @media (prefers-color-scheme: dark) {
   .user-message .message-bubble {
     background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%);
-    color: #e5e7eb;
+    color: #000611;
   }
 
   .assistant-message .message-bubble {
@@ -216,7 +216,7 @@
   }
 
   .message-timestamp {
-    color: #9ca3af;
+    color: #000000;
   }
 
   .user-message .message-avatar {
