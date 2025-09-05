@@ -424,66 +424,69 @@
 
 /* Quick Actions */
 .quick-actions {
-  background: white;
-  border-radius: 20px;
-  padding: 2rem;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+  background: white !important;
+  border-radius: 20px !important;
+  padding: 1rem !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1) !important;
 }
 
-.quick-title {
-  color: #333;
-  font-size: 1.3rem;
-  margin-bottom: 1.5rem;
-  font-weight: bold;
-  text-align: center;
+.quick-actions .quick-title {
+  color: #333 !important;
+  font-size: 1.3rem !important;
+  margin-bottom: 1.5rem !important;
+  font-weight: bold !important;
+  text-align: center !important;
 }
 
-.action-buttons {
-  display: flex;
-  gap: 1rem;
-  justify-content: center;
-  flex-wrap: wrap;
+.quick-actions .action-buttons {
+  display: flex !important;
+  gap: 1rem !important;
+  justify-content: center !important;
+  flex-wrap: wrap !important;
 }
 
-.action-btn {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.75rem 1.5rem;
-  border-radius: 12px;
-  text-decoration: none;
-  font-weight: 600;
-  transition: all 0.3s ease;
-  font-size: 0.9rem;
+.quick-actions .action-btn {
+  display: flex !important;
+  align-items: center !important;
+  gap: 0.5rem !important;
+  padding: 1.5rem 4rem !important;
+  border-radius: 12px !important;
+  text-decoration: none !important;
+  font-weight: 600 !important;
+  transition: all 0.3s ease !important;
+  font-size: 0.9rem !important;
+  border: none !important; /* Ensure no border from ChatMessage.css */
+  background: none; /* Reset to allow specific button backgrounds */
+  white-space: nowrap !important; /* Prevent text from wrapping */
 }
 
-.profile-btn {
-  background: linear-gradient(45deg, #016e99, #6cd4f7);
-  color: white;
+.quick-actions .profile-btn {
+  background: linear-gradient(45deg, #016e99, #6cd4f7) !important;
+  color: white !important;
 }
 
-.history-btn {
-  background: linear-gradient(45deg, #02a702, #7ef77e);
-  color: white;
+.quick-actions .history-btn {
+  background: linear-gradient(45deg, #02a702, #7ef77e) !important;
+  color: white !important;
 }
 
-.pricing-btn {
-  background: linear-gradient(45deg, #d1d404, #fddc6d);
-  color: white;
+.quick-actions .pricing-btn {
+  background: linear-gradient(45deg, #d1d404, #fddc6d) !important;
+  color: white !important;
 }
 
-.logout-btn {
-  background: linear-gradient(45deg, #bd0202, #fd7a7a);
-  color: white;
+.quick-actions .logout-btn {
+  background: linear-gradient(45deg, #bd0202, #fd7a7a) !important;
+  color: white !important;
 }
 
-.action-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+.quick-actions .action-btn:hover {
+  transform: translateY(-2px) !important;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15) !important;
 }
 
-.action-icon {
-  font-size: 1rem;
+.quick-actions .action-icon {
+  font-size: 1.2rem !important;
 }
 
 /* Animations */

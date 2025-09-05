@@ -44,7 +44,7 @@ export const callOpenRouterApi = async (prompt: string, profile: UserProfile, sy
         'X-Title': 'AI Tutor App'
       },
       body: JSON.stringify({
-        model: 'deepseek/deepseek-r1',
+        model: 'openai/gpt-4.1-mini',
         messages,
         temperature: 0.7,
         max_tokens: 2000,

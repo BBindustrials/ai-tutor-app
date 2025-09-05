@@ -4,9 +4,83 @@ import { UserProfile, ChatMessage as ChatMessageType } from '../../types';
 import { getMathExplainerPrompt } from '../../utils/prompts';
 import { supabase } from '../../services/supabase';
 import ChatMessage from '../common/ChatMessage';
-import { validateLaTeX } from '../../utils/mathUtils';
+import { containsLaTeX, minimalLaTeXValidation } from '../../utils/mathUtils';
 import { debounce } from 'lodash';
+import { useTTS } from '../../contexts/TTSContext';
 import '../../styles/components/MathExplainer.css';
+
+// Math symbols organized by category
+const MATH_SYMBOLS = {
+  'Basic': [
+    { symbol: '+', label: 'Plus' },
+    { symbol: '-', label: 'Minus' },
+    { symbol: '×', label: 'Times' },
+    { symbol: '÷', label: 'Divide' },
+    { symbol: '=', label: 'Equals' },
+    { symbol: '≠', label: 'Not Equal' },
+    { symbol: '±', label: 'Plus Minus' },
+    { symbol: '∞', label: 'Infinity' },
+  ],
+  'Powers & Roots': [
+    { symbol: 'x²', label: 'Squared' },
+    { symbol: 'x³', label: 'Cubed' },
+    { symbol: 'xⁿ', label: 'Power' },
+    { symbol: '√', label: 'Square Root' },
+    { symbol: '∛', label: 'Cube Root' },
+    { symbol: 'ⁿ√', label: 'nth Root' },
+  ],
+  'Fractions': [
+    { symbol: '½', label: 'One Half' },
+    { symbol: '⅓', label: 'One Third' },
+    { symbol: '¼', label: 'One Quarter' },
+    { symbol: '¾', label: 'Three Quarters' },
+    { symbol: '⅔', label: 'Two Thirds' },
+    { symbol: '⅕', label: 'One Fifth' },
+  ],
+  'Comparisons': [
+    { symbol: '<', label: 'Less Than' },
+    { symbol: '>', label: 'Greater Than' },
+    { symbol: '≤', label: 'Less Than or Equal' },
+    { symbol: '≥', label: 'Greater Than or Equal' },
+    { symbol: '≈', label: 'Approximately' },
+    { symbol: '∝', label: 'Proportional' },
+  ],
+  'Greek Letters': [
+    { symbol: 'α', label: 'Alpha' },
+    { symbol: 'β', label: 'Beta' },
+    { symbol: 'γ', label: 'Gamma' },
+    { symbol: 'δ', label: 'Delta' },
+    { symbol: 'π', label: 'Pi' },
+    { symbol: 'θ', label: 'Theta' },
+    { symbol: 'λ', label: 'Lambda' },
+    { symbol: 'μ', label: 'Mu' },
+    { symbol: 'σ', label: 'Sigma' },
+    { symbol: 'φ', label: 'Phi' },
+    { symbol: 'ω', label: 'Omega' },
+  ],
+  'Calculus': [
+    { symbol: '∫', label: 'Integral' },
+    { symbol: '∂', label: 'Partial Derivative' },
+    { symbol: '∆', label: 'Delta' },
+    { symbol: '∇', label: 'Nabla' },
+    { symbol: '∑', label: 'Sum' },
+    { symbol: '∏', label: 'Product' },
+    { symbol: '→', label: 'Approaches' },
+    { symbol: '∞', label: 'Infinity' },
+  ],
+  'Sets': [
+    { symbol: '∈', label: 'Element Of' },
+    { symbol: '∉', label: 'Not Element Of' },
+    { symbol: '⊆', label: 'Subset' },
+    { symbol: '⊇', label: 'Superset' },
+    { symbol: '∪', label: 'Union' },
+    { symbol: '∩', label: 'Intersection' },
+    { symbol: '∅', label: 'Empty Set' },
+    { symbol: 'ℝ', label: 'Real Numbers' },
+    { symbol: 'ℕ', label: 'Natural Numbers' },
+    { symbol: 'ℤ', label: 'Integers' },
+  ],
+};
 
 interface ChatSession {
   id: string;
@@ -31,15 +105,18 @@ const MathExplainer: React.FC<MathExplainerProps> = ({ userProfile, sessionId })
   const [otherAreaOfStudy, setOtherAreaOfStudy] = useState('');
   const [solutionAttempt, setSolutionAttempt] = useState('');
   const [showSolutionInput, setShowSolutionInput] = useState(false);
-  const [isReading, setIsReading] = useState(false);
-  const [currentReadingId, setCurrentReadingId] = useState<string>('');
   const [sidebarOpen, setSidebarOpen] = useState(window.innerWidth > 768);
   const [searchQuery, setSearchQuery] = useState('');
   const [errorMessage, setErrorMessage] = useState<string>('');
+  const [showSymbolsPanel, setShowSymbolsPanel] = useState(false);
+  const [activeSymbolCategory, setActiveSymbolCategory] = useState<string>('Basic');
+
+  const { speak, isMessageSpeaking } = useTTS();
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const chatContainerRef = useRef<HTMLDivElement>(null);
-  const speechSynthesisRef = useRef<SpeechSynthesisUtterance | null>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const chartCounter = useRef(0);
 
   // Auto-scroll to latest message
   const scrollToBottom = () => {
@@ -50,87 +127,77 @@ const MathExplainer: React.FC<MathExplainerProps> = ({ userProfile, sessionId })
     scrollToBottom();
   }, [messages]);
 
-  // Load chat sessions from database on mount
+  // Load chat sessions from database
   useEffect(() => {
     const loadSessions = async () => {
-      const { data: { user }, error: authError } = await supabase.auth.getUser();
-      if (authError || !user) {
-        setErrorMessage('Failed to authenticate user. Please log in again.');
-        return;
-      }
+      try {
+        const { data: { user }, error: authError } = await supabase.auth.getUser();
+        if (authError || !user) {
+          setErrorMessage('Failed to authenticate user. Please log in again.');
+          return;
+        }
 
-      const { data, error } = await supabase
-        .from('chat_sessions')
-        .select('*')
-        .eq('user_id', user.id)
-        .eq('chat_type', 'math-explainer')
-        .order('created_at', { ascending: false });
+        const { data, error } = await supabase
+          .from('chat_sessions')
+          .select('*')
+          .eq('user_id', user.id)
+          .eq('chat_type', 'math-explainer')
+          .order('created_at', { ascending: false });
 
-      if (error) {
-        setErrorMessage('Error loading sessions: ' + error.message);
+        if (error) throw error;
+
+        const loadedSessions: ChatSession[] = await Promise.all(
+          data.map(async (session) => {
+            const { data: msgs, error: msgError } = await supabase
+              .from('chat_messages')
+              .select('*')
+              .eq('session_id', session.id)
+              .order('created_at', { ascending: true });
+
+            if (msgError) {
+              setErrorMessage('Error loading messages for session ' + session.id + ': ' + msgError.message);
+              console.error('Error loading messages:', msgError);
+            }
+
+            return {
+              id: session.id,
+              title: session.title,
+              timestamp: new Date(session.created_at),
+              messages: msgs?.map(msg => ({
+                id: msg.id?.toString() || Date.now().toString(),
+                session_id: session.id,
+                role: msg.role,
+                content: msg.content,
+                timestamp: new Date(msg.created_at),
+                chat_type: 'math-explainer',
+                edit_count: msg.edit_count || 0,
+                regenerate_count: msg.regenerate_count || 0,
+                current_version: msg.current_version || 1,
+                total_versions: msg.total_versions || 1,
+              })) || [],
+              isTemporary: false,
+            };
+          })
+        );
+
+        setSessions(loadedSessions);
+
+        if (loadedSessions.length > 0) {
+          const initialSession = sessionId 
+            ? loadedSessions.find(s => s.id === sessionId) || loadedSessions[0]
+            : loadedSessions[0];
+          setCurrentSessionId(initialSession.id);
+          setMessages(initialSession.messages);
+        } else {
+          createNewChat();
+        }
+      } catch (error) {
         console.error('Error loading sessions:', error);
-        return;
-      }
-
-      const loadedSessions: ChatSession[] = await Promise.all(
-        data.map(async (session) => {
-          const { data: msgs, error: msgError } = await supabase
-            .from('chat_messages')
-            .select('*')
-            .eq('session_id', session.id)
-            .order('created_at', { ascending: true });
-
-          if (msgError) {
-            setErrorMessage('Error loading messages for session ' + session.id + ': ' + msgError.message);
-            console.error('Error loading messages:', msgError);
-          }
-
-          return {
-            id: session.id,
-            title: session.title,
-            timestamp: new Date(session.created_at),
-            messages: msgs?.map(msg => ({
-              id: msg.id?.toString() || Date.now().toString(),
-              role: msg.role,
-              content: msg.content,
-              timestamp: new Date(msg.created_at),
-              chat_type: 'math-explainer',
-            })) || [],
-            isTemporary: false,
-          };
-        })
-      );
-
-      setSessions(loadedSessions);
-
-      if (loadedSessions.length > 0) {
-        const initialSession = sessionId 
-          ? loadedSessions.find(s => s.id === sessionId) || loadedSessions[0]
-          : loadedSessions[0];
-        setCurrentSessionId(initialSession.id);
-        setMessages(initialSession.messages);
-      } else {
-        const tempSession: ChatSession = {
-          id: `temp-${Date.now()}`,
-          title: 'New Math Explainer Chat',
-          timestamp: new Date(),
-          messages: [],
-          isTemporary: true,
-        };
-        setSessions([tempSession]);
-        setCurrentSessionId(tempSession.id);
-        setMessages([]);
+        setErrorMessage('Error loading chat sessions');
       }
     };
 
     loadSessions();
-
-    // Clean up speech synthesis on component unmount
-    return () => {
-      if (speechSynthesisRef.current) {
-        window.speechSynthesis.cancel();
-      }
-    };
   }, [sessionId]);
 
   // Generate chat title from first message
@@ -141,79 +208,88 @@ const MathExplainer: React.FC<MathExplainerProps> = ({ userProfile, sessionId })
 
   // Save chat session to database
   const saveChatSession = async (session: ChatSession) => {
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-    if (authError || !user) {
-      setErrorMessage('Failed to authenticate user. Please log in again.');
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('User not authenticated');
+
+      const { data, error } = await supabase
+        .from('chat_sessions')
+        .insert({
+          user_id: user.id,
+          title: session.title,
+          chat_type: 'math-explainer',
+          created_at: session.timestamp.toISOString(),
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+      return { ...session, id: data.id, isTemporary: false };
+    } catch (error) {
+      console.error('Error saving session:', error);
+      setErrorMessage('Error saving chat session');
       return null;
     }
-
-    const { data, error } = await supabase
-      .from('chat_sessions')
-      .insert({
-        user_id: user.id,
-        title: session.title,
-        chat_type: 'math-explainer',
-        created_at: session.timestamp.toISOString(),
-      })
-      .select()
-      .single();
-
-    if (error) {
-      setErrorMessage('Error creating chat session: ' + error.message);
-      console.error('Error creating chat session:', error);
-      return null;
-    }
-
-    return { ...session, id: data.id, isTemporary: false };
   };
 
   // Save chat message to database
-  const saveChatMessage = async (sessionId: string, role: 'user' | 'assistant', content: string) => {
-    if (!sessionId) {
-      setErrorMessage('No active session. Please start a new chat.');
-      return null;
-    }
+  const saveChatMessage = async (
+    sessionId: string, 
+    role: 'user' | 'assistant', 
+    content: string,
+    editCount = 0,
+    regenerateCount = 0,
+    currentVersion = 1,
+    totalVersions = 1
+  ) => {
+    try {
+      if (!sessionId || sessionId.startsWith('temp-')) {
+        throw new Error('No valid session');
+      }
 
-    const { data, error } = await supabase
-      .from('chat_messages')
-      .insert({
-        session_id: sessionId,
-        role,
-        content,
-        created_at: new Date().toISOString(),
-      })
-      .select()
-      .single();
+      const { data, error } = await supabase
+        .from('chat_messages')
+        .insert({
+          session_id: sessionId,
+          role,
+          content,
+          created_at: new Date().toISOString(),
+          edit_count: editCount,
+          regenerate_count: regenerateCount,
+          current_version: currentVersion,
+          total_versions: totalVersions,
+        })
+        .select()
+        .single();
 
-    if (error) {
-      setErrorMessage('Error saving message: ' + error.message);
+      if (error) throw error;
+      return data;
+    } catch (error) {
       console.error('Error saving message:', error);
+      setErrorMessage('Error saving message');
       return null;
     }
-
-    return data;
   };
 
-  // Update chat title in database and local state
+  // Update chat title
   const updateChatTitle = async (sessionId: string, newTitle: string) => {
-    if (!sessionId) return;
+    try {
+      const { error } = await supabase
+        .from('chat_sessions')
+        .update({ title: newTitle })
+        .eq('id', sessionId);
 
-    const { error } = await supabase
-      .from('chat_sessions')
-      .update({ title: newTitle })
-      .eq('id', sessionId);
+      if (error) throw error;
 
-    if (error) {
-      setErrorMessage('Error updating title: ' + error.message);
+      setSessions(prev => prev.map(session => 
+        session.id === sessionId 
+          ? { ...session, title: newTitle }
+          : session
+      ));
+    } catch (error) {
       console.error('Error updating title:', error);
-      return;
+      setErrorMessage('Error updating chat title');
     }
-
-    setSessions(prev => prev.map(session => 
-      session.id === sessionId 
-        ? { ...session, title: newTitle }
-        : session
-    ));
   };
 
   // Get effective area of study
@@ -221,80 +297,242 @@ const MathExplainer: React.FC<MathExplainerProps> = ({ userProfile, sessionId })
     if (customAreaOfStudy === 'Other' && otherAreaOfStudy.trim()) {
       return otherAreaOfStudy.trim();
     }
-    return customAreaOfStudy || userProfile.area_of_study;
+    return customAreaOfStudy || userProfile.area_of_study || 'General Mathematics';
   };
 
-  // Clean text for TTS
-  const createSpeechFriendlyText = (content: string): string => {
-    let speechText = content
-      .replace(/#{1,6}\s/g, '') // Remove headings
-      .replace(/\*\*(.*?)\*\*/g, '$1') // Remove bold
-      .replace(/\*(.*?)\*/g, '$1') // Remove italics
-      .replace(/`(.*?)`/g, '$1') // Remove inline code
-      .replace(/```[\s\S]*?```/g, 'code example') // Replace code blocks
-      .replace(/\\\(([^)]+)\\\)/g, '$1') // Remove LaTeX inline
-      .replace(/\\\[([^\]]+)\\\]/g, '$1') // Remove LaTeX display
-      .replace(/\$\$([^$]+)\$\$/g, '$1') // Remove LaTeX
-      .replace(/\$([^$]+)\$/g, '$1'); // Remove LaTeX inline
+  // Insert symbol into input
+  const insertSymbol = (symbol: string) => {
+    const textarea = inputRef.current;
+    if (!textarea) return;
 
-    speechText = speechText
-      .replace(/\./g, '. ')
-      .replace(/\?/g, '? ')
-      .replace(/\!/g, '! ')
-      .replace(/\n/g, '. ')
-      .replace(/\s+/g, ' ');
-
-    return speechText.trim();
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    const currentValue = input;
+    
+    const newValue = currentValue.substring(0, start) + symbol + currentValue.substring(end);
+    setInput(newValue);
+    
+    setTimeout(() => {
+      textarea.focus();
+      textarea.setSelectionRange(start + symbol.length, start + symbol.length);
+    }, 0);
   };
 
-  // Text-to-Speech functionality
-  const readAloud = (content: string, messageId: string) => {
-    if (isReading && currentReadingId === messageId) {
-      window.speechSynthesis.cancel();
-      setIsReading(false);
-      setCurrentReadingId('');
-      return;
+  // Handle edit message
+  const handleEditMessage = async (messageId: string, newContent: string) => {
+    const message = messages.find(msg => msg.id === messageId);
+    if (!message) return;
+
+    const newEditCount = (message.edit_count || 0) + 1;
+
+    try {
+      const { error } = await supabase
+        .from('chat_messages')
+        .update({ 
+          content: newContent,
+          edit_count: newEditCount,
+          current_version: message.current_version || 1,
+          total_versions: message.total_versions || 1
+        })
+        .eq('id', messageId);
+
+      if (error) throw error;
+
+      setMessages(prev => prev.map(msg => 
+        msg.id === messageId 
+          ? { ...msg, content: newContent, edit_count: newEditCount } 
+          : msg
+      ));
+
+      setSessions(prev => prev.map(session => 
+        session.id === currentSessionId 
+          ? { 
+              ...session, 
+              messages: session.messages.map(msg => 
+                msg.id === messageId 
+                  ? { ...msg, content: newContent, edit_count: newEditCount } 
+                  : msg
+              ) 
+            }
+          : session
+      ));
+    } catch (error) {
+      console.error('Error updating message:', error);
+      setErrorMessage('Error updating message');
     }
+  };
 
-    if (window.speechSynthesis.speaking) {
-      window.speechSynthesis.cancel();
+  // Handle try again
+  const handleTryAgain = async (messageId: string) => {
+    const messageToRetry = messages.find(msg => msg.id === messageId);
+    if (!messageToRetry || messageToRetry.role !== 'assistant') return;
+
+    const userMessageIndex = messages.indexOf(messageToRetry) - 1;
+    if (userMessageIndex < 0) return;
+
+    const userMessage = messages[userMessageIndex];
+    const isSolutionAttempt = userMessage.content.startsWith('Math Problem:');
+    const [problem, attempt] = isSolutionAttempt 
+      ? userMessage.content.split('\nMy Attempt:').map(s => s.trim())
+      : [userMessage.content, ''];
+
+    const newRegenerateCount = (messageToRetry.regenerate_count || 0) + 1;
+    const newTotalVersions = (messageToRetry.total_versions || 1) + 1;
+    const newCurrentVersion = newTotalVersions;
+
+    setIsLoading(true);
+    setErrorMessage('');
+
+    try {
+      const effectiveAreaOfStudy = getEffectiveAreaOfStudy();
+      const fullPrompt = getMathExplainerPrompt(userProfile, problem, attempt, effectiveAreaOfStudy);
+      
+      const systemMessage = `You are a Math Explainer AI.
+- Use clear step-by-step explanations
+- Include real-world applications from ${userProfile.country}, ${userProfile.state}
+- Provide a practice problem at the end
+- Use tables for comparisons when helpful
+
+Structure your response with:
+1. Step-by-step solution
+2. Real-world application example
+3. Common mistakes to avoid
+4. A practice problem for the student to solve`;
+
+      const response = await callOpenRouterApi(fullPrompt, userProfile, systemMessage);
+      const finalResponse = containsLaTeX(response) 
+        ? minimalLaTeXValidation(response) 
+        : response;
+
+      const newAssistantMessage: ChatMessageType = {
+        id: (Date.now() + 1).toString(),
+        session_id: currentSessionId,
+        role: 'assistant',
+        content: finalResponse,
+        timestamp: new Date(),
+        chat_type: 'math-explainer',
+        edit_count: 0,
+        regenerate_count: newRegenerateCount,
+        current_version: newCurrentVersion,
+        total_versions: newTotalVersions,
+      };
+
+      const updatedMessages = [...messages.filter(msg => msg.id !== messageId), newAssistantMessage]
+        .sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
+      setMessages(updatedMessages);
+
+      setSessions(prev => prev.map(session => 
+        session.id === currentSessionId 
+          ? { ...session, messages: updatedMessages }
+          : session
+      ));
+
+      if (!currentSessionId.startsWith('temp-')) {
+        await supabase
+          .from('chat_messages')
+          .delete()
+          .eq('id', messageId);
+
+        await saveChatMessage(
+          currentSessionId, 
+          'assistant', 
+          finalResponse, 
+          0, 
+          newRegenerateCount, 
+          newCurrentVersion, 
+          newTotalVersions
+        );
+      }
+    } catch (error) {
+      console.error('Error retrying message:', error);
+      setErrorMessage('Failed to regenerate response. Please try again.');
+    } finally {
+      setIsLoading(false);
     }
+  };
 
-    const speechText = createSpeechFriendlyText(content);
-    const utterance = new SpeechSynthesisUtterance(speechText);
+  // Handle like/dislike
+  const handleLike = async (messageId: string) => {
+    console.log(`Liked message ${messageId}`);
+    // Add logic to store like status if needed
+  };
 
-    const voices = window.speechSynthesis.getVoices();
-    const femaleVoice = voices.find(
-      voice =>
-        voice.name.toLowerCase().includes('female') ||
-        voice.name.toLowerCase().includes('zira') ||
-        voice.name.toLowerCase().includes('samantha')
-    );
+  const handleDislike = async (messageId: string) => {
+    console.log(`Disliked message ${messageId}`);
+    // Add logic to store dislike status if needed
+  };
 
-    if (femaleVoice) {
-      utterance.voice = femaleVoice;
+  // Handle share
+  const handleShare = async (messageId: string) => {
+    try {
+      const shareUrl = `${window.location.origin}/message/${messageId}`;
+      await navigator.clipboard.writeText(shareUrl);
+      console.log('Share link copied to clipboard');
+    } catch (err) {
+      console.error('Failed to copy share link:', err);
+      setErrorMessage('Failed to copy share link');
     }
+  };
 
-    utterance.rate = 0.9;
-    utterance.pitch = 1.1;
-    utterance.volume = 1;
-    utterance.lang = 'en-US';
+  // Handle export PDF
+  const handleExportPDF = async (messageId: string) => {
+    const message = messages.find(msg => msg.id === messageId);
+    if (!message) return;
 
-    utterance.onstart = () => {
-      setIsReading(true);
-      setCurrentReadingId(messageId);
-    };
-    utterance.onend = () => {
-      setIsReading(false);
-      setCurrentReadingId('');
-    };
-    utterance.onerror = () => {
-      setIsReading(false);
-      setCurrentReadingId('');
-    };
+    // Clean content for PDF export
+    const cleanContent = message.content
+      .replace(/\$\$([^$]+)\$\$/g, '$1')
+      .replace(/\$([^$]+)\$/g, '$1')
+      .replace(/\\frac\{([^}]+)\}\{([^}]+)\}/g, '$1 divided by $2')
+      .replace(/\\sqrt\{([^}]+)\}/g, 'square root of $1')
+      .replace(/\\cbrt\{([^}]+)\}/g, 'cube root of $1')
+      .replace(/\^\{?([+-]?\d+)\}?/g, ' to the power $1')
+      .replace(/\*\*(.+?)\*\*/g, '$1')
+      .replace(/\*(.+?)\*/g, '$1')
+      .replace(/`(.+?)`/g, '$1')
+      .replace(/#{1,6}\s*(.+)/g, '$1')
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+      .replace(/\s+/g, ' ')
+      .trim();
 
-    speechSynthesisRef.current = utterance;
-    window.speechSynthesis.speak(utterance);
+    const printWindow = window.open('', '_blank');
+    if (printWindow) {
+      printWindow.document.write(`
+        <html>
+          <head>
+            <title>Math Explainer - Message Export</title>
+            <style>
+              body { 
+                font-family: Arial, sans-serif; 
+                max-width: 800px; 
+                margin: 20px auto; 
+                padding: 20px; 
+                line-height: 1.6;
+              }
+              .message { 
+                background: #f8f9fa; 
+                padding: 15px; 
+                border-radius: 8px; 
+                border: 1px solid #ddd;
+              }
+              .timestamp { 
+                color: #666; 
+                font-size: 12px; 
+                margin-top: 10px;
+              }
+              h3 { margin-bottom: 15px; }
+            </style>
+          </head>
+          <body>
+            <h3>${message.role === 'user' ? 'Your Question' : 'Math Explanation'}</h3>
+            <div class="message">${cleanContent}</div>
+            <p class="timestamp">Generated on: ${message.timestamp.toLocaleString()}</p>
+          </body>
+        </html>
+      `);
+      printWindow.document.close();
+      printWindow.print();
+    }
   };
 
   // Handle message submission
@@ -310,10 +548,15 @@ const MathExplainer: React.FC<MathExplainerProps> = ({ userProfile, sessionId })
 
     const userMessage: ChatMessageType = {
       id: Date.now().toString(),
+      session_id: currentSessionId,
       role: 'user',
       content: userMessageContent,
       timestamp: new Date(),
       chat_type: 'math-explainer',
+      edit_count: 0,
+      regenerate_count: 0,
+      current_version: 1,
+      total_versions: 1,
     };
 
     let newSessionId = currentSessionId;
@@ -339,27 +582,36 @@ const MathExplainer: React.FC<MathExplainerProps> = ({ userProfile, sessionId })
 
     if (messages.length === 0) {
       const title = generateChatTitle(input);
-      await updateChatTitle(newSessionId, title);
+      setSessions(prev => prev.map(session => 
+        session.id === newSessionId 
+          ? { ...session, title }
+          : session
+      ));
+      if (!newSessionId.startsWith('temp-')) {
+        await updateChatTitle(newSessionId, title);
+      }
     }
 
     setSessions(prev => prev.map(session => 
-      session.id === currentSessionId 
+      session.id === newSessionId 
         ? { ...session, messages: newMessages }
         : session
     ));
 
-    const savedMessage = await saveChatMessage(newSessionId, 'user', userMessageContent);
-    if (!savedMessage) {
-      setMessages(messages);
-      setIsLoading(false);
-      return;
+    if (!newSessionId.startsWith('temp-')) {
+      const savedMessage = await saveChatMessage(newSessionId, 'user', userMessageContent);
+      if (!savedMessage) {
+        setMessages(messages);
+        setIsLoading(false);
+        return;
+      }
     }
 
     try {
       const effectiveAreaOfStudy = getEffectiveAreaOfStudy();
       const fullPrompt = getMathExplainerPrompt(userProfile, input, solutionAttempt, effectiveAreaOfStudy);
 
-      const systemMessage = `You are a Math Explainer AI. Format your responses using Markdown:
+      const systemMessage = `You are a Math Explainer AI.
 - Use clear step-by-step explanations
 - Use LaTeX (wrapped in $) for mathematical expressions
 - Include real-world applications from ${userProfile.country}, ${userProfile.state}
@@ -370,19 +622,24 @@ Structure your response with:
 1. Step-by-step solution
 2. Real-world application example
 3. Common mistakes to avoid
-4. A practice problem for the student to solve
-
-Always use proper mathematical notation and clear explanations.`;
+4. A practice problem for the student to solve`;
 
       const response = await callOpenRouterApi(fullPrompt, userProfile, systemMessage);
-      const finalResponse = validateLaTeX(response);
+      const finalResponse = containsLaTeX(response) 
+        ? minimalLaTeXValidation(response) 
+        : response;
 
       const assistantMessage: ChatMessageType = {
         id: (Date.now() + 1).toString(),
+        session_id: newSessionId,
         role: 'assistant',
         content: finalResponse,
         timestamp: new Date(),
         chat_type: 'math-explainer',
+        edit_count: 0,
+        regenerate_count: 0,
+        current_version: 1,
+        total_versions: 1,
       };
 
       const updatedMessages = [...newMessages, assistantMessage];
@@ -394,18 +651,25 @@ Always use proper mathematical notation and clear explanations.`;
           : session
       ));
 
-      const savedAssistantMessage = await saveChatMessage(newSessionId, 'assistant', finalResponse);
-      if (!savedAssistantMessage) {
-        setMessages(newMessages);
+      if (!newSessionId.startsWith('temp-')) {
+        const savedAssistantMessage = await saveChatMessage(newSessionId, 'assistant', finalResponse);
+        if (!savedAssistantMessage) {
+          setMessages(newMessages);
+        }
       }
     } catch (error) {
       console.error('Error:', error);
       const errorMessage: ChatMessageType = {
         id: (Date.now() + 1).toString(),
+        session_id: newSessionId,
         role: 'assistant',
-        content: 'Sorry, I encountered an error while processing your request. Please try again in a moment. If this persists, check your API key configuration.',
+        content: 'Sorry, I encountered an error while processing your request. Please try again in a moment.',
         timestamp: new Date(),
         chat_type: 'math-explainer',
+        edit_count: 0,
+        regenerate_count: 0,
+        current_version: 1,
+        total_versions: 1,
       };
       const updatedMessages = [...newMessages, errorMessage];
       setMessages(updatedMessages);
@@ -416,7 +680,9 @@ Always use proper mathematical notation and clear explanations.`;
           : session
       ));
 
-      await saveChatMessage(newSessionId, 'assistant', errorMessage.content);
+      if (!newSessionId.startsWith('temp-')) {
+        await saveChatMessage(newSessionId, 'assistant', errorMessage.content);
+      }
     } finally {
       setInput('');
       setSolutionAttempt('');
@@ -433,9 +699,9 @@ Always use proper mathematical notation and clear explanations.`;
     }
   };
 
-  // Create new chat session (debounced)
+  // Create new chat session
   const createNewChat = useCallback(
-    debounce(async () => {
+    debounce(() => {
       const tempSession: ChatSession = {
         id: `temp-${Date.now()}`,
         title: 'New Math Explainer Chat',
@@ -472,27 +738,26 @@ Always use proper mathematical notation and clear explanations.`;
     if (session?.isTemporary) {
       setSessions(prev => prev.filter(s => s.id !== sessionId));
     } else {
-      const { error: msgError } = await supabase
-        .from('chat_messages')
-        .delete()
-        .eq('session_id', sessionId);
+      try {
+        const { error: msgError } = await supabase
+          .from('chat_messages')
+          .delete()
+          .eq('session_id', sessionId);
 
-      if (msgError) {
-        setErrorMessage('Error deleting messages: ' + msgError.message);
-        console.error('Error deleting messages:', msgError);
-      }
+        if (msgError) throw msgError;
 
-      const { error } = await supabase
-        .from('chat_sessions')
-        .delete()
-        .eq('id', sessionId);
+        const { error } = await supabase
+          .from('chat_sessions')
+          .delete()
+          .eq('id', sessionId);
 
-      if (error) {
-        setErrorMessage('Error deleting session: ' + error.message);
+        if (error) throw error;
+
+        setSessions(prev => prev.filter(s => s.id !== sessionId));
+      } catch (error) {
         console.error('Error deleting session:', error);
+        setErrorMessage('Error deleting session');
       }
-
-      setSessions(prev => prev.filter(s => s.id !== sessionId));
     }
 
     if (currentSessionId === sessionId) {
@@ -517,6 +782,50 @@ Always use proper mathematical notation and clear explanations.`;
           {errorMessage}
         </div>
       )}
+      
+      {/* Math Symbols Panel */}
+      {showSymbolsPanel && (
+        <div className="math-symbols-overlay">
+          <div className="math-symbols-panel">
+            <div className="symbols-panel-header">
+              <h3>Math Symbols</h3>
+              <button 
+                className="close-symbols-btn"
+                onClick={() => setShowSymbolsPanel(false)}
+              >
+                ×
+              </button>
+            </div>
+            
+            <div className="symbols-categories">
+              {Object.keys(MATH_SYMBOLS).map(category => (
+                <button
+                  key={category}
+                  className={`category-btn ${activeSymbolCategory === category ? 'active' : ''}`}
+                  onClick={() => setActiveSymbolCategory(category)}
+                >
+                  {category}
+                </button>
+              ))}
+            </div>
+            
+            <div className="symbols-grid">
+              {MATH_SYMBOLS[activeSymbolCategory as keyof typeof MATH_SYMBOLS]?.map(({ symbol, label }) => (
+                <button
+                  key={symbol}
+                  className="symbol-btn"
+                  onClick={() => insertSymbol(symbol)}
+                  title={label}
+                >
+                  <span className="symbol">{symbol}</span>
+                  <span className="symbol-label">{label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className={`sidebar ${sidebarOpen ? 'open' : 'closed'}`}>
         <div className="sidebar-header">
           <div className="logo">∫</div>
@@ -629,7 +938,7 @@ Always use proper mathematical notation and clear explanations.`;
                   <li>Real-world applications of math concepts</li>
                   <li>Common mistake identification</li>
                   <li>Practice problems with solutions</li>
-                  <li>Audio explanations (click the 🔊 button)</li>
+                  <li>Math symbols input panel (click the ∑ button)</li>
                 </ul>
               </div>
               <p>Enter a math problem below to get started!</p>
@@ -637,16 +946,21 @@ Always use proper mathematical notation and clear explanations.`;
           ) : (
             messages.map(message => (
               <div key={message.id} className="message-wrapper">
-                <ChatMessage message={message} />
-                {message.role === 'assistant' && (
-                  <button
-                    className={`tts-button ${currentReadingId === message.id ? 'speaking' : ''}`}
-                    onClick={() => readAloud(message.content, message.id)}
-                    title={isReading && currentReadingId === message.id ? 'Stop reading' : 'Read aloud'}
-                  >
-                    {isReading && currentReadingId === message.id ? '⏹️' : '🔊'}
-                  </button>
-                )}
+                <ChatMessage 
+                  message={message}
+                  onSpeak={(text) => speak(text, message.id)}
+                  isSpeaking={isMessageSpeaking(message.id)}
+                  onEdit={message.role === 'user' ? handleEditMessage : undefined}
+                  onTryAgain={message.role === 'assistant' ? handleTryAgain : undefined}
+                  onLike={message.role === 'assistant' ? handleLike : undefined}
+                  onDislike={message.role === 'assistant' ? handleDislike : undefined}
+                  onShare={handleShare}
+                  onExportPDF={handleExportPDF}
+                  editCount={message.edit_count}
+                  regenerateCount={message.regenerate_count}
+                  currentVersion={message.current_version}
+                  totalVersions={message.total_versions}
+                />
               </div>
             ))
           )}
@@ -692,8 +1006,21 @@ Always use proper mathematical notation and clear explanations.`;
               </button>
             </div>
           )}
+          
           <div className="input-container">
+            <div className="input-toolbar">
+              <button
+                className="symbol-panel-btn"
+                onClick={() => setShowSymbolsPanel(!showSymbolsPanel)}
+                title="Math Symbols Panel"
+                disabled={isLoading}
+              >
+                ∑
+              </button>
+            </div>
+            
             <textarea
+              ref={inputRef}
               value={input}
               onChange={e => setInput(e.target.value)}
               onKeyPress={handleKeyPress}

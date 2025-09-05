@@ -10,13 +10,6 @@ export interface UserProfile {
   updated_at: string;
 }
 
-export interface ChatMessage {
-  id: string;
-  role: 'user' | 'assistant';
-  content: string;
-  timestamp: Date;
-  chat_type: 'confusion-solver' | 'socratic-tutor' | 'adaptive-tutor' | 'math-explainer' | 'idd-guide';
-}
 
 export interface ChatHistory {
   id: string;
@@ -27,11 +20,23 @@ export interface ChatHistory {
   updated_at: string;
 }
 
+export interface ChatMessage {
+  id: string;
+  session_id?: string; // Optional to resolve TS2353 errors
+  role: 'user' | 'assistant';
+  content: string;
+  timestamp: Date;
+  chat_type: string;
+  edit_count?: number; // For edit tracking
+  regenerate_count?: number; // For regenerate tracking
+  current_version?: number; // For version tracking
+  total_versions?: number; // For version tracking
+}
+
 export interface ChatSession {
   id: string;
   user_id: string;
   title: string;
-  chat_type: ChatMessage['chat_type'];
-  created_at: string;
-  updated_at: string;
+  chat_type: string;
+  created_at: Date;
 }

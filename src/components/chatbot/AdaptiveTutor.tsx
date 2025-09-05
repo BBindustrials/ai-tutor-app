@@ -33,8 +33,6 @@ const AdaptiveTutor: React.FC<AdaptiveTutorProps> = ({ userProfile, sessionId })
   const [difficulty, setDifficulty] = useState<'beginner' | 'intermediate' | 'advanced'>('intermediate');
   const [sidebarOpen, setSidebarOpen] = useState(window.innerWidth > 768);
   const [searchQuery, setSearchQuery] = useState('');
-  const [isSpeaking, setIsSpeaking] = useState(false);
-  const [currentSpeakingId, setCurrentSpeakingId] = useState<string>('');
   const [errorMessage, setErrorMessage] = useState<string>('');
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -44,6 +42,7 @@ const AdaptiveTutor: React.FC<AdaptiveTutorProps> = ({ userProfile, sessionId })
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
+  
 
   useEffect(() => {
     scrollToBottom();
@@ -227,64 +226,6 @@ const AdaptiveTutor: React.FC<AdaptiveTutorProps> = ({ userProfile, sessionId })
     return recentMessages.map(msg => `${msg.role}: ${msg.content.substring(0, 100)}...`).join('\n');
   };
 
-  // Clean text for TTS
-  const cleanTextForSpeech = (content: string): string => {
-    let cleaned = content;
-    cleaned = cleaned.replace(/\*\*(.*?)\*\*/g, '$1');
-    cleaned = cleaned.replace(/\*(.*?)\*/g, '$1');
-    cleaned = cleaned.replace(/`(.*?)`/g, '$1');
-    cleaned = cleaned.replace(/#{1,6}\s*/g, '');
-    cleaned = cleaned.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
-    cleaned = cleaned.replace(/\$\$(.*?)\$\$/g, 'mathematical expression');
-    cleaned = cleaned.replace(/\$(.*?)\$/g, 'mathematical expression');
-    cleaned = cleaned.replace(/\\[a-zA-Z]+\{[^}]*\}/g, 'mathematical expression');
-    cleaned = cleaned.replace(/\s+/g, ' ').trim();
-    return cleaned;
-  };
-
-  // Text-to-Speech functionality
-  const speakText = (text: string, messageId: string) => {
-    if (isSpeaking) {
-      speechSynthesis.cancel();
-      setIsSpeaking(false);
-      setCurrentSpeakingId('');
-      return;
-    }
-
-    const cleanText = cleanTextForSpeech(text);
-    const utterance = new SpeechSynthesisUtterance(cleanText);
-    const voices = speechSynthesis.getVoices();
-    const femaleVoice = voices.find(voice => 
-      voice.name.toLowerCase().includes('female') || 
-      voice.name.toLowerCase().includes('zira') ||
-      voice.name.toLowerCase().includes('samantha')
-    );
-    
-    if (femaleVoice) {
-      utterance.voice = femaleVoice;
-    }
-
-    utterance.rate = 0.9;
-    utterance.pitch = 1.1;
-
-    utterance.onstart = () => {
-      setIsSpeaking(true);
-      setCurrentSpeakingId(messageId);
-    };
-
-    utterance.onend = () => {
-      setIsSpeaking(false);
-      setCurrentSpeakingId('');
-    };
-
-    utterance.onerror = () => {
-      setIsSpeaking(false);
-      setCurrentSpeakingId('');
-    };
-
-    speechSynthesis.speak(utterance);
-  };
-
   // Handle difficulty change
   const handleDifficultyChange = async (newDifficulty: 'beginner' | 'intermediate' | 'advanced') => {
     setDifficulty(newDifficulty);
@@ -384,12 +325,11 @@ const AdaptiveTutor: React.FC<AdaptiveTutorProps> = ({ userProfile, sessionId })
       const learningHistory = getLearningHistory();
       const fullPrompt = getAdaptiveTutorPrompt(userProfile, input, difficulty, learningHistory, effectiveAreaOfStudy);
 
-      const systemMessage = `You are an Adaptive Tutor AI. Format your responses using Markdown for better readability:
-- Use headings for main sections (## Heading)
+      const systemMessage = `You are an Adaptive Tutor AI.
+- Use headings for main sections
 - Use bullet points for key concepts
-- Use **bold** for important terms
 - Use code blocks for programming examples
-- Use LaTeX (wrapped in $) for mathematical expressions
+- Use LaTeX  for mathematical expressions
 - Use tables for comparative information
 
 Adapt your teaching style to the student's level (${difficulty}):
@@ -714,15 +654,6 @@ Always assess understanding and offer to adjust difficulty if needed.`;
             messages.map((message) => (
               <div key={message.id} className="message-wrapper">
                 <ChatMessage message={message} />
-                {message.role === 'assistant' && (
-                  <button
-                    className={`tts-button ${currentSpeakingId === message.id ? 'speaking' : ''}`}
-                    onClick={() => speakText(message.content, message.id)}
-                    title={isSpeaking && currentSpeakingId === message.id ? 'Stop reading' : 'Read aloud'}
-                  >
-                    {isSpeaking && currentSpeakingId === message.id ? '⏹️' : '🔊'}
-                  </button>
-                )}
               </div>
             ))
           )}

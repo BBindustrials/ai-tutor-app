@@ -4,16 +4,17 @@ import { UserProfile, ChatMessage as ChatMessageType } from '../../types';
 import { getConfusionSolverPrompt } from '../../utils/prompts';
 import { supabase } from '../../services/supabase';
 import ChatMessage from '../common/ChatMessage';
-import '../../styles/components/ConfusionSolver.css';
 import { validateLaTeX } from '../../utils/mathUtils';
-import { debounce } from 'lodash'; // Import lodash for debouncing
+import { debounce } from 'lodash';
+import { useTTS } from '../../contexts/TTSContext';
+import '../../styles/components/ConfusionSolver.css';
 
 interface ChatSession {
   id: string;
   title: string;
   timestamp: Date;
   messages: ChatMessageType[];
-  isTemporary?: boolean; // Flag for unsaved sessions
+  isTemporary?: boolean;
 }
 
 interface ConfusionSolverProps {
@@ -31,9 +32,9 @@ const ConfusionSolver: React.FC<ConfusionSolverProps> = ({ userProfile, sessionI
   const [otherAreaOfStudy, setOtherAreaOfStudy] = useState('');
   const [sidebarOpen, setSidebarOpen] = useState(window.innerWidth > 768);
   const [searchQuery, setSearchQuery] = useState('');
-  const [isSpeaking, setIsSpeaking] = useState(false);
-  const [currentSpeakingId, setCurrentSpeakingId] = useState<string>('');
   const [errorMessage, setErrorMessage] = useState<string>('');
+
+  const { speak, isMessageSpeaking } = useTTS();
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const chatContainerRef = useRef<HTMLDivElement>(null);
@@ -107,7 +108,6 @@ const ConfusionSolver: React.FC<ConfusionSolverProps> = ({ userProfile, sessionI
         setCurrentSessionId(initialSession.id);
         setMessages(initialSession.messages);
       } else {
-        // Create a temporary session instead of saving to database
         const tempSession: ChatSession = {
           id: `temp-${Date.now()}`,
           title: 'New Confusion Solver Chat',
@@ -215,62 +215,159 @@ const ConfusionSolver: React.FC<ConfusionSolverProps> = ({ userProfile, sessionI
     return customAreaOfStudy || userProfile.area_of_study;
   };
 
-  // Clean LaTeX for TTS
-  const cleanTextForSpeech = (content: string): string => {
-    let cleaned = content;
-    cleaned = cleaned.replace(/\*\*(.*?)\*\*/g, '$1');
-    cleaned = cleaned.replace(/\*(.*?)\*/g, '$1');
-    cleaned = cleaned.replace(/`(.*?)`/g, '$1');
-    cleaned = cleaned.replace(/#{1,6}\s*/g, '');
-    cleaned = cleaned.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
-    cleaned = cleaned.replace(/\$\$(.*?)\$\$/g, 'mathematical expression');
-    cleaned = cleaned.replace(/\$(.*?)\$/g, 'mathematical expression');
-    cleaned = cleaned.replace(/\\[a-zA-Z]+\{[^}]*\}/g, 'mathematical expression');
-    cleaned = cleaned.replace(/\s+/g, ' ').trim();
-    return cleaned;
-  };
+  // Handle edit message
+  const handleEditMessage = async (messageId: string, newContent: string) => {
+    const { error } = await supabase
+      .from('chat_messages')
+      .update({ content: newContent })
+      .eq('id', messageId);
 
-  // Text-to-Speech functionality
-  const speakText = (text: string, messageId: string) => {
-    if (isSpeaking) {
-      speechSynthesis.cancel();
-      setIsSpeaking(false);
-      setCurrentSpeakingId('');
+    if (error) {
+      setErrorMessage('Error updating message: ' + error.message);
+      console.error('Error updating message:', error);
       return;
     }
 
-    const cleanText = cleanTextForSpeech(text);
-    const utterance = new SpeechSynthesisUtterance(cleanText);
-    const voices = speechSynthesis.getVoices();
-    const femaleVoice = voices.find(voice => 
-      voice.name.toLowerCase().includes('female') || 
-      voice.name.toLowerCase().includes('zira') ||
-      voice.name.toLowerCase().includes('samantha')
-    );
-    
-    if (femaleVoice) {
-      utterance.voice = femaleVoice;
+    setMessages(prev => prev.map(msg => 
+      msg.id === messageId ? { ...msg, content: newContent } : msg
+    ));
+
+    setSessions(prev => prev.map(session => 
+      session.id === currentSessionId 
+        ? { ...session, messages: session.messages.map(msg => 
+            msg.id === messageId ? { ...msg, content: newContent } : msg
+          ) }
+        : session
+    ));
+  };
+
+  // Handle try again
+  const handleTryAgain = async (messageId: string) => {
+    const messageToRetry = messages.find(msg => msg.id === messageId);
+    if (!messageToRetry || messageToRetry.role !== 'assistant') return;
+
+    const userMessage = messages[messages.indexOf(messageToRetry) - 1];
+    if (!userMessage) return;
+
+    setIsLoading(true);
+    setErrorMessage('');
+
+    try {
+      const effectiveAreaOfStudy = getEffectiveAreaOfStudy();
+      const fullPrompt = getConfusionSolverPrompt(userProfile, userMessage.content, effectiveAreaOfStudy);
+      
+      const systemMessage = `You are a Math Explainer AI.
+- Use clear step-by-step explanations
+- Use PROPER LaTeX syntax
+- Use SIMPLE LaTeX commands only
+- Include real-world applications from ${userProfile.country}, ${userProfile.state}
+- Provide a practice problem at the end
+- Use tables for comparisons when helpful
+
+Structure your response with:
+1. Step-by-step solution
+2. Real-world application example
+3. Common mistakes to avoid
+4. A practice problem for the student to solve`;
+
+      const response = await callOpenRouterApi(fullPrompt, userProfile, systemMessage);
+      const finalResponse = validateLaTeX(response);
+
+      const newAssistantMessage: ChatMessageType = {
+        id: (Date.now() + 1).toString(),
+        role: 'assistant',
+        content: finalResponse,
+        timestamp: new Date(),
+        chat_type: 'confusion-solver',
+      };
+
+      const updatedMessages = [...messages.filter(msg => msg.id !== messageId), newAssistantMessage]
+        .sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
+      setMessages(updatedMessages);
+
+      setSessions(prev => prev.map(session => 
+        session.id === currentSessionId 
+          ? { ...session, messages: updatedMessages }
+          : session
+      ));
+
+      if (!currentSessionId.startsWith('temp-')) {
+        await supabase
+          .from('chat_messages')
+          .delete()
+          .eq('id', messageId);
+
+        await saveChatMessage(currentSessionId, 'assistant', finalResponse);
+      }
+    } catch (error) {
+      console.error('Error retrying message:', error);
+      setErrorMessage('Failed to regenerate response. Please try again.');
+    } finally {
+      setIsLoading(false);
     }
+  };
 
-    utterance.rate = 0.9;
-    utterance.pitch = 1.1;
+  // Handle like/dislike
+  const handleLike = async (messageId: string) => {
+    console.log(`Liked message ${messageId}`);
+    // Add logic to store like status if needed
+  };
 
-    utterance.onstart = () => {
-      setIsSpeaking(true);
-      setCurrentSpeakingId(messageId);
-    };
+  const handleDislike = async (messageId: string) => {
+    console.log(`Disliked message ${messageId}`);
+    // Add logic to store dislike status if needed
+  };
 
-    utterance.onend = () => {
-      setIsSpeaking(false);
-      setCurrentSpeakingId('');
-    };
+  // Handle share
+  const handleShare = async (messageId: string) => {
+    try {
+      const shareUrl = `${window.location.origin}/message/${messageId}`;
+      await navigator.clipboard.writeText(shareUrl);
+      console.log('Share link copied to clipboard');
+    } catch (err) {
+      console.error('Failed to copy share link:', err);
+      setErrorMessage('Failed to copy share link.');
+    }
+  };
 
-    utterance.onerror = () => {
-      setIsSpeaking(false);
-      setCurrentSpeakingId('');
-    };
+  // Handle export PDF
+  const handleExportPDF = async (messageId: string) => {
+    const message = messages.find(msg => msg.id === messageId);
+    if (!message) return;
 
-    speechSynthesis.speak(utterance);
+    const printWindow = window.open('', '_blank');
+    if (printWindow) {
+      const cleanContent = message.content
+        .replace(/\$\$([^$]+)\$\$/g, '$1')
+        .replace(/\$([^$]+)\$/g, '$1')
+        .replace(/\\frac\{([^}]+)\}\{([^}]+)\}/g, '$1 divided by $2')
+        .replace(/\\sqrt\{([^}]+)\}/g, 'square root of $1')
+        .replace(/\*\*(.+?)\*\*/g, '$1')
+        .replace(/\*(.+?)\*/g, '$1')
+        .replace(/`(.+?)`/g, '$1')
+        .replace(/#{1,6}\s*(.+)/g, '$1')
+        .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
+
+      printWindow.document.write(`
+        <html>
+          <head>
+            <title>Message Export</title>
+            <style>
+              body { font-family: Arial, sans-serif; max-width: 800px; margin: 20px auto; padding: 20px; }
+              .message { background: #f8f9fa; padding: 15px; border-radius: 8px; }
+              .timestamp { color: #666; font-size: 12px; }
+            </style>
+          </head>
+          <body>
+            <h3>${message.role === 'user' ? 'User Message' : 'AI Response'}</h3>
+            <div class="message">${cleanContent}</div>
+            <p class="timestamp">Generated on: ${message.timestamp.toLocaleString()}</p>
+          </body>
+        </html>
+      `);
+      printWindow.document.close();
+      printWindow.print();
+    }
   };
 
   // Handle message submission
@@ -291,13 +388,12 @@ const ConfusionSolver: React.FC<ConfusionSolverProps> = ({ userProfile, sessionI
     let newSessionId = currentSessionId;
     let isNewSession = messages.length === 0 && sessions.find(s => s.id === currentSessionId)?.isTemporary;
 
-    // If this is a temporary session, save it to the database
     if (isNewSession) {
       const tempSession = sessions.find(s => s.id === currentSessionId);
       if (tempSession) {
         const savedSession = await saveChatSession(tempSession);
         if (!savedSession) {
-          setMessages(messages); // Revert on failure
+          setMessages(messages);
           setIsLoading(false);
           return;
         }
@@ -310,13 +406,11 @@ const ConfusionSolver: React.FC<ConfusionSolverProps> = ({ userProfile, sessionI
     const newMessages = [...messages, userMessage];
     setMessages(newMessages);
 
-    // Update session title if this is the first message
     if (messages.length === 0) {
       const title = generateChatTitle(input);
       await updateChatTitle(newSessionId, title);
     }
 
-    // Update local session messages
     setSessions(prev => prev.map(session => 
       session.id === currentSessionId 
         ? { ...session, messages: newMessages }
@@ -325,7 +419,7 @@ const ConfusionSolver: React.FC<ConfusionSolverProps> = ({ userProfile, sessionI
 
     const savedMessage = await saveChatMessage(newSessionId, 'user', input);
     if (!savedMessage) {
-      setMessages(messages); // Revert on failure
+      setMessages(messages);
       setIsLoading(false);
       return;
     }
@@ -334,20 +428,13 @@ const ConfusionSolver: React.FC<ConfusionSolverProps> = ({ userProfile, sessionI
       const effectiveAreaOfStudy = getEffectiveAreaOfStudy();
       const fullPrompt = getConfusionSolverPrompt(userProfile, input, effectiveAreaOfStudy);
       
-      const systemMessage = `You are a Math Explainer AI. Format your responses using Markdown:
+      const systemMessage = `You are a Math Explainer AI.
 - Use clear step-by-step explanations
-- Use PROPER LaTeX syntax (wrap inline math in $, display math in $$)
+- Use PROPER LaTeX syntax
 - Use SIMPLE LaTeX commands only
 - Include real-world applications from ${userProfile.country}, ${userProfile.state}
 - Provide a practice problem at the end
 - Use tables for comparisons when helpful
-
-CRITICAL LaTeX RULES:
-1. Use $expression$ for inline math
-2. Use $$expression$$ for display math
-3. Escape backslashes: use \\\\frac not \\frac
-4. Use simple commands: \\\\sqrt, \\\\frac, \\\\sum, \\\\int
-5. Avoid complex packages and custom commands
 
 Structure your response with:
 1. Step-by-step solution
@@ -377,7 +464,7 @@ Structure your response with:
 
       const savedAssistantMessage = await saveChatMessage(newSessionId, 'assistant', finalResponse);
       if (!savedAssistantMessage) {
-        setMessages(newMessages); // Revert on failure
+        setMessages(newMessages);
       }
     } catch (error) {
       console.error('Error:', error);
@@ -445,10 +532,8 @@ Structure your response with:
   const deleteSession = async (sessionId: string) => {
     const session = sessions.find(s => s.id === sessionId);
     if (session?.isTemporary) {
-      // Remove temporary session from state
       setSessions(prev => prev.filter(s => s.id !== sessionId));
     } else {
-      // Delete from database
       const { error: msgError } = await supabase
         .from('chat_messages')
         .delete()
@@ -613,16 +698,17 @@ Structure your response with:
           ) : (
             messages.map((message) => (
               <div key={message.id} className="message-wrapper">
-                <ChatMessage message={message} />
-                {message.role === 'assistant' && (
-                  <button
-                    className={`tts-button ${currentSpeakingId === message.id ? 'speaking' : ''}`}
-                    onClick={() => speakText(message.content, message.id)}
-                    title={isSpeaking && currentSpeakingId === message.id ? 'Stop reading' : 'Read aloud'}
-                  >
-                    {isSpeaking && currentSpeakingId === message.id ? '⏹️' : '🔊'}
-                  </button>
-                )}
+                <ChatMessage 
+                  message={message}
+                  onSpeak={(text) => speak(text, message.id)}
+                  isSpeaking={isMessageSpeaking(message.id)}
+                  onEdit={message.role === 'user' ? handleEditMessage : undefined}
+                  onTryAgain={message.role === 'assistant' ? handleTryAgain : undefined}
+                  onLike={message.role === 'assistant' ? handleLike : undefined}
+                  onDislike={message.role === 'assistant' ? handleDislike : undefined}
+                  onShare={handleShare}
+                  onExportPDF={handleExportPDF}
+                />
               </div>
             ))
           )}

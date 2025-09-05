@@ -10,6 +10,7 @@ import rehypeRaw from 'rehype-raw';
 import Chart from 'chart.js/auto';
 import he from 'he';
 import 'katex/dist/katex.min.css';
+import { cleanLaTeX, containsLaTeX } from '../../utils/mathUtils';
 import '../../styles/components/MarkdownRenderer.css';
 
 interface MarkdownRendererProps {
@@ -18,15 +19,7 @@ interface MarkdownRendererProps {
 
 const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ content }) => {
   const chartRefs = useRef<Map<string, HTMLCanvasElement>>(new Map());
-  let chartCounter = 0;
-
-  // Function to validate and clean LaTeX expressions
-  const cleanLaTeX = (expression: string): string => {
-    return expression
-      .replace(/\\([()[\]{}])/g, '$1')
-      .replace(/\\ /g, ' ')
-      .trim();
-  };
+  const chartCounter = useRef(0);
 
   // Parse chart data from code block
   const parseChartData = (code: string) => {
@@ -38,38 +31,56 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ content }) => {
     }
   };
 
-  // Preprocess content
+  // Preprocess content to decode HTML entities without affecting LaTeX
   const preprocessContent = (content: string): string => {
-    let processed = he.decode(content);
-    processed = processed.replace(/(\*\*|<\/?strong>)([^ ])/, '$1 $2');
-    processed = processed.replace(/(\*|_<\/?em>)([^ ])/, '$1 $2');
+    // Decode HTML entities, but preserve LaTeX delimiters
+    let processed = content;
+    // Protect LaTeX delimiters ($ and $$) during HTML decoding
+    processed = processed.replace(/\$\$([^$]+)\$\$/g, (match) => `{{BLOCK_MATH:${btoa(match)}}}`);
+    processed = processed.replace(/\$([^$]+)\$/g, (match) => `{{INLINE_MATH:${btoa(match)}}}`);
+    processed = he.decode(processed);
+    // Restore LaTeX delimiters
+    processed = processed.replace(/{{BLOCK_MATH:([^}]+)}}/g, (_, encoded) => atob(encoded));
+    processed = processed.replace(/{{INLINE_MATH:([^}]+)}}/g, (_, encoded) => atob(encoded));
+    // Remove style attributes that might interfere with rendering
     processed = processed.replace(/style="[^"]*"/g, '');
     return processed;
   };
 
-  // Custom math block
-  const MathBlock: React.FC<{ children?: React.ReactNode }> = ({ children }) => {
-    const raw = String(children ?? '').trim();
+  // Custom math block with better error handling
+  const MathBlock: React.FC<{ value?: string }> = ({ value }) => {
+    const raw = String(value ?? '').trim();
+    
+    if (!raw) {
+      return <div className="math-error">Empty math block</div>;
+    }
+
     try {
       const cleanedValue = cleanLaTeX(raw);
-      return <TeX math={cleanedValue} block />;
+      return <TeX math={cleanedValue} block errorColor="#cc0000" />;
     } catch (error) {
       console.warn('Failed to render math block:', raw, error);
       return (
         <div className="math-error">
           <div className="math-error-text">Math rendering error:</div>
           <code>{raw}</code>
+          <div className="error-details">Error: {(error as Error).message}</div>
         </div>
       );
     }
   };
 
-  // Custom inline math
-  const InlineMath: React.FC<{ children?: React.ReactNode }> = ({ children }) => {
-    const raw = String(children ?? '').trim();
+  // Custom inline math with better error handling
+  const InlineMath: React.FC<{ value?: string }> = ({ value }) => {
+    const raw = String(value ?? '').trim();
+    
+    if (!raw) {
+      return <span className="math-error-inline">Empty math expression</span>;
+    }
+
     try {
       const cleanedValue = cleanLaTeX(raw);
-      return <TeX math={cleanedValue} />;
+      return <TeX math={cleanedValue} errorColor="#cc0000" />;
     } catch (error) {
       console.warn('Failed to render inline math:', raw, error);
       return (
@@ -87,7 +98,7 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ content }) => {
     const language = match ? match[1] : '';
 
     if (!inline && language === 'chart') {
-      const chartId = `chart-${chartCounter++}`;
+      const chartId = `chart-${chartCounter.current++}`;
       return (
         <div className="chart-container">
           <canvas
@@ -122,7 +133,7 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ content }) => {
     );
   };
 
-  // ✅ Patched components (children optional)
+  // Custom components
   const Emphasis: React.FC<{ children?: React.ReactNode }> = ({ children }) => <em>{children}</em>;
   const Strong: React.FC<{ children?: React.ReactNode }> = ({ children }) => <strong>{children}</strong>;
   const TableHeader: React.FC<{ children?: React.ReactNode }> = ({ children }) => (

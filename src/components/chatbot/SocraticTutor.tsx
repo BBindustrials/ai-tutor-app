@@ -6,6 +6,7 @@ import { supabase } from '../../services/supabase';
 import ChatMessage from '../common/ChatMessage';
 import { validateLaTeX } from '../../utils/mathUtils';
 import { debounce } from 'lodash';
+import { useTTS } from '../../contexts/TTSContext';
 import '../../styles/components/SocraticTutor.css';
 
 interface ChatSession {
@@ -29,11 +30,11 @@ const SocraticTutor: React.FC<SocraticTutorProps> = ({ userProfile, sessionId })
   const [isLoading, setIsLoading] = useState(false);
   const [customAreaOfStudy, setCustomAreaOfStudy] = useState('');
   const [otherAreaOfStudy, setOtherAreaOfStudy] = useState('');
-  const [isSpeaking, setIsSpeaking] = useState(false);
-  const [currentSpeakingId, setCurrentSpeakingId] = useState<string>('');
   const [sidebarOpen, setSidebarOpen] = useState(window.innerWidth > 768);
   const [searchQuery, setSearchQuery] = useState('');
   const [errorMessage, setErrorMessage] = useState<string>('');
+
+  const { speak, isMessageSpeaking } = useTTS();
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const chatContainerRef = useRef<HTMLDivElement>(null);
@@ -47,7 +48,7 @@ const SocraticTutor: React.FC<SocraticTutorProps> = ({ userProfile, sessionId })
     scrollToBottom();
   }, [messages]);
 
-  // Load chat sessions from database on mount - FIXED
+  // Load chat sessions from database on mount
   useEffect(() => {
     const loadSessions = async () => {
       const { data: { user }, error: authError } = await supabase.auth.getUser();
@@ -60,7 +61,7 @@ const SocraticTutor: React.FC<SocraticTutorProps> = ({ userProfile, sessionId })
         .from('chat_sessions')
         .select('*')
         .eq('user_id', user.id)
-        .eq('chat_type', 'socratic-tutor') // Ensure correct chat_type
+        .eq('chat_type', 'socratic-tutor')
         .order('created_at', { ascending: false });
 
       if (error) {
@@ -100,22 +101,16 @@ const SocraticTutor: React.FC<SocraticTutorProps> = ({ userProfile, sessionId })
 
       setSessions(loadedSessions);
 
-      // CRITICAL FIX: Handle session selection properly
       if (loadedSessions.length > 0) {
         let targetSession: ChatSession;
-        
         if (sessionId) {
-          // Look for the specific session ID first
           targetSession = loadedSessions.find(s => s.id === sessionId) || loadedSessions[0];
         } else {
-          // Use the most recent session
           targetSession = loadedSessions[0];
         }
-        
         setCurrentSessionId(targetSession.id);
         setMessages(targetSession.messages);
       } else {
-        // Create a proper temporary session
         const tempSession: ChatSession = {
           id: `temp-${Date.now()}`,
           title: 'New Socratic Tutor Chat',
@@ -130,13 +125,6 @@ const SocraticTutor: React.FC<SocraticTutorProps> = ({ userProfile, sessionId })
     };
 
     loadSessions();
-
-    // Clean up speech synthesis on component unmount
-    return () => {
-      if (window.speechSynthesis.speaking) {
-        window.speechSynthesis.cancel();
-      }
-    };
   }, [sessionId]);
 
   // Generate chat title from first message
@@ -145,7 +133,7 @@ const SocraticTutor: React.FC<SocraticTutorProps> = ({ userProfile, sessionId })
     return words.join(' ') + (words.length < firstMessage.split(' ').length ? '...' : '');
   };
 
-  // Save chat session to database - FIXED to ensure proper saving
+  // Save chat session to database
   const saveChatSession = async (session: ChatSession) => {
     const { data: { user }, error: authError } = await supabase.auth.getUser();
     if (authError || !user) {
@@ -153,9 +141,8 @@ const SocraticTutor: React.FC<SocraticTutorProps> = ({ userProfile, sessionId })
       return null;
     }
 
-    // Ensure we don't try to save a session that's already in the database
     if (!session.isTemporary) {
-      return session; // Already saved
+      return session;
     }
 
     const { data, error } = await supabase
@@ -163,7 +150,7 @@ const SocraticTutor: React.FC<SocraticTutorProps> = ({ userProfile, sessionId })
       .insert({
         user_id: user.id,
         title: session.title,
-        chat_type: 'socratic-tutor', // Correct chat_type
+        chat_type: 'socratic-tutor',
         created_at: session.timestamp.toISOString(),
       })
       .select()
@@ -178,7 +165,7 @@ const SocraticTutor: React.FC<SocraticTutorProps> = ({ userProfile, sessionId })
     return { ...session, id: data.id, isTemporary: false };
   };
 
-  // Save chat message to database - FIXED session reference
+  // Save chat message to database
   const saveChatMessage = async (sessionId: string, role: 'user' | 'assistant', content: string) => {
     if (!sessionId || sessionId.startsWith('temp-')) {
       setErrorMessage('No valid session. Please start a new chat.');
@@ -188,7 +175,7 @@ const SocraticTutor: React.FC<SocraticTutorProps> = ({ userProfile, sessionId })
     const { data, error } = await supabase
       .from('chat_messages')
       .insert({
-        session_id: sessionId, // Correct session reference
+        session_id: sessionId,
         role,
         content,
         created_at: new Date().toISOString(),
@@ -208,7 +195,7 @@ const SocraticTutor: React.FC<SocraticTutorProps> = ({ userProfile, sessionId })
   // Update chat title in database and local state
   const updateChatTitle = async (sessionId: string, newTitle: string) => {
     if (!sessionId || sessionId.startsWith('temp-')) {
-      return; // Don't update temp sessions in database
+      return;
     }
 
     const { error } = await supabase
@@ -242,77 +229,161 @@ const SocraticTutor: React.FC<SocraticTutorProps> = ({ userProfile, sessionId })
     return messages.map(msg => `${msg.role}: ${msg.content}`).join('\n');
   };
 
-  // Clean text for TTS
-  const cleanTextForSpeech = (content: string): string => {
-    let cleaned = content;
-    
-    // Remove markdown formatting
-    cleaned = cleaned.replace(/\*\*(.*?)\*\*/g, '$1');
-    cleaned = cleaned.replace(/\*(.*?)\*/g, '$1');
-    cleaned = cleaned.replace(/`(.*?)`/g, '$1');
-    cleaned = cleaned.replace(/#{1,6}\s*/g, '');
-    cleaned = cleaned.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
-    
-    // Remove LaTeX math expressions
-    cleaned = cleaned.replace(/\$\$(.*?)\$\$/g, 'mathematical expression');
-    cleaned = cleaned.replace(/\$(.*?)\$/g, 'mathematical expression');
-    cleaned = cleaned.replace(/\\[a-zA-Z]+\{[^}]*\}/g, 'mathematical expression');
-    
-    // Clean up whitespace
-    cleaned = cleaned.replace(/\s+/g, ' ').trim();
-    
-    return cleaned;
-  };
+  // Handle edit message
+  const handleEditMessage = async (messageId: string, newContent: string) => {
+    const { error } = await supabase
+      .from('chat_messages')
+      .update({ content: newContent })
+      .eq('id', messageId);
 
-  // Text-to-Speech functionality
-  const speakText = (text: string, messageId: string) => {
-    if (isSpeaking && currentSpeakingId === messageId) {
-      window.speechSynthesis.cancel();
-      setIsSpeaking(false);
-      setCurrentSpeakingId('');
+    if (error) {
+      setErrorMessage('Error updating message: ' + error.message);
+      console.error('Error updating message:', error);
       return;
     }
 
-    if (window.speechSynthesis.speaking) {
-      window.speechSynthesis.cancel();
-    }
+    setMessages(prev => prev.map(msg => 
+      msg.id === messageId ? { ...msg, content: newContent } : msg
+    ));
 
-    const cleanText = cleanTextForSpeech(text);
-    const utterance = new SpeechSynthesisUtterance(cleanText);
-    
-    const voices = window.speechSynthesis.getVoices();
-    const femaleVoice = voices.find(voice => 
-      voice.name.toLowerCase().includes('female') || 
-      voice.name.toLowerCase().includes('zira') ||
-      voice.name.toLowerCase().includes('samantha')
-    );
-    
-    if (femaleVoice) {
-      utterance.voice = femaleVoice;
-    }
-
-    utterance.rate = 0.9;
-    utterance.pitch = 1.1;
-
-    utterance.onstart = () => {
-      setIsSpeaking(true);
-      setCurrentSpeakingId(messageId);
-    };
-
-    utterance.onend = () => {
-      setIsSpeaking(false);
-      setCurrentSpeakingId('');
-    };
-
-    utterance.onerror = () => {
-      setIsSpeaking(false);
-      setCurrentSpeakingId('');
-    };
-
-    window.speechSynthesis.speak(utterance);
+    setSessions(prev => prev.map(session => 
+      session.id === currentSessionId 
+        ? { ...session, messages: session.messages.map(msg => 
+            msg.id === messageId ? { ...msg, content: newContent } : msg
+          ) }
+        : session
+    ));
   };
 
-  // Handle message submission - CRITICAL FIXES HERE
+  // Handle try again
+  const handleTryAgain = async (messageId: string) => {
+    const messageToRetry = messages.find(msg => msg.id === messageId);
+    if (!messageToRetry || messageToRetry.role !== 'assistant') return;
+
+    const userMessage = messages[messages.indexOf(messageToRetry) - 1];
+    if (!userMessage) return;
+
+    setIsLoading(true);
+    setErrorMessage('');
+
+    try {
+      const effectiveAreaOfStudy = getEffectiveAreaOfStudy();
+      const conversationHistory = getConversationHistory();
+      const fullPrompt = getSocraticTutorPrompt(userProfile, conversationHistory, userMessage.content, effectiveAreaOfStudy);
+      
+      const systemMessage = `You are a Socratic Tutor AI. 
+- Use bullet points for multiple related questions
+- Use blockquotes for reflective statements
+- Use LaTeX (wrapped in $) for mathematical expressions when relevant
+
+Remember to ONLY ask thought-provoking questions, never give direct answers. Use Socratic techniques like:
+- Clarification: "What do you mean when you say X?"
+- Assumption probing: "What assumptions are you making?"
+- Evidence examination: "What evidence supports your view?"
+- Perspective exploration: "How might someone else see this?"
+- Consequence consideration: "What might happen if...?"`;
+
+      const response = await callOpenRouterApi(fullPrompt, userProfile, systemMessage);
+      const finalResponse = validateLaTeX(response);
+
+      const newAssistantMessage: ChatMessageType = {
+        id: (Date.now() + 1).toString(),
+        role: 'assistant',
+        content: finalResponse,
+        timestamp: new Date(),
+        chat_type: 'socratic-tutor',
+      };
+
+      const updatedMessages = [...messages.filter(msg => msg.id !== messageId), newAssistantMessage]
+        .sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
+      setMessages(updatedMessages);
+
+      setSessions(prev => prev.map(session => 
+        session.id === currentSessionId 
+          ? { ...session, messages: updatedMessages }
+          : session
+      ));
+
+      if (!currentSessionId.startsWith('temp-')) {
+        await supabase
+          .from('chat_messages')
+          .delete()
+          .eq('id', messageId);
+
+        await saveChatMessage(currentSessionId, 'assistant', finalResponse);
+      }
+    } catch (error) {
+      console.error('Error retrying message:', error);
+      setErrorMessage('Failed to regenerate response. Please try again.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Handle like/dislike
+  const handleLike = async (messageId: string) => {
+    console.log(`Liked message ${messageId}`);
+    // Add logic to store like status if needed
+  };
+
+  const handleDislike = async (messageId: string) => {
+    console.log(`Disliked message ${messageId}`);
+    // Add logic to store dislike status if needed
+  };
+
+  // Handle share
+  const handleShare = async (messageId: string) => {
+    try {
+      const shareUrl = `${window.location.origin}/message/${messageId}`;
+      await navigator.clipboard.writeText(shareUrl);
+      console.log('Share link copied to clipboard');
+    } catch (err) {
+      console.error('Failed to copy share link:', err);
+      setErrorMessage('Failed to copy share link.');
+    }
+  };
+
+  // Handle export PDF
+  const handleExportPDF = async (messageId: string) => {
+    const message = messages.find(msg => msg.id === messageId);
+    if (!message) return;
+
+    const printWindow = window.open('', '_blank');
+    if (printWindow) {
+      const cleanContent = message.content
+        .replace(/\$\$([^$]+)\$\$/g, '$1')
+        .replace(/\$([^$]+)\$/g, '$1')
+        .replace(/\\frac\{([^}]+)\}\{([^}]+)\}/g, '$1 divided by $2')
+        .replace(/\\sqrt\{([^}]+)\}/g, 'square root of $1')
+        .replace(/\*\*(.+?)\*\*/g, '$1')
+        .replace(/\*(.+?)\*/g, '$1')
+        .replace(/`(.+?)`/g, '$1')
+        .replace(/#{1,6}\s*(.+)/g, '$1')
+        .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
+
+      printWindow.document.write(`
+        <html>
+          <head>
+            <title>Message Export</title>
+            <style>
+              body { font-family: Arial, sans-serif; max-width: 800px; margin: 20px auto; padding: 20px; }
+              .message { background: #f8f9fa; padding: 15px; border-radius: 8px; }
+              .timestamp { color: #666; font-size: 12px; }
+            </style>
+          </head>
+          <body>
+            <h3>${message.role === 'user' ? 'User Message' : 'AI Response'}</h3>
+            <div class="message">${cleanContent}</div>
+            <p class="timestamp">Generated on: ${message.timestamp.toLocaleString()}</p>
+          </body>
+        </html>
+      `);
+      printWindow.document.close();
+      printWindow.print();
+    }
+  };
+
+  // Handle message submission
   const handleSubmit = async () => {
     if (!input.trim() || isLoading) return;
 
@@ -330,7 +401,6 @@ const SocraticTutor: React.FC<SocraticTutorProps> = ({ userProfile, sessionId })
     let newSessionId = currentSessionId;
     let isNewSession = messages.length === 0 && sessions.find(s => s.id === currentSessionId)?.isTemporary;
 
-    // CRITICAL: Save temporary session to database before adding messages
     if (isNewSession) {
       const tempSession = sessions.find(s => s.id === currentSessionId);
       if (tempSession) {
@@ -341,8 +411,6 @@ const SocraticTutor: React.FC<SocraticTutorProps> = ({ userProfile, sessionId })
           return;
         }
         newSessionId = savedSession.id;
-        
-        // Update both sessions and current session ID
         setSessions(prev => prev.map(s => s.id === currentSessionId ? savedSession : s));
         setCurrentSessionId(newSessionId);
       }
@@ -351,31 +419,24 @@ const SocraticTutor: React.FC<SocraticTutorProps> = ({ userProfile, sessionId })
     const newMessages = [...messages, userMessage];
     setMessages(newMessages);
 
-    // Update session title if this is the first message
     if (messages.length === 0) {
       const title = generateChatTitle(input);
-      
-      // Update local state immediately
       setSessions(prev => prev.map(session => 
         session.id === newSessionId 
-          ? { ...session, title: title }
+          ? { ...session, title }
           : session
       ));
-      
-      // Update database if not a temp session
       if (!newSessionId.startsWith('temp-')) {
         await updateChatTitle(newSessionId, title);
       }
     }
 
-    // Update local session messages
     setSessions(prev => prev.map(session => 
       session.id === newSessionId 
         ? { ...session, messages: newMessages }
         : session
     ));
 
-    // Save message to database (only if session is saved)
     if (!newSessionId.startsWith('temp-')) {
       const savedMessage = await saveChatMessage(newSessionId, 'user', input);
       if (!savedMessage) {
@@ -390,11 +451,9 @@ const SocraticTutor: React.FC<SocraticTutorProps> = ({ userProfile, sessionId })
       const conversationHistory = getConversationHistory();
       const fullPrompt = getSocraticTutorPrompt(userProfile, conversationHistory, input, effectiveAreaOfStudy);
       
-      const systemMessage = `You are a Socratic Tutor AI. Format your responses using Markdown for better readability:
-- Use **bold** for emphasis on key questions
+      const systemMessage = `You are a Socratic Tutor AI. 
 - Use bullet points for multiple related questions
 - Use blockquotes for reflective statements
-- Use LaTeX (wrapped in $) for mathematical expressions when relevant
 
 Remember to ONLY ask thought-provoking questions, never give direct answers. Use Socratic techniques like:
 - Clarification: "What do you mean when you say X?"
@@ -423,7 +482,6 @@ Remember to ONLY ask thought-provoking questions, never give direct answers. Use
           : session
       ));
 
-      // Save assistant message to database
       if (!newSessionId.startsWith('temp-')) {
         const savedAssistantMessage = await saveChatMessage(newSessionId, 'assistant', finalResponse);
         if (!savedAssistantMessage) {
@@ -676,16 +734,17 @@ Remember to ONLY ask thought-provoking questions, never give direct answers. Use
           ) : (
             messages.map((message) => (
               <div key={message.id} className="message-wrapper">
-                <ChatMessage message={message} />
-                {message.role === 'assistant' && (
-                  <button
-                    className={`tts-button ${currentSpeakingId === message.id ? 'speaking' : ''}`}
-                    onClick={() => speakText(message.content, message.id)}
-                    title={isSpeaking && currentSpeakingId === message.id ? 'Stop reading' : 'Read aloud'}
-                  >
-                    {isSpeaking && currentSpeakingId === message.id ? '⏹️' : '🔊'}
-                  </button>
-                )}
+                <ChatMessage 
+                  message={message}
+                  onSpeak={(text) => speak(text, message.id)}
+                  isSpeaking={isMessageSpeaking(message.id)}
+                  onEdit={message.role === 'user' ? handleEditMessage : undefined}
+                  onTryAgain={message.role === 'assistant' ? handleTryAgain : undefined}
+                  onLike={message.role === 'assistant' ? handleLike : undefined}
+                  onDislike={message.role === 'assistant' ? handleDislike : undefined}
+                  onShare={handleShare}
+                  onExportPDF={handleExportPDF}
+                />
               </div>
             ))
           )}

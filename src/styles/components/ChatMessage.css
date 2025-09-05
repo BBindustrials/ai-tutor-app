@@ -1,195 +1,282 @@
-/* src/styles/components/ChatMessage.css - Styling for chat messages with Times New Roman and blue-green theme */
-
+/* Enhanced ChatMessage Styles */
 .chat-message {
   display: flex;
-  gap: 15px;
-  padding: 15px;
-  margin: 10px 0;
-  max-width: 800px;
-  width: 100%;
-  font-family: 'Times New Roman', serif !important;
-  animation: fadeInUp 0.5s ease-out;
+  gap: 12px;
+  margin-bottom: 16px;
+  max-width: 100%;
 }
 
 .user-message {
   flex-direction: row-reverse;
 }
 
-.user-message .message-bubble {
-  background: linear-gradient(135deg, #e0f2fe 0%, #dbeafe 100%);
-  color: #000000;
-  border-radius: 12px 12px 0 12px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-}
-
 .assistant-message {
   flex-direction: row;
 }
 
-.assistant-message .message-bubble {
-  background: #ffffff;
-  color: #000000;
-  border-radius: 12px 12px 12px 0;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-}
-
-/* Override inline styles in AI responses */
-.assistant-message .markdown-content * {
-  color: inherit !important;
-  font-family: 'Times New Roman', serif !important;
-}
-
-.assistant-message .markdown-content h1,
-.assistant-message .markdown-content h2,
-.assistant-message .markdown-content h3,
-.assistant-message .markdown-content h4,
-.assistant-message .markdown-content h5,
-.assistant-message .markdown-content h6,
-.assistant-message .markdown-content strong,
-.assistant-message .markdown-content b,
-.assistant-message .markdown-content [style*="color"] {
-  color: #1e3a8a !important; /* Deep blue */
-}
-
-.assistant-message .markdown-content em,
-.assistant-message .markdown-content i {
-  color: #000000 !important;
-}
-
 .message-avatar {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
   display: flex;
   align-items: center;
   justify-content: center;
-  flex-shrink: 0;
-}
-
-.user-message .message-avatar {
-  background: linear-gradient(135deg, #798197 0%, #8592b6 50%, #aaffe8 100%);
-}
-
-.assistant-message .message-avatar {
-  background: linear-gradient(135deg, #047857 0%, #1e3a8a 50%, #0f172a 100%);
 }
 
 .avatar-icon {
-  font-size: 24px;
+  font-size: 20px;
+  display: block;
 }
 
 .message-content-wrapper {
   flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  min-width: 0;
+  max-width: 85%;
+}
+
+.user-message .message-content-wrapper {
+  align-items: flex-end;
+}
+
+.assistant-message .message-content-wrapper {
+  align-items: flex-start;
 }
 
 .message-bubble {
-  padding: 15px;
-  font-size: 1em;
-  line-height: 1.6;
+  background: #f1f3f5;
+  border-radius: 12px;
+  padding: 12px 16px;
+  word-wrap: break-word;
+  position: relative;
+}
+
+.user-message .message-bubble {
+  background: #013872;
+  color: white;
+  border-bottom-right-radius: 4px;
+}
+
+.assistant-message .message-bubble {
+  background: #f8f9fa;
+  border-bottom-left-radius: 4px;
+  border: 1px solid #e9ecef;
 }
 
 .message-footer {
   display: flex;
   align-items: center;
-  gap: 10px;
+  justify-content: space-between;
   margin-top: 8px;
+  font-size: 12px;
+  color: #6c757d;
+}
+
+.user-message .message-footer {
+  flex-direction: row-reverse;
 }
 
 .message-timestamp {
-  font-size: 0.85em;
-  color: #6c757d;
-  font-style: italic;
+  font-size: 11px;
+  opacity: 0.7;
+  white-space: nowrap;
 }
 
-.tts-button {
-  background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 50%, #047857 100%);
-  color: white;
+.message-actions {
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.chat-message:hover .message-actions {
+  opacity: 1;
+}
+
+.action-btn {
+  background: transparent;
   border: none;
-  border-radius: 8px;
-  padding: 6px 12px;
   cursor: pointer;
-  transition: all 0.3s ease;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  padding: 4px;
+  border-radius: 4px;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
 }
 
-.tts-button:hover {
-  transform: scale(1.05);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+.action-btn:hover {
+  background-color: rgba(0, 0, 0, 0.05);
 }
 
-.tts-button:focus {
-  outline: 2px solid #047857;
-  outline-offset: 2px;
+.action-btn:active {
+  transform: scale(0.95);
 }
 
-.tts-button.speaking {
-  background: linear-gradient(135deg, #991b1b 0%, #dc2626 50%, #b91c1c 100%);
+.action-btn.success {
+  background-color: rgba(40, 167, 69, 0.1);
 }
 
-.tts-button:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
+.action-btn.liked {
+  background-color: rgba(0, 123, 255, 0.1);
 }
 
-.tts-icon {
-  font-size: 16px;
+.action-btn.disliked {
+  background-color: rgba(220, 53, 69, 0.1);
+}
+
+.action-btn.speaking {
+  background-color: rgba(255, 193, 7, 0.2);
+  animation: pulse 1.5s infinite;
+}
+
+.action-icon {
+  font-size: 12px;
+  line-height: 1;
+}
+
+/* Edit functionality styles */
+.edit-container {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.edit-textarea {
+  width: 100%;
+  min-height: 80px;
+  padding: 8px;
+  border: 1px solid #ced4da;
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 14px;
+  resize: vertical;
+  background: white;
+}
+
+.edit-textarea:focus {
+  outline: none;
+  border-color: #007bff;
+  box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.25);
+}
+
+.edit-buttons {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.save-btn, .cancel-btn {
+  padding: 6px 12px;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+  transition: all 0.2s ease;
+}
+
+.save-btn {
+  background: #28a745;
+  color: white;
+}
+
+.save-btn:hover {
+  background: #218838;
+}
+
+.cancel-btn {
+  background: #6c757d;
+  color: white;
+}
+
+.cancel-btn:hover {
+  background: #545b62;
 }
 
 /* Animations */
-@keyframes fadeInUp {
-  0% { opacity: 0; transform: translateY(10px); }
-  100% { opacity: 1; transform: translateY(0); }
+@keyframes pulse {
+  0% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.05);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 
-/* Responsive design */
+@keyframes blink {
+  0%, 50% {
+    opacity: 1;
+  }
+  51%, 100% {
+    opacity: 0;
+  }
+}
+
+/* Mobile responsiveness */
 @media (max-width: 768px) {
-  .chat-message {
-    padding: 10px;
-    margin: 8px 0;
+  .message-content-wrapper {
+    max-width: 90%;
   }
-
-  .message-bubble {
-    padding: 12px;
-    font-size: 0.95em;
+  
+  .message-actions {
+    opacity: 1; /* Always show on mobile */
   }
-
-  .message-avatar {
-    width: 36px;
-    height: 36px;
+  
+  .action-btn {
+    width: 28px;
+    height: 28px;
   }
-
-  .avatar-icon {
-    font-size: 20px;
-  }
-
-  .tts-button {
-    padding: 5px 10px;
+  
+  .action-icon {
+    font-size: 14px;
   }
 }
-
-@media (max-width: 480px) {
-  .chat-message {
-    padding: 8px;
-    margin: 5px 0;
-  }
-
-  .message-bubble {
-    padding: 10px;
-    font-size: 0.9em;
-  }
-
-  .message-timestamp {
-    font-size: 0.8em;
-  }
+/* Text-to-Speech (TTS) Popup Styles */
+.tts-popup {
+  position: absolute;
+  bottom: calc(100% + 5px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: #fff;
+  border: 1px solid #ccc;
+  border-radius: 5px;
+  padding: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+  z-index: 1000;
 }
 
-/* Accessibility */
-@media (prefers-reduced-motion: reduce) {
-  .chat-message, .tts-button {
-    animation: none !important;
-    transition: none !important;
-  }
+.tts-control-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 18px;
+  padding: 2px;
+}
+
+.tts-control-btn:hover {
+  background: #f0f0f0;
+  border-radius: 3px;
+}
+
+.tts-rate-slider {
+  width: 120px;
+  cursor: pointer;
+}
+
+.tts-rate-label {
+  font-size: 14px;
+  color: #333;
+}
+
+.tts-highlight {
+  background-color: rgba(255, 255, 0, 0.4);
+  transition: background-color 0.2s ease;
 }

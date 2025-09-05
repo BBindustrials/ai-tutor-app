@@ -8,7 +8,7 @@ THE CONCEPT THEY NEED HELP WITH: ${concept}
 
 Please provide a clear, natural explanation that:
 
-1. Starts with an empathetic and friendly introduction that acknowledges their confusion with greetings relevant to ${userProfile.country}, ${userProfile.state}
+1. Starts with an empathetic and friendly introduction that acknowledges their confusion with greetings in language relevant to ${userProfile.country}, ${userProfile.state}
 2. Uses a cultural or local analogy relevant to ${userProfile.country}, ${userProfile.state}
 3. Begins with a simple "Explain Like I'm 5" approach, then gradually increases complexity
 4. Includes a real-world example from ${areaOfStudy || userProfile.area_of_study}
@@ -112,15 +112,7 @@ Please provide a comprehensive mathematical explanation that includes:
 Structure your response naturally without using numbered headings. Flow from explanation to application to practice seamlessly.
 
 If the student provided an attempt, address it specifically - point out what's correct, where they might have gone wrong, and how to improve.
-
-EXAMPLE OF GOOD LaTeX USAGE:
-- Simple equation: $x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$
-- Fraction: $\\frac{1}{2} + \\frac{3}{4}$
-- Exponent: $x^2 + y^2 = z^2$
-- Integral: $\\int_0^1 x^2 dx$
-- Sum: $\\sum_{i=1}^n i = \\frac{n(n+1)}{2}$
 `;
-
 
 
 // src/utils/prompts.ts - Add IDD Guide prompt
