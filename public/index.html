@@ -12,7 +12,21 @@
 
     <!-- PWA + theme metadata -->
     <meta name="theme-color" content="#000000" />
-    <meta name="description" content="BB EDTECH.AI - AI-powered education assistant" />
+    <meta name="description" content="BB EDTECH.AI - AI-powered education assistant for simplifying learning with cultural analogies, storytelling, and clear step-by-step explanations." />
+    <meta name="keywords" content="AI Education, Math Solver, BB EDTECH, Learning App, Study AI, EduTech Nigeria" />
+
+    <!-- Open Graph (SEO + social sharing) -->
+    <meta property="og:title" content="BB EDTECH.AI - AI-Powered Education Assistant" />
+    <meta property="og:description" content="BB EDTECH.AI simplifies complex concepts with AI explanations, cultural analogies, and storytelling for students at all levels." />
+    <meta property="og:url" content="https://bbedtech.com" />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="https://bbedtech.com/preview.png" />
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="BB EDTECH.AI - AI-Powered Education Assistant" />
+    <meta name="twitter:description" content="Simplifying education with AI explanations and analogies for clear understanding." />
+    <meta name="twitter:image" content="https://bbedtech.com/preview.png" />
 
     <!-- App icons + manifest -->
     <link rel="apple-touch-icon" href="%PUBLIC_URL%/BB-EDTECH.png" />
@@ -32,7 +46,7 @@
       }
 
       // Clear service workers and old caches
-      if ('serviceWorker' in navigator) {
+      if ("serviceWorker" in navigator) {
         navigator.serviceWorker.getRegistrations().then(function (registrations) {
           for (let registration of registrations) {
             registration.unregister();

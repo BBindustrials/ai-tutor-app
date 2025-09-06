@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+
+  <url>
+    <loc>https://bbedtech.com/</loc>
+    <priority>1.0</priority>
+  </url>
+
+  <url>
+    <loc>https://bbedtech.com/login</loc>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://bbedtech.com/profile</loc>
+    <priority>0.6</priority>
+  </url>
+
+  <url>
+    <loc>https://bbedtech.com/dashboard</loc>
+    <priority>0.9</priority>
+  </url>
+
+  <url>
+    <loc>https://bbedtech.com/confusion-solver</loc>
+    <priority>0.7</priority>
+  </url>
+
+  <url>
+    <loc>https://bbedtech.com/socratic-tutor</loc>
+    <priority>0.7</priority>
+  </url>
+
+  <url>
+    <loc>https://bbedtech.com/adaptive-tutor</loc>
+    <priority>0.7</priority>
+  </url>
+
+  <url>
+    <loc>https://bbedtech.com/math-explainer</loc>
+    <priority>0.7</priority>
+  </url>
+
+  <url>
+    <loc>https://bbedtech.com/idd-guide</loc>
+    <priority>0.7</priority>
+  </url>
+
+  <url>
+    <loc>https://bbedtech.com/history</loc>
+    <priority>0.6</priority>
+  </url>
+
+  <url>
+    <loc>https://bbedtech.com/pricing</loc>
+    <priority>0.8</priority>
+  </url>
+
+</urlset>
