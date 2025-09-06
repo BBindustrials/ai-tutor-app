@@ -4,52 +4,83 @@
     <meta charset="utf-8" />
     <link rel="icon" href="%PUBLIC_URL%/favicon.ico" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    
-    <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-WBJFWN7VV1"></script>
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-      gtag('config', 'G-WBJFWN7VV1');
-    </script>
 
-    <!-- Cache-control for index.html -->
-    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
-    <meta http-equiv="Pragma" content="no-cache" />
-    <meta http-equiv="Expires" content="0" />
+    <!-- SEO Meta Tags -->
+    <title>BB EDTECH.AI | AI-Powered Academic Assistant</title>
+    <meta
+      name="description"
+      content="BB EDTECH.AI simplifies learning with AI tutors using cultural analogies and clear explanations for students and educators."
+    />
+    <meta
+      name="keywords"
+      content="AI education, math explainer, socratic tutor, adaptive tutor, IDD guide, inclusive education, academic assistant, BB EDTECH.AI"
+    />
+    <meta name="author" content="BB EDTECH.AI" />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://bbedtech.com" />
 
-    <!-- PWA + theme metadata -->
-    <meta name="theme-color" content="#000000" />
-    <meta name="description" content="BB EDTECH.AI - AI-powered education assistant for simplifying learning with cultural analogies, storytelling, and clear step-by-step explanations." />
-
-    <!-- Open Graph (SEO + social sharing) -->
-    <meta property="og:title" content="BB EDTECH.AI - AI-Powered Education Assistant" />
-    <meta property="og:description" content="BB EDTECH.AI simplifies complex concepts with AI explanations, cultural analogies, and storytelling for students at all levels." />
+    <!-- Open Graph (SEO + Social Sharing) -->
+    <meta property="og:title" content="BB EDTECH.AI | Learn Smarter with AI Tutors" />
+    <meta
+      property="og:description"
+      content="BB EDTECH.AI simplifies complex concepts with AI tutors, cultural analogies, and storytelling for all academic levels."
+    />
     <meta property="og:url" content="https://bbedtech.com" />
     <meta property="og:type" content="website" />
     <meta property="og:image" content="https://bbedtech.com/preview.png" />
 
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="BB EDTECH.AI - AI-Powered Education Assistant" />
-    <meta name="twitter:description" content="Simplifying education with AI explanations and analogies for clear understanding." />
+    <meta name="twitter:title" content="BB EDTECH.AI | AI-Powered Learning Platform" />
+    <meta
+      name="twitter:description"
+      content="Simplify learning with AI tutors offering clear, relatable explanations for all levels."
+    />
     <meta name="twitter:image" content="https://bbedtech.com/preview.png" />
 
-    <!-- App icons + manifest -->
+    <!-- Structured Data (JSON-LD) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Organization",
+        "name": "BB EDTECH.AI",
+        "url": "https://bbedtech.com",
+        "logo": "https://bbedtech.com/BB-EDTECH.png",
+        "description": "BB EDTECH.AI provides AI-powered academic assistants to simplify learning for students and educators.",
+        "sameAs": [
+          "https://twitter.com/bbedtech",
+          "https://www.linkedin.com/company/bbedtech"
+        ]
+      }
+    </script>
+
+    <!-- Google Tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-WBJFWN7VV1"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag() { dataLayer.push(arguments); }
+      gtag('js', new Date());
+      gtag('config', 'G-WBJFWN7VV1');
+    </script>
+
+    <!-- Cache-Control (Adjusted for Better Performance) -->
+    <meta http-equiv="Cache-Control" content="public, max-age=31536000, immutable" />
+    <meta http-equiv="Pragma" content="cache" />
+    <meta http-equiv="Expires" content="31536000" />
+
+    <!-- PWA + Theme Metadata -->
+    <meta name="theme-color" content="#000000" />
     <link rel="apple-touch-icon" href="%PUBLIC_URL%/BB-EDTECH.png" />
     <link rel="manifest" href="%PUBLIC_URL%/manifest.json" />
 
-    <!-- Preload logo for faster paint -->
+    <!-- Preload Logo for Faster Paint -->
     <link rel="preload" as="image" href="%PUBLIC_URL%/BB-EDTECH.png" />
-
-    <title>BB EDTECH.AI</title>
   </head>
   <body>
     <noscript>You need to enable JavaScript to run this app.</noscript>
     <div id="root"></div>
 
-    <!-- Cache-busting + Service Worker cleanup -->
+    <!-- Cache-Busting + Service Worker Cleanup -->
     <script>
       if (performance && performance.navigation && performance.navigation.type === 2) {
         window.location.reload(true);
