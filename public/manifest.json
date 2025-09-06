@@ -4,20 +4,20 @@
   "description": "BB EDTECH.AI simplifies learning with AI explanations, cultural analogies, and clear step-by-step storytelling for students at all levels.",
   "icons": [
     {
-      "src": "BB-EDTECH.png",
+      "src": "BB-EDTECH.webp",
       "sizes": "64x64 32x32 24x24 16x16",
-      "type": "image/png"
+      "type": "image/webp"
     },
     {
-      "src": "BB-EDTECH.png",
+      "src": "BB-EDTECH.webp",
       "sizes": "192x192",
-      "type": "image/png",
+      "type": "image/webp",
       "purpose": "any maskable"
     },
     {
-      "src": "BB-EDTECH.png",
+      "src": "BB-EDTECH.webp",
       "sizes": "512x512",
-      "type": "image/png",
+      "type": "image/webp",
       "purpose": "any maskable"
     }
   ],

@@ -2,8 +2,17 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <link rel="icon" href="%PUBLIC_URL%/BB-EDTECH.png" />
+    <link rel="icon" href="%PUBLIC_URL%/favicon.ico" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-WBJFWN7VV1"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-WBJFWN7VV1');
+    </script>
 
     <!-- Cache-control for index.html -->
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
@@ -13,7 +22,6 @@
     <!-- PWA + theme metadata -->
     <meta name="theme-color" content="#000000" />
     <meta name="description" content="BB EDTECH.AI - AI-powered education assistant for simplifying learning with cultural analogies, storytelling, and clear step-by-step explanations." />
-    <meta name="keywords" content="AI Education, Math Solver, BB EDTECH, Learning App, Study AI, EduTech Nigeria" />
 
     <!-- Open Graph (SEO + social sharing) -->
     <meta property="og:title" content="BB EDTECH.AI - AI-Powered Education Assistant" />
@@ -32,6 +40,9 @@
     <link rel="apple-touch-icon" href="%PUBLIC_URL%/BB-EDTECH.png" />
     <link rel="manifest" href="%PUBLIC_URL%/manifest.json" />
 
+    <!-- Preload logo for faster paint -->
+    <link rel="preload" as="image" href="%PUBLIC_URL%/BB-EDTECH.png" />
+
     <title>BB EDTECH.AI</title>
   </head>
   <body>
@@ -40,19 +51,15 @@
 
     <!-- Cache-busting + Service Worker cleanup -->
     <script>
-      // Force reload if browser tries to use bfcache or old index
       if (performance && performance.navigation && performance.navigation.type === 2) {
         window.location.reload(true);
       }
-
-      // Clear service workers and old caches
       if ("serviceWorker" in navigator) {
         navigator.serviceWorker.getRegistrations().then(function (registrations) {
           for (let registration of registrations) {
             registration.unregister();
           }
         });
-
         if (window.caches) {
           caches.keys().then(function (names) {
             for (let name of names) {
