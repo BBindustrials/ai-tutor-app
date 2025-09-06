@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Helmet } from "react-helmet-async";
+import { Helmet, HelmetProvider } from '@vuer-ai/react-helmet-async';
 import './Landing.css';
 
 const Landing: React.FC = () => {
