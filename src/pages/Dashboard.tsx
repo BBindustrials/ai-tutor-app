@@ -212,9 +212,9 @@ const Dashboard: React.FC = () => {
             <span className="action-icon">📖</span>
             History
           </Link>
-          <Link to="/pricing" className="action-btn pricing-btn">
+          <Link to="/supportus" className="action-btn supportus-btn">
             <span className="action-icon">💰</span>
-            Pricing
+            Support Us
           </Link>
           <button onClick={handleLogout} className="action-btn logout-btn">
             <span className="action-icon">🚪</span>

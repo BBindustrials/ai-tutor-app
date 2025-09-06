@@ -7,9 +7,8 @@ import Dashboard from '../pages/Dashboard';
 import ProfileForm from '../pages/ProfileForm';
 import ChatPage from '../pages/ChatPage';
 import History from '../pages/History';
-import pricing from '../pages/pricing';
 import AuthCallback from '../pages/AuthCallback'; // Add this import
-import Pricing from '../pages/pricing';
+import SupportUs from '../pages/supportus';
 
 const AppRoutes: React.FC = () => {
   return (
@@ -21,7 +20,7 @@ const AppRoutes: React.FC = () => {
       <Route path="/profile" element={<ProfileForm />} />
       <Route path="/chat/:chatType" element={<ChatPage />} />
       <Route path="/history" element={<History />} />
-      <Route path="/pricing" element={<Pricing />} />
+      <Route path="/supportus" element={<SupportUs />} />
       <Route path="/auth/callback" element={<AuthCallback />} /> {/* Add this route */}
     </Routes>
   );
