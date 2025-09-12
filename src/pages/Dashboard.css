@@ -752,64 +752,145 @@
   font-weight: 500;
 }
 
-/* Responsive */
+/* ✅ Mobile Responsive Fix */
 @media (max-width: 768px) {
+  /* Sidebar */
   .sidebar {
-    position: absolute;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 260px;
     height: 100vh;
-    z-index: 15;
+    transform: translateX(-100%);
+    transition: transform 0.3s ease;
+    z-index: 20;
+    overflow-y: auto; /* ensures logout/pricing are visible */
   }
 
+  .sidebar.open {
+    transform: translateX(0);
+  }
+
+  /* Sidebar toggle always visible */
   .sidebar-toggle {
-    left: 10px;
-    right: auto;
+    position: fixed;
+    top: 12px;
+    left: 12px;
+    z-index: 25;
   }
 
-  .sidebar.open + .main-content .sidebar-toggle {
-    left: 330px;
-    right: auto;
-  }
-
+  /* Header stack */
   .chatbot-header {
-    padding: 10px;
     flex-direction: column;
-    gap: 10px;
+    gap: 8px;
     text-align: center;
+    padding: 12px;
   }
 
   .header-controls {
-    position: static;
+    justify-content: center;
   }
 
+  /* Chat area */
   .chat-messages-container {
-    padding: 10px;
+    padding: 12px;
     gap: 12px;
   }
 
+  /* Input section fix */
   .input-section {
-    padding: 10px;
+    padding: 8px 10px;
   }
 
   .input-container {
-    flex-direction: column;
+    flex-direction: row;   /* ✅ keep row on mobile */
+    align-items: center;
+    gap: 8px;
+  }
+
+  .chat-input {
+    flex: 1;
+    min-height: 42px;
+    font-size: 14px;
   }
 
   .send-button {
-    align-self: stretch;
-  }
-
-  .chatbot-cards-row {
-    flex-direction: column;
+    min-width: 48px;
+    height: 42px;
+    padding: 0;
+    border-radius: 50%;   /* ✅ make it neat circle */
+    display: flex;
     align-items: center;
-  }
-
-  .action-buttons {
-    flex-direction: column;
-    align-items: center;
-  }
-
-  .action-btn {
-    width: 100%;
     justify-content: center;
+  }
+
+  /* Chatbot quick cards */
+  .chatbot-cards-row {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  /* Quick actions */
+  .action-buttons-large {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .action-btn-large {
+    width: 100%;
+    text-align: center;
+  }
+}
+
+/* 📱 Extra Small Devices Fix (e.g. 393px wide phones) */
+@media (max-width: 400px) {
+  /* Sidebar */
+  .sidebar {
+    width: 230px; /* narrower sidebar */
+    height: 100dvh; /* ✅ dynamic viewport unit to avoid cutoff */
+    padding-bottom: 60px; /* space so logout/pricing don’t overlap bottom */
+  }
+
+  /* Header */
+  .chatbot-header {
+    padding: 8px;
+    font-size: 14px;
+  }
+
+  .header-controls button {
+    padding: 6px 10px;
+    font-size: 13px;
+  }
+
+  /* Messages container */
+  .chat-messages-container {
+    padding: 8px;
+    font-size: 14px;
+  }
+
+  /* Input section */
+  .input-section {
+    padding: 6px 8px;
+  }
+
+  .chat-input {
+    font-size: 13px;
+    min-height: 38px;
+  }
+
+  .send-button {
+    width: 42px;
+    height: 42px;
+  }
+
+  /* Cards / actions */
+  .chatbot-cards-row {
+    gap: 6px;
+  }
+
+  .action-btn-large {
+    font-size: 13px;
+    padding: 8px 10px;
   }
 }

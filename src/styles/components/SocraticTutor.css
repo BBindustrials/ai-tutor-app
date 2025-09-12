@@ -765,144 +765,137 @@
   max-width: 300px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
 }
-
-/* Responsive */
+/* ✅ Mobile/Tablet Responsive Fixes */
 @media (max-width: 1024px) {
+  .study-focus-header {
+    position: static;
+    margin: 15px auto 0;
+    align-items: center;
+  }
+
   .study-focus-header .study-focus-controls {
     flex-direction: column;
     align-items: stretch;
+    width: 100%;
+    max-width: 300px;
   }
-  
-  .study-focus-header .study-focus-select,
-  .study-focus-header .other-area-input {
-    max-width: none;
+
+  .study-focus-select,
+  .other-area-input {
+    width: 100%;
+    max-width: 100%;
   }
 }
 
 @media (max-width: 768px) {
   .socratic-tutor-wrapper {
-    height: 100vh;
+    flex-direction: column;
   }
-  
-  .sidebar.open {
+
+  /* Sidebar behaves like a drawer */
+  .sidebar {
     position: fixed;
     top: 0;
-    left: 0;
-    height: 100vh;
+    left: -100%;
+    height: 100%;
+    width: 260px;
+    transition: left 0.3s ease;
     z-index: 1001;
-    width: 280px;
   }
-  
+
+  .sidebar.open {
+    left: 0;
+  }
+
   .sidebar.closed {
-    width: 0;
-    overflow: hidden;
+    left: -100%;
   }
-  
+
   .main-content {
-    margin: 10px;
-    border-radius: 15px;
+    margin: 0;
+    border-radius: 0;
+    box-shadow: none;
+    flex: 1;
   }
-  
+
+  /* Sidebar toggle floats top-left */
   .sidebar-toggle {
+    position: fixed;
     top: 15px;
     left: 15px;
-    width: 40px;
-    height: 40px;
+    width: 38px;
+    height: 38px;
+    font-size: 14px;
+    z-index: 1100;
+  }
+
+  /* Header controls aligned properly */
+  .header-controls {
+    position: relative;
+    top: auto;
+    right: auto;
+    margin-left: auto;
+    margin-top: 10px;
+  }
+
+  .theme-toggle {
+    margin: 0;
+    width: 34px;
+    height: 34px;
     font-size: 14px;
   }
-  
-  .chatbot-title {
-    font-size: 2rem;
-    letter-spacing: 2px;
-  }
-  
-  .chatbot-tagline {
-    font-size: 1rem;
-  }
-  
-  .study-focus-header {
-    position: static;
-    margin-top: 20px;
-    align-items: center;
-  }
-  
-  .study-focus-header .study-focus-select,
-  .study-focus-header .other-area-input {
-    max-width: 250px;
-  }
-  
-  .chat-messages-container,
+
+  /* Input section full width */
   .input-section {
-    padding: 20px;
+    padding: 15px;
+    border-top: 1px solid rgba(0,0,0,0.1);
   }
-  
-  .welcome-message {
-    padding: 40px 20px;
-  }
-  
-  .welcome-icon {
-    font-size: 3rem;
-  }
-  
-  .welcome-message h3 {
-    font-size: 1.5rem;
-  }
-  
-  .chat-input {
-    font-size: 16px;
-  }
-  
+
   .input-container {
-    gap: 10px;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
   }
-  
+
+  .chat-input {
+    font-size: 15px;
+    min-height: 44px;
+  }
+
   .send-button {
-    min-width: 50px;
-    height: 45px;
-    font-size: 16px;
-  }
-  
-  .header-controls {
-    position: static;
-    margin-left: auto;
+    min-width: 44px;
+    height: 44px;
+    font-size: 15px;
   }
 }
 
 @media (max-width: 480px) {
   .chatbot-title {
-    font-size: 1.8rem;
+    font-size: 1.6rem;
     letter-spacing: 1px;
   }
-  
-  .how-it-works,
-  .example-questions {
-    padding: 20px;
-    margin: 15px auto;
+
+  .chatbot-tagline {
+    font-size: 0.9rem;
   }
-  
-  .welcome-message h3 {
-    font-size: 1.3rem;
+
+  .welcome-message {
+    padding: 30px 15px;
   }
-  
-  .welcome-message p {
-    font-size: 1rem;
+
+  .input-section {
+    padding: 10px;
+  }
+
+  .chat-input {
+    font-size: 14px;
+  }
+
+  .send-button {
+    min-width: 40px;
+    height: 40px;
+    font-size: 14px;
   }
 }
 
-/* Accessibility */
-@media (prefers-reduced-motion: reduce) {
-  * {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
-}
-
-.chat-input:focus,
-.send-button:focus,
-.study-focus-select:focus,
-.other-area-input:focus,
-.search-input:focus {
-  outline: 2px solid #431c68;
-  outline-offset: 2px;
-}

@@ -312,36 +312,6 @@
   text-align: right;
 }
 
-/* Responsive design */
-@media (max-width: 768px) {
-  .markdown-content {
-    padding: 0.8rem;
-    border-radius: 8px;
-  }
-  
-  .markdown-content .katex-display {
-    font-size: 1em; /* Increased from 0.9em */
-  }
-  
-  .markdown-content .katex {
-    font-size: 1.1em; /* Increased from 1em */
-  }
-  
-  .markdown-content .table-container {
-    margin: 1.5em -0.8rem;
-    border-radius: 0;
-  }
-  
-  .markdown-content th,
-  .markdown-content td {
-    padding: 0.8rem;
-  }
-  
-  .markdown-content pre {
-    padding: 1rem;
-  }
-}
-
 /* Chart container styles */
 .chart-container {
   margin: 2em 0;
@@ -384,4 +354,145 @@
 .markdown-content ::-moz-selection {
   background-color: var(--link-color);
   color: white;
+}
+
+/* =============================
+   Mobile Responsiveness Section
+   ============================= */
+
+/* Tablets and medium screens */
+@media (max-width: 1024px) {
+  .markdown-content {
+    padding: 0.9rem;
+    border-radius: 10px;
+  }
+
+  .markdown-content h1 {
+    font-size: 2rem;
+  }
+
+  .markdown-content h2 {
+    font-size: 1.6rem;
+  }
+
+  .markdown-content p {
+    font-size: 15px;
+  }
+
+  .markdown-content pre {
+    padding: 1rem;
+  }
+
+  .markdown-content th,
+  .markdown-content td {
+    padding: 0.9rem;
+  }
+
+  .chart-container {
+    height: 320px;
+  }
+}
+
+/* Mobile phones */
+@media (max-width: 768px) {
+  .markdown-content {
+    padding: 0.8rem;
+    border-radius: 8px;
+    font-size: 15px;
+    line-height: 1.3;
+  }
+
+  .markdown-content h1 {
+    font-size: 1.8rem;
+    padding-bottom: 0.25em;
+  }
+
+  .markdown-content h2 {
+    font-size: 1.5rem;
+    padding-bottom: 0.2em;
+  }
+
+  .markdown-content .katex-display {
+    font-size: 1em;
+    padding: 0.6em 0;
+    margin: 1em 0;
+  }
+
+  .markdown-content .katex {
+    font-size: 1.05em;
+  }
+
+  .markdown-content pre {
+    padding: 0.9rem;
+    font-size: 0.9em;
+  }
+
+  .markdown-content code {
+    font-size: 0.9em;
+    padding: 0.15em 0.35em;
+  }
+
+  .markdown-content .table-container {
+    margin: 1.2em -0.8rem;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .markdown-content th,
+  .markdown-content td {
+    padding: 0.7rem;
+    font-size: 0.95em;
+  }
+
+  .markdown-content blockquote {
+    padding: 0.8rem 1.2rem;
+    margin: 1em 0;
+    font-size: 0.95em;
+  }
+
+  .chart-container {
+    height: 260px;
+  }
+}
+
+/* Extra small devices (≤ 480px) */
+@media (max-width: 480px) {
+  .markdown-content {
+    padding: 0.7rem;
+    border-radius: 6px;
+    font-size: 14px;
+    line-height: 1.25;
+  }
+
+  .markdown-content h1 {
+    font-size: 1.5rem;
+  }
+
+  .markdown-content h2 {
+    font-size: 1.3rem;
+  }
+
+  .markdown-content h3 {
+    font-size: 1.1rem;
+  }
+
+  .markdown-content pre {
+    padding: 0.7rem;
+    font-size: 0.85em;
+  }
+
+  .markdown-content th,
+  .markdown-content td {
+    padding: 0.6rem;
+    font-size: 0.9em;
+  }
+
+  .markdown-content blockquote {
+    padding: 0.7rem 1rem;
+    font-size: 0.9em;
+  }
+
+  .chart-container {
+    height: 220px;
+  }
 }
