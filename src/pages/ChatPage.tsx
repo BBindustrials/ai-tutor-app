@@ -17,7 +17,7 @@ const ChatPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  // Only create session when user starts chatting, not on component mount
+  // Initialize user session (without forcing chat session yet)
   const initializeChatSession = async () => {
     try {
       const { data: { user }, error: authError } = await supabase.auth.getUser();
@@ -28,7 +28,7 @@ const ChatPage: React.FC = () => {
         return;
       }
 
-      // Get user profile
+      // Fetch user profile
       const { data: profile, error: profileError } = await supabase
         .from('profiles')
         .select('*')
@@ -108,7 +108,7 @@ const ChatPage: React.FC = () => {
   const renderChatComponent = () => {
     const commonProps = {
       userProfile,
-      onCreateSession: createNewSession // Pass function to create session
+      onCreateSession: createNewSession
     };
 
     switch (chatType) {
@@ -129,9 +129,7 @@ const ChatPage: React.FC = () => {
 
   return (
     <div className="chat-page-container">
-      <div className="chat-header">
-        <h2>{chatType?.replace('-', ' ').toUpperCase()}</h2>
-      </div>
+      {/* 🔹 Header removed — no more white bar */}
       {renderChatComponent()}
     </div>
   );

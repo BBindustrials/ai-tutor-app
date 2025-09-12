@@ -33,6 +33,7 @@ const SocraticTutor: React.FC<SocraticTutorProps> = ({ userProfile, sessionId })
   const [sidebarOpen, setSidebarOpen] = useState(window.innerWidth > 768);
   const [searchQuery, setSearchQuery] = useState('');
   const [errorMessage, setErrorMessage] = useState<string>('');
+  const [theme, setTheme] = useState<'light' | 'dark'>('dark');
 
   const { speak, isMessageSpeaking } = useTTS();
 
@@ -599,192 +600,261 @@ Remember to ONLY ask thought-provoking questions, never give direct answers. Use
   );
 
   return (
-    <div className="socratic-tutor-wrapper">
-      {errorMessage && (
-        <div className="error-message" style={{ color: 'red', padding: '10px' }}>
-          {errorMessage}
-        </div>
-      )}
-      <div className={`sidebar ${sidebarOpen ? 'open' : 'closed'}`}>
-        <div className="sidebar-header">
-          <div className="logo">🏛️</div>
-          {sidebarOpen && <span className="app-name">Socratic Tutor</span>}
-        </div>
-        
-        {sidebarOpen && (
-          <>
-            <button className="new-chat-btn" onClick={createNewChat}>
-              ➕ New Chat
-            </button>
-            
-            <div className="search-container">
-              <input
-                type="text"
-                placeholder="Search chats..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="search-input"
-              />
-            </div>
-            
-            <div className="chat-history">
-              {filteredSessions.map((session) => (
-                <div
-                  key={session.id}
-                  className={`chat-session-item ${currentSessionId === session.id ? 'active' : ''}`}
-                  onClick={() => switchToSession(session.id)}
-                >
-                  <div className="session-title">{session.title}{session.isTemporary && ' (Unsaved)'}</div>
-                  <div className="session-timestamp">
-                    {session.timestamp.toLocaleDateString()}
-                  </div>
-                  <button
-                    className="delete-session-btn"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      deleteSession(session.id);
-                    }}
-                  >
-                    🗑️
-                  </button>
-                </div>
-              ))}
-            </div>
-          </>
-        )}
-      </div>
-
-      <div className="main-content">
-        <button
-          className="sidebar-toggle"
-          onClick={() => setSidebarOpen(!sidebarOpen)}
-        >
-          {sidebarOpen ? '◀' : '▶'}
-        </button>
-
-        <div className="chatbot-header">
-          <h1 className="chatbot-title">SOCRATIC TUTOR</h1>
-          <p className="chatbot-tagline">
-            <em>Guiding your learning through thoughtful questions and discovery</em>
-          </p>
-          
-          <div className="study-focus-header">
-            <label className="study-focus-label">Area of Study:</label>
-            <div className="study-focus-controls">
-              <select
-                value={customAreaOfStudy}
-                onChange={(e) => setCustomAreaOfStudy(e.target.value)}
-                disabled={isLoading}
-                className="study-focus-select"
-              >
-                <option value="">Use my profile ({userProfile.area_of_study})</option>
-                <option value="Mathematics">Mathematics</option>
-                <option value="Physics">Physics</option>
-                <option value="Chemistry">Chemistry</option>
-                <option value="Biology">Biology</option>
-                <option value="Computer Science">Computer Science</option>
-                <option value="Engineering">Engineering</option>
-                <option value="Economics">Economics</option>
-                <option value="Psychology">Psychology</option>
-                <option value="Literature">Literature</option>
-                <option value="History">History</option>
-                <option value="Philosophy">Philosophy</option>
-                <option value="Other">Other (specify below)</option>
-              </select>
-              
-              {customAreaOfStudy === 'Other' && (
-                <input
-                  type="text"
-                  placeholder="Specify area of study"
-                  value={otherAreaOfStudy}
-                  onChange={(e) => setOtherAreaOfStudy(e.target.value)}
-                  disabled={isLoading}
-                  className="other-area-input"
-                />
-              )}
-            </div>
-          </div>
-        </div>
-
-        <div className="chat-messages-container" ref={chatContainerRef}>
-          {messages.length === 0 ? (
-            <div className="welcome-message">
-              <div className="welcome-icon">🏛️✨</div>
-              <h3>Welcome to Socratic Tutor!</h3>
-              <p>I'm here to guide your learning through thoughtful questions rather than giving direct answers.</p>
-              <div className="how-it-works">
-                <h4>How it works:</h4>
-                <ul>
-                  <li>💭 I'll ask questions to help you discover answers yourself</li>
-                  <li>🔍 I'll challenge your assumptions and encourage deeper thinking</li>
-                  <li>📊 I'll help you examine evidence and consider different perspectives</li>
-                  <li>🌟 Together we'll explore concepts through guided inquiry</li>
-                </ul>
-              </div>
-              <div className="example-questions">
-                <h4>Try exploring:</h4>
-                <ul>
-                  <li>"I'm struggling with calculus derivatives"</li>
-                  <li>"What makes a good scientific hypothesis?"</li>
-                  <li>"How do we know historical events really happened?"</li>
-                  <li>"Why is critical thinking important?"</li>
-                </ul>
-              </div>
+    <>
+      <style>
+        {`
+          .socratic-tutor-wrapper {
+            position: relative;
+            overflow: hidden;
+          }
+          .background-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            z-index: -1;
+          }
+          .morning-sky {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to bottom, #87CEEB, #E0F6FF);
+          }
+          .night-sky {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to bottom, #001f3f, #000);
+          }
+          .socratic-tutor-wrapper.light {
+            color: black;
+          }
+          .socratic-tutor-wrapper.dark {
+            color: white;
+          }
+          .chatbot-header {
+            background: transparent !important;
+            text-align: center;
+            padding: 10px 0;
+          }
+          .main-content {
+            background: transparent;
+          }
+          .sidebar {
+            background: rgba(0, 0, 0, 0.5);
+          }
+          .theme-toggle {
+            margin-top: 10px;
+            text-align: center;
+          }
+          .theme-toggle button {
+            padding: 5px 10px;
+            cursor: pointer;
+          }
+        `}
+      </style>
+      <div className={`socratic-tutor-wrapper ${theme}`}>
+        <div className="background-container">
+          {theme === 'light' ? (
+            <div className="morning-sky">
             </div>
           ) : (
-            messages.map((message) => (
-              <div key={message.id} className="message-wrapper">
-                <ChatMessage 
-                  message={message}
-                  onSpeak={(text) => speak(text, message.id)}
-                  isSpeaking={isMessageSpeaking(message.id)}
-                  onEdit={message.role === 'user' ? handleEditMessage : undefined}
-                  onTryAgain={message.role === 'assistant' ? handleTryAgain : undefined}
-                  onLike={message.role === 'assistant' ? handleLike : undefined}
-                  onDislike={message.role === 'assistant' ? handleDislike : undefined}
-                  onShare={handleShare}
-                  onExportPDF={handleExportPDF}
-                />
-              </div>
-            ))
-          )}
-          
-          {isLoading && (
-            <div className="typing-indicator">
-              <div className="typing-dots">
-                <span></span>
-                <span></span>
-                <span></span>
-              </div>
-              <span className="typing-text">Thinking of a question...</span>
+            <div className="night-sky">
             </div>
           )}
+        </div>
+        {errorMessage && (
+          <div className="error-message" style={{ color: 'red', padding: '10px' }}>
+            {errorMessage}
+          </div>
+        )}
+        <div className={`sidebar ${sidebarOpen ? 'open' : 'closed'}`}>
+          <div className="sidebar-header">
+            <div className="logo">🏛️</div>
+            {sidebarOpen && <span className="app-name">Socratic Tutor</span>}
+          </div>
           
-          <div ref={messagesEndRef} />
+          {sidebarOpen && (
+            <>
+              <button className="new-chat-btn" onClick={createNewChat}>
+                ➕ New Chat
+              </button>
+              
+              <div className="search-container">
+                <input
+                  type="text"
+                  placeholder="Search chats..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="search-input"
+                />
+              </div>
+              
+              <div className="chat-history">
+                {filteredSessions.map((session) => (
+                  <div
+                    key={session.id}
+                    className={`chat-session-item ${currentSessionId === session.id ? 'active' : ''}`}
+                    onClick={() => switchToSession(session.id)}
+                  >
+                    <div className="session-title">{session.title}{session.isTemporary && ' (Unsaved)'}</div>
+                    <div className="session-timestamp">
+                      {session.timestamp.toLocaleDateString()}
+                    </div>
+                    <button
+                      className="delete-session-btn"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        deleteSession(session.id);
+                      }}
+                    >
+                      🗑️
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
         </div>
 
-        <div className="input-section">
-          <div className="input-container">
-            <textarea
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              onKeyPress={handleKeyPress}
-              placeholder="What would you like to explore or understand better? Ask me about any topic..."
-              disabled={isLoading}
-              className="chat-input"
-              rows={1}
-            />
-            <button
-              onClick={handleSubmit}
-              disabled={isLoading || !input.trim()}
-              className="send-button"
-            >
-              {isLoading ? '⏳' : '🚀'}
-            </button>
+        <div className="main-content">
+          <button
+            className="sidebar-toggle"
+            onClick={() => setSidebarOpen(!sidebarOpen)}
+          >
+            {sidebarOpen ? '◀' : '▶'}
+          </button>
+
+          <div className="chatbot-header">
+            <h1 className="chatbot-title">SOCRATIC TUTOR</h1>
+            <p className="chatbot-tagline">
+              <em>Guiding your learning through thoughtful questions and discovery</em>
+            </p>
+            
+            <div className="study-focus-header">
+              <label className="study-focus-label">Area of Study:</label>
+              <div className="study-focus-controls">
+                <select
+                  value={customAreaOfStudy}
+                  onChange={(e) => setCustomAreaOfStudy(e.target.value)}
+                  disabled={isLoading}
+                  className="study-focus-select"
+                >
+                  <option value="">Use my profile ({userProfile.area_of_study})</option>
+                  <option value="Mathematics">Mathematics</option>
+                  <option value="Physics">Physics</option>
+                  <option value="Chemistry">Chemistry</option>
+                  <option value="Biology">Biology</option>
+                  <option value="Computer Science">Computer Science</option>
+                  <option value="Engineering">Engineering</option>
+                  <option value="Economics">Economics</option>
+                  <option value="Psychology">Psychology</option>
+                  <option value="Literature">Literature</option>
+                  <option value="History">History</option>
+                  <option value="Philosophy">Philosophy</option>
+                  <option value="Other">Other (specify below)</option>
+                </select>
+                
+                {customAreaOfStudy === 'Other' && (
+                  <input
+                    type="text"
+                    placeholder="Specify area of study"
+                    value={otherAreaOfStudy}
+                    onChange={(e) => setOtherAreaOfStudy(e.target.value)}
+                    disabled={isLoading}
+                    className="other-area-input"
+                  />
+                )}
+              </div>
+            </div>
+
+            <div className="theme-toggle">
+              <button onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
+                {theme === 'dark' ? '☀️' : '🌙'}
+              </button>
+            </div>
+          </div>
+
+          <div className="chat-messages-container" ref={chatContainerRef}>
+            {messages.length === 0 ? (
+              <div className="welcome-message">
+                <div className="welcome-icon">🏛️✨</div>
+                <h3>Welcome to Socratic Tutor!</h3>
+                <p>I'm here to guide your learning through thoughtful questions rather than giving direct answers.</p>
+                <div className="how-it-works">
+                  <h4>How it works:</h4>
+                  <ul>
+                    <li>💭 I'll ask questions to help you discover answers yourself</li>
+                    <li>🔍 I'll challenge your assumptions and encourage deeper thinking</li>
+                    <li>📊 I'll help you examine evidence and consider different perspectives</li>
+                    <li>🌟 Together we'll explore concepts through guided inquiry</li>
+                </ul>
+                </div>
+                <div className="example-questions">
+                  <h4>Try exploring:</h4>
+                  <ul>
+                    <li>"I'm struggling with calculus derivatives"</li>
+                    <li>"What makes a good scientific hypothesis?"</li>
+                    <li>"How do we know historical events really happened?"</li>
+                    <li>"Why is critical thinking important?"</li>
+                  </ul>
+                </div>
+              </div>
+            ) : (
+              messages.map((message) => (
+                <div key={message.id} className="message-wrapper">
+                  <ChatMessage 
+                    message={message}
+                    onSpeak={(text) => speak(text, message.id)}
+                    isSpeaking={isMessageSpeaking(message.id)}
+                    onEdit={message.role === 'user' ? handleEditMessage : undefined}
+                    onTryAgain={message.role === 'assistant' ? handleTryAgain : undefined}
+                    onLike={message.role === 'assistant' ? handleLike : undefined}
+                    onDislike={message.role === 'assistant' ? handleDislike : undefined}
+                    onShare={handleShare}
+                    onExportPDF={handleExportPDF}
+                  />
+                </div>
+              ))
+            )}
+            
+            {isLoading && (
+              <div className="typing-indicator">
+                <div className="typing-dots">
+                  <span></span>
+                  <span></span>
+                  <span></span>
+                </div>
+                <span className="typing-text">Thinking of a question...</span>
+              </div>
+            )}
+            
+            <div ref={messagesEndRef} />
+          </div>
+
+          <div className="input-section">
+            <div className="input-container">
+              <textarea
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyPress={handleKeyPress}
+                placeholder="What would you like to explore or understand better? Ask me about any topic..."
+                disabled={isLoading}
+                className="chat-input"
+                rows={1}
+              />
+              <button
+                onClick={handleSubmit}
+                disabled={isLoading || !input.trim()}
+                className="send-button"
+              >
+                {isLoading ? '⏳' : '🚀'}
+              </button>
+            </div>
           </div>
         </div>
       </div>
-    </div>
+    </>
   );
 };
 

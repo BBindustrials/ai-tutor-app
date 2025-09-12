@@ -110,6 +110,7 @@ const MathExplainer: React.FC<MathExplainerProps> = ({ userProfile, sessionId })
   const [errorMessage, setErrorMessage] = useState<string>('');
   const [showSymbolsPanel, setShowSymbolsPanel] = useState(false);
   const [activeSymbolCategory, setActiveSymbolCategory] = useState<string>('Basic');
+  const [theme, setTheme] = useState<'light' | 'dark'>('light');
 
   const { speak, isMessageSpeaking } = useTTS();
 
@@ -126,6 +127,11 @@ const MathExplainer: React.FC<MathExplainerProps> = ({ userProfile, sessionId })
   useEffect(() => {
     scrollToBottom();
   }, [messages]);
+
+  // Toggle theme
+  const toggleTheme = () => {
+    setTheme(prevTheme => prevTheme === 'light' ? 'dark' : 'light');
+  };
 
   // Load chat sessions from database
   useEffect(() => {
@@ -776,270 +782,339 @@ Structure your response with:
   );
 
   return (
-    <div className="math-explainer-wrapper">
-      {errorMessage && (
-        <div className="error-message" style={{ color: 'red', padding: '10px' }}>
-          {errorMessage}
-        </div>
-      )}
-      
-      {/* Math Symbols Panel */}
-      {showSymbolsPanel && (
-        <div className="math-symbols-overlay">
-          <div className="math-symbols-panel">
-            <div className="symbols-panel-header">
-              <h3>Math Symbols</h3>
-              <button 
-                className="close-symbols-btn"
-                onClick={() => setShowSymbolsPanel(false)}
-              >
-                ×
-              </button>
-            </div>
-            
-            <div className="symbols-categories">
-              {Object.keys(MATH_SYMBOLS).map(category => (
-                <button
-                  key={category}
-                  className={`category-btn ${activeSymbolCategory === category ? 'active' : ''}`}
-                  onClick={() => setActiveSymbolCategory(category)}
-                >
-                  {category}
-                </button>
-              ))}
-            </div>
-            
-            <div className="symbols-grid">
-              {MATH_SYMBOLS[activeSymbolCategory as keyof typeof MATH_SYMBOLS]?.map(({ symbol, label }) => (
-                <button
-                  key={symbol}
-                  className="symbol-btn"
-                  onClick={() => insertSymbol(symbol)}
-                  title={label}
-                >
-                  <span className="symbol">{symbol}</span>
-                  <span className="symbol-label">{label}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
-
-      <div className={`sidebar ${sidebarOpen ? 'open' : 'closed'}`}>
-        <div className="sidebar-header">
-          <div className="logo">∫</div>
-          {sidebarOpen && <span className="app-name">Math Explainer</span>}
-        </div>
-        {sidebarOpen && (
-          <>
-            <button className="new-chat-btn" onClick={createNewChat}>
-              ➕ New Chat
-            </button>
-            <div className="search-container">
-              <input
-                type="text"
-                placeholder="Search chats..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="search-input"
-              />
-            </div>
-            <div className="chat-history">
-              {filteredSessions.map(session => (
-                <div
-                  key={session.id}
-                  className={`chat-session-item ${currentSessionId === session.id ? 'active' : ''}`}
-                  onClick={() => switchToSession(session.id)}
-                >
-                  <div className="session-title">{session.title}{session.isTemporary && ' (Unsaved)'}</div>
-                  <div className="session-info">
-                    <span className="session-timestamp">
-                      {session.timestamp.toLocaleDateString()}
-                    </span>
-                  </div>
-                  <button
-                    className="delete-session-btn"
-                    onClick={e => {
-                      e.stopPropagation();
-                      deleteSession(session.id);
-                    }}
-                  >
-                    🗑️
-                  </button>
-                </div>
-              ))}
-            </div>
-          </>
-        )}
-      </div>
-
-      <div className="main-content">
-        <div className="chatbot-header">
-          <button
-            className="sidebar-toggle"
-            onClick={() => setSidebarOpen(!sidebarOpen)}
-          >
-            {sidebarOpen ? '◀' : '▶'}
-          </button>
-          <div className="header-content">
-            <div className="header-title-container">
-              <h1 className="chatbot-title">MATH EXPLAINER</h1>
-              <p className="chatbot-tagline">
-                <em>Step-by-step math solutions with real-world applications</em>
-              </p>
-            </div>
-            <div className="study-focus-header">
-              <label className="study-focus-label">Mathematics Focus Area:</label>
-              <div className="study-focus-controls">
-                <select
-                  value={customAreaOfStudy}
-                  onChange={e => setCustomAreaOfStudy(e.target.value)}
-                  disabled={isLoading}
-                  className="study-focus-select"
-                >
-                  <option value="">General Mathematics</option>
-                  <option value="Algebra">Algebra</option>
-                  <option value="Geometry">Geometry</option>
-                  <option value="Calculus">Calculus</option>
-                  <option value="Statistics">Statistics</option>
-                  <option value="Trigonometry">Trigonometry</option>
-                  <option value="Discrete Math">Discrete Math</option>
-                  <option value="Number Theory">Number Theory</option>
-                  <option value="Linear Algebra">Linear Algebra</option>
-                  <option value="Differential Equations">Differential Equations</option>
-                  <option value="Other">Other (specify below)</option>
-                </select>
-                {customAreaOfStudy === 'Other' && (
-                  <input
-                    type="text"
-                    placeholder="Specify math area"
-                    value={otherAreaOfStudy}
-                    onChange={e => setOtherAreaOfStudy(e.target.value)}
-                    disabled={isLoading}
-                    className="other-area-input"
-                  />
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="chat-messages-container" ref={chatContainerRef}>
-          {messages.length === 0 ? (
-            <div className="welcome-message">
-              <div className="welcome-icon">∫✨</div>
-              <h3>Welcome to Math Explainer!</h3>
-              <p>I'm here to help you understand mathematics through step-by-step explanations, real-world applications, and interactive practice.</p>
-              <div className="features-list">
-                <h4>What I can help with:</h4>
-                <ul>
-                  <li>Step-by-step problem solving</li>
-                  <li>Real-world applications of math concepts</li>
-                  <li>Common mistake identification</li>
-                  <li>Practice problems with solutions</li>
-                  <li>Math symbols input panel (click the ∑ button)</li>
-                </ul>
-              </div>
-              <p>Enter a math problem below to get started!</p>
+    <>
+      <style>
+        {`
+          .math-explainer-wrapper {
+            position: relative;
+            overflow: hidden;
+          }
+          .background-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            z-index: -1;
+          }
+          .morning-sky {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to bottom, #87CEEB, #E0F6FF);
+          }
+          .night-sky {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to bottom, #001f3f, #000);
+          }
+          .math-explainer-wrapper.light {
+            color: black;
+          }
+          .math-explainer-wrapper.dark {
+            color: white;
+          }
+          .chatbot-header {
+            background: transparent !important;
+            text-align: center;
+            padding: 10px 0;
+          }
+          .main-content {
+            background: transparent;
+          }
+          .sidebar {
+            background: rgba(0, 0, 0, 0.5);
+          }
+          .theme-toggle {
+            margin-top: 10px;
+            text-align: center;
+          }
+          .theme-toggle button {
+            padding: 5px 10px;
+            cursor: pointer;
+          }
+        `}
+      </style>
+      <div className={`math-explainer-wrapper ${theme}`}>
+        <div className="background-container">
+          {theme === 'light' ? (
+            <div className="morning-sky">
             </div>
           ) : (
-            messages.map(message => (
-              <div key={message.id} className="message-wrapper">
-                <ChatMessage 
-                  message={message}
-                  onSpeak={(text) => speak(text, message.id)}
-                  isSpeaking={isMessageSpeaking(message.id)}
-                  onEdit={message.role === 'user' ? handleEditMessage : undefined}
-                  onTryAgain={message.role === 'assistant' ? handleTryAgain : undefined}
-                  onLike={message.role === 'assistant' ? handleLike : undefined}
-                  onDislike={message.role === 'assistant' ? handleDislike : undefined}
-                  onShare={handleShare}
-                  onExportPDF={handleExportPDF}
-                  editCount={message.edit_count}
-                  regenerateCount={message.regenerate_count}
-                  currentVersion={message.current_version}
-                  totalVersions={message.total_versions}
+            <div className="night-sky">
+            </div>
+          )}
+        </div>
+        
+        {errorMessage && (
+          <div className="error-message" style={{ color: 'red', padding: '10px' }}>
+            {errorMessage}
+          </div>
+        )}
+        
+        {/* Math Symbols Panel */}
+        {showSymbolsPanel && (
+          <div className="math-symbols-overlay">
+            <div className="math-symbols-panel">
+              <div className="symbols-panel-header">
+                <h3>Math Symbols</h3>
+                <button 
+                  className="close-symbols-btn"
+                  onClick={() => setShowSymbolsPanel(false)}
+                >
+                  ×
+                </button>
+              </div>
+              
+              <div className="symbols-categories">
+                {Object.keys(MATH_SYMBOLS).map(category => (
+                  <button
+                    key={category}
+                    className={`category-btn ${activeSymbolCategory === category ? 'active' : ''}`}
+                    onClick={() => setActiveSymbolCategory(category)}
+                  >
+                    {category}
+                  </button>
+                ))}
+              </div>
+              
+              <div className="symbols-grid">
+                {MATH_SYMBOLS[activeSymbolCategory as keyof typeof MATH_SYMBOLS]?.map(({ symbol, label }) => (
+                  <button
+                    key={symbol}
+                    className="symbol-btn"
+                    onClick={() => insertSymbol(symbol)}
+                    title={label}
+                  >
+                    <span className="symbol">{symbol}</span>
+                    <span className="symbol-label">{label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        <div className={`sidebar ${sidebarOpen ? 'open' : 'closed'}`}>
+          <div className="sidebar-header">
+            <div className="logo">∫</div>
+            {sidebarOpen && <span className="app-name">Math Explainer</span>}
+          </div>
+          {sidebarOpen && (
+            <>
+              <button className="new-chat-btn" onClick={createNewChat}>
+                ➕ New Chat
+              </button>
+              <div className="search-container">
+                <input
+                  type="text"
+                  placeholder="Search chats..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="search-input"
                 />
               </div>
-            ))
-          )}
-          {isLoading && (
-            <div className="typing-indicator">
-              <div className="typing-dots">
-                <span></span>
-                <span></span>
-                <span></span>
+              <div className="chat-history">
+                {filteredSessions.map(session => (
+                  <div
+                    key={session.id}
+                    className={`chat-session-item ${currentSessionId === session.id ? 'active' : ''}`}
+                    onClick={() => switchToSession(session.id)}
+                  >
+                    <div className="session-title">{session.title}{session.isTemporary && ' (Unsaved)'}</div>
+                    <div className="session-info">
+                      <span className="session-timestamp">
+                        {session.timestamp.toLocaleDateString()}
+                      </span>
+                    </div>
+                    <button
+                      className="delete-session-btn"
+                      onClick={e => {
+                        e.stopPropagation();
+                        deleteSession(session.id);
+                      }}
+                    >
+                      🗑️
+                    </button>
+                  </div>
+                ))}
               </div>
-              <span className="typing-text">Solving your math problem...</span>
-            </div>
+            </>
           )}
-          <div ref={messagesEndRef} />
         </div>
 
-        <div className="input-section">
-          {!showSolutionInput ? (
+        <div className="main-content">
+          <div className="chatbot-header">
             <button
-              onClick={() => setShowSolutionInput(true)}
-              disabled={isLoading}
-              className="toggle-solution-btn"
+              className="sidebar-toggle"
+              onClick={() => setSidebarOpen(!sidebarOpen)}
             >
-              + Add my solution attempt
+              {sidebarOpen ? '◀' : '▶'}
             </button>
-          ) : (
-            <div className="solution-input-section">
-              <label className="solution-label">Your Solution Attempt (optional):</label>
-              <textarea
-                value={solutionAttempt}
-                onChange={e => setSolutionAttempt(e.target.value)}
-                placeholder="Show your work or where you're stuck..."
-                disabled={isLoading}
-                rows={3}
-                className="solution-textarea"
-              />
+            <div className="header-content">
+              <div className="header-title-container">
+                <h1 className="chatbot-title">MATH EXPLAINER</h1>
+                <p className="chatbot-tagline">
+                  <em>Step-by-step math solutions with real-world applications</em>
+                </p>
+              </div>
+              <div className="study-focus-header">
+                <label className="study-focus-label">Mathematics Focus Area:</label>
+                <div className="study-focus-controls">
+                  <select
+                    value={customAreaOfStudy}
+                    onChange={e => setCustomAreaOfStudy(e.target.value)}
+                    disabled={isLoading}
+                    className="study-focus-select"
+                  >
+                    <option value="">General Mathematics</option>
+                    <option value="Algebra">Algebra</option>
+                    <option value="Geometry">Geometry</option>
+                    <option value="Calculus">Calculus</option>
+                    <option value="Statistics">Statistics</option>
+                    <option value="Trigonometry">Trigonometry</option>
+                    <option value="Discrete Math">Discrete Math</option>
+                    <option value="Number Theory">Number Theory</option>
+                    <option value="Linear Algebra">Linear Algebra</option>
+                    <option value="Differential Equations">Differential Equations</option>
+                    <option value="Other">Other (specify below)</option>
+                  </select>
+                  {customAreaOfStudy === 'Other' && (
+                    <input
+                      type="text"
+                      placeholder="Specify math area"
+                      value={otherAreaOfStudy}
+                      onChange={e => setOtherAreaOfStudy(e.target.value)}
+                      disabled={isLoading}
+                      className="other-area-input"
+                    />
+                  )}
+                </div>
+              </div>
+            </div>
+            <div className="theme-toggle">
+              <button onClick={toggleTheme}>
+                {theme === 'light' ? '🌙' : '☀️'}
+              </button>
+            </div>
+          </div>
+
+          <div className="chat-messages-container" ref={chatContainerRef}>
+            {messages.length === 0 ? (
+              <div className="welcome-message">
+                <div className="welcome-icon">∫✨</div>
+                <h3>Welcome to Math Explainer!</h3>
+                <p>I'm here to help you understand mathematics through step-by-step explanations, real-world applications, and interactive practice.</p>
+                <div className="features-list">
+                  <h4>What I can help with:</h4>
+                  <ul>
+                    <li>Step-by-step problem solving</li>
+                    <li>Real-world applications of math concepts</li>
+                    <li>Common mistake identification</li>
+                    <li>Practice problems with solutions</li>
+                    <li>Math symbols input panel (click the ∑ button)</li>
+                  </ul>
+                </div>
+                <p>Enter a math problem below to get started!</p>
+              </div>
+            ) : (
+              messages.map(message => (
+                <div key={message.id} className="message-wrapper">
+                  <ChatMessage 
+                    message={message}
+                    onSpeak={(text) => speak(text, message.id)}
+                    isSpeaking={isMessageSpeaking(message.id)}
+                    onEdit={message.role === 'user' ? handleEditMessage : undefined}
+                    onTryAgain={message.role === 'assistant' ? handleTryAgain : undefined}
+                    onLike={message.role === 'assistant' ? handleLike : undefined}
+                    onDislike={message.role === 'assistant' ? handleDislike : undefined}
+                    onShare={handleShare}
+                    onExportPDF={handleExportPDF}
+                    editCount={message.edit_count}
+                    regenerateCount={message.regenerate_count}
+                    currentVersion={message.current_version}
+                    totalVersions={message.total_versions}
+                  />
+                </div>
+              ))
+            )}
+            {isLoading && (
+              <div className="typing-indicator">
+                <div className="typing-dots">
+                  <span></span>
+                  <span></span>
+                  <span></span>
+                </div>
+                <span className="typing-text">Solving your math problem...</span>
+              </div>
+            )}
+            <div ref={messagesEndRef} />
+          </div>
+
+          <div className="input-section">
+            {!showSolutionInput ? (
               <button
-                onClick={() => setShowSolutionInput(false)}
+                onClick={() => setShowSolutionInput(true)}
                 disabled={isLoading}
                 className="toggle-solution-btn"
               >
-                − Remove attempt
+                + Add my solution attempt
               </button>
-            </div>
-          )}
-          
-          <div className="input-container">
-            <div className="input-toolbar">
-              <button
-                className="symbol-panel-btn"
-                onClick={() => setShowSymbolsPanel(!showSymbolsPanel)}
-                title="Math Symbols Panel"
-                disabled={isLoading}
-              >
-                ∑
-              </button>
-            </div>
+            ) : (
+              <div className="solution-input-section">
+                <label className="solution-label">Your Solution Attempt (optional):</label>
+                <textarea
+                  value={solutionAttempt}
+                  onChange={e => setSolutionAttempt(e.target.value)}
+                  placeholder="Show your work or where you're stuck..."
+                  disabled={isLoading}
+                  rows={3}
+                  className="solution-textarea"
+                />
+                <button
+                  onClick={() => setShowSolutionInput(false)}
+                  disabled={isLoading}
+                  className="toggle-solution-btn"
+                >
+                  − Remove attempt
+                </button>
+              </div>
+            )}
             
-            <textarea
-              ref={inputRef}
-              value={input}
-              onChange={e => setInput(e.target.value)}
-              onKeyPress={handleKeyPress}
-              placeholder="Enter your math problem or equation..."
-              disabled={isLoading}
-              className="chat-input"
-              rows={1}
-            />
-            <button
-              onClick={handleSubmit}
-              disabled={isLoading || !input.trim()}
-              className="send-button"
-            >
-              {isLoading ? '⏳' : '🚀'}
-            </button>
+            <div className="input-container">
+              <div className="input-toolbar">
+                <button
+                  className="symbol-panel-btn"
+                  onClick={() => setShowSymbolsPanel(!showSymbolsPanel)}
+                  title="Math Symbols Panel"
+                  disabled={isLoading}
+                >
+                  ∑
+                </button>
+              </div>
+              
+              <textarea
+                ref={inputRef}
+                value={input}
+                onChange={e => setInput(e.target.value)}
+                onKeyPress={handleKeyPress}
+                placeholder="Enter your math problem or equation..."
+                disabled={isLoading}
+                className="chat-input"
+                rows={1}
+              />
+              <button
+                onClick={handleSubmit}
+                disabled={isLoading || !input.trim()}
+                className="send-button"
+              >
+                {isLoading ? '⏳' : '🚀'}
+              </button>
+            </div>
           </div>
         </div>
       </div>
-    </div>
+    </>
   );
 };
 

@@ -33,6 +33,7 @@ const ConfusionSolver: React.FC<ConfusionSolverProps> = ({ userProfile, sessionI
   const [sidebarOpen, setSidebarOpen] = useState(window.innerWidth > 768);
   const [searchQuery, setSearchQuery] = useState('');
   const [errorMessage, setErrorMessage] = useState<string>('');
+  const [theme, setTheme] = useState<'light' | 'dark'>('dark');
 
   const { speak, isMessageSpeaking } = useTTS();
 
@@ -573,182 +574,250 @@ Structure your response with:
   );
 
   return (
-    <div className="confusion-solver-wrapper">
-      {errorMessage && (
-        <div className="error-message" style={{ color: 'red', padding: '10px' }}>
-          {errorMessage}
-        </div>
-      )}
-      <div className={`sidebar ${sidebarOpen ? 'open' : 'closed'}`}>
-        <div className="sidebar-header">
-          <div className="logo">🧠</div>
-          {sidebarOpen && <span className="app-name">Confusion Solver</span>}
-        </div>
-        
-        {sidebarOpen && (
-          <>
-            <button className="new-chat-btn" onClick={createNewChat}>
-              ➕ New Chat
-            </button>
-            
-            <div className="search-container">
-              <input
-                type="text"
-                placeholder="Search chats..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="search-input"
-              />
-            </div>
-            
-            <div className="chat-history">
-              {filteredSessions.map((session) => (
-                <div
-                  key={session.id}
-                  className={`chat-session-item ${currentSessionId === session.id ? 'active' : ''}`}
-                  onClick={() => switchToSession(session.id)}
-                >
-                  <div className="session-title">{session.title}{session.isTemporary && ' (Unsaved)'}</div>
-                  <div className="session-timestamp">
-                    {session.timestamp.toLocaleDateString()}
-                  </div>
-                  <button
-                    className="delete-session-btn"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      deleteSession(session.id);
-                    }}
-                  >
-                    🗑️
-                  </button>
-                </div>
-              ))}
-            </div>
-          </>
-        )}
-      </div>
-
-      <div className="main-content">
-        <button
-          className="sidebar-toggle"
-          onClick={() => setSidebarOpen(!sidebarOpen)}
-        >
-          {sidebarOpen ? '◀' : '▶'}
-        </button>
-
-        <div className="chatbot-header">
-          <h1 className="chatbot-title">CONFUSION SOLVER</h1>
-          <p className="chatbot-tagline">
-            <em>Breaking down complex concepts into simple, understandable explanations</em>
-          </p>
-          <div className="study-focus-header">
-            <label className="study-focus-label">Area of Study:</label>
-            <div className="study-focus-controls">
-              <select
-                value={customAreaOfStudy}
-                onChange={(e) => setCustomAreaOfStudy(e.target.value)}
-                disabled={isLoading}
-                className="study-focus-select"
-              >
-                <option value="">Use my profile ({userProfile.area_of_study})</option>
-                <option value="Mathematics">Mathematics</option>
-                <option value="Physics">Physics</option>
-                <option value="Chemistry">Chemistry</option>
-                <option value="Biology">Biology</option>
-                <option value="Computer Science">Computer Science</option>
-                <option value="Engineering">Engineering</option>
-                <option value="Economics">Economics</option>
-                <option value="Psychology">Psychology</option>
-                <option value="Literature">Literature</option>
-                <option value="History">History</option>
-                <option value="Philosophy">Philosophy</option>
-                <option value="Other">Other (specify below)</option>
-              </select>
-              
-              {customAreaOfStudy === 'Other' && (
-                <input
-                  type="text"
-                  placeholder="Specify area of study"
-                  value={otherAreaOfStudy}
-                  onChange={(e) => setOtherAreaOfStudy(e.target.value)}
-                  disabled={isLoading}
-                  className="other-area-input"
-                />
-              )}
-            </div>
-          </div>
-        </div>
-
-        <div className="chat-messages-container" ref={chatContainerRef}>
-          {messages.length === 0 ? (
-            <div className="welcome-message">
-              <div className="welcome-icon">🧠✨</div>
-              <h3>Ready to solve your confusion!</h3>
-              <p>Tell me what concept you're struggling with, and I'll break it down clearly and simply.</p>
-              <div className="example-questions">
-                <h4>Try asking about:</h4>
-                <ul>
-                  <li>"How do derivatives work in calculus?"</li>
-                  <li>"Explain photosynthesis step by step"</li>
-                  <li>"What's the difference between correlation and causation?"</li>
-                  <li>"How does machine learning actually work?"</li>
-                </ul>
-              </div>
+    <>
+      <style>
+        {`
+          .confusion-solver-wrapper {
+            position: relative;
+            overflow: hidden;
+          }
+          .background-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            z-index: -1;
+          }
+          .morning-sky {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to bottom, #87CEEB, #E0F6FF);
+          }
+          .night-sky {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to bottom, #001f3f, #000);
+          }
+          .confusion-solver-wrapper.light {
+            color: black;
+          }
+          .confusion-solver-wrapper.dark {
+            color: white;
+          }
+          .chatbot-header {
+            background: transparent !important;
+            text-align: center;
+            padding: 10px 0;
+          }
+          .main-content {
+            background: transparent;
+          }
+          .sidebar {
+            background: rgba(0, 0, 0, 0.5);
+          }
+          .theme-toggle {
+            margin-top: 10px;
+            text-align: center;
+          }
+          .theme-toggle button {
+            padding: 5px 10px;
+            cursor: pointer;
+          }
+        `}
+      </style>
+      <div className={`confusion-solver-wrapper ${theme}`}>
+        <div className="background-container">
+          {theme === 'light' ? (
+            <div className="morning-sky">
             </div>
           ) : (
-            messages.map((message) => (
-              <div key={message.id} className="message-wrapper">
-                <ChatMessage 
-                  message={message}
-                  onSpeak={(text) => speak(text, message.id)}
-                  isSpeaking={isMessageSpeaking(message.id)}
-                  onEdit={message.role === 'user' ? handleEditMessage : undefined}
-                  onTryAgain={message.role === 'assistant' ? handleTryAgain : undefined}
-                  onLike={message.role === 'assistant' ? handleLike : undefined}
-                  onDislike={message.role === 'assistant' ? handleDislike : undefined}
-                  onShare={handleShare}
-                  onExportPDF={handleExportPDF}
-                />
-              </div>
-            ))
-          )}
-          
-          {isLoading && (
-            <div className="typing-indicator">
-              <div className="typing-dots">
-                <span></span>
-                <span></span>
-                <span></span>
-              </div>
-              <span className="typing-text">Thinking...</span>
+            <div className="night-sky">
             </div>
           )}
+        </div>
+        {errorMessage && (
+          <div className="error-message" style={{ color: 'red', padding: '10px' }}>
+            {errorMessage}
+          </div>
+        )}
+        <div className={`sidebar ${sidebarOpen ? 'open' : 'closed'}`}>
+          <div className="sidebar-header">
+            <div className="logo">🧠</div>
+            {sidebarOpen && <span className="app-name">Confusion Solver</span>}
+          </div>
           
-          <div ref={messagesEndRef} />
+          {sidebarOpen && (
+            <>
+              <button className="new-chat-btn" onClick={createNewChat}>
+                ➕ New Chat
+              </button>
+              
+              <div className="search-container">
+                <input
+                  type="text"
+                  placeholder="Search chats..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="search-input"
+                />
+              </div>
+              
+              <div className="chat-history">
+                {filteredSessions.map((session) => (
+                  <div
+                    key={session.id}
+                    className={`chat-session-item ${currentSessionId === session.id ? 'active' : ''}`}
+                    onClick={() => switchToSession(session.id)}
+                  >
+                    <div className="session-title">{session.title}{session.isTemporary && ' (Unsaved)'}</div>
+                    <div className="session-timestamp">
+                      {session.timestamp.toLocaleDateString()}
+                    </div>
+                    <button
+                      className="delete-session-btn"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        deleteSession(session.id);
+                      }}
+                    >
+                      🗑️
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
         </div>
 
-        <div className="input-section">
-          <div className="input-container">
-            <textarea
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              onKeyPress={handleKeyPress}
-              placeholder="What concept are you confused about? Be specific for better help..."
-              disabled={isLoading}
-              className="chat-input"
-              rows={1}
-            />
-            <button
-              onClick={handleSubmit}
-              disabled={isLoading || !input.trim()}
-              className="send-button"
-            >
-              {isLoading ? '⏳' : '🚀'}
-            </button>
+        <div className="main-content">
+          <button
+            className="sidebar-toggle"
+            onClick={() => setSidebarOpen(!sidebarOpen)}
+          >
+            {sidebarOpen ? '◀' : '▶'}
+          </button>
+
+          <div className="chatbot-header">
+            <h1 className="chatbot-title">CONFUSION SOLVER</h1>
+            <p className="chatbot-tagline">
+              <em>Breaking down complex concepts into simple, understandable explanations</em>
+            </p>
+            <div className="study-focus-header">
+              <label className="study-focus-label">Area of Study:</label>
+              <div className="study-focus-controls">
+                <select
+                  value={customAreaOfStudy}
+                  onChange={(e) => setCustomAreaOfStudy(e.target.value)}
+                  disabled={isLoading}
+                  className="study-focus-select"
+                >
+                  <option value="">Use my profile ({userProfile.area_of_study})</option>
+                  <option value="Mathematics">Mathematics</option>
+                  <option value="Physics">Physics</option>
+                  <option value="Chemistry">Chemistry</option>
+                  <option value="Biology">Biology</option>
+                  <option value="Computer Science">Computer Science</option>
+                  <option value="Engineering">Engineering</option>
+                  <option value="Economics">Economics</option>
+                  <option value="Psychology">Psychology</option>
+                  <option value="Literature">Literature</option>
+                  <option value="History">History</option>
+                  <option value="Philosophy">Philosophy</option>
+                  <option value="Other">Other (specify below)</option>
+                </select>
+                
+                {customAreaOfStudy === 'Other' && (
+                  <input
+                    type="text"
+                    placeholder="Specify area of study"
+                    value={otherAreaOfStudy}
+                    onChange={(e) => setOtherAreaOfStudy(e.target.value)}
+                    disabled={isLoading}
+                    className="other-area-input"
+                  />
+                )}
+              </div>
+            </div>
+            <div className="theme-toggle">
+              <button onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
+                {theme === 'dark' ? '☀️' : '🌙'}
+              </button>
+            </div>
+          </div>
+
+          <div className="chat-messages-container" ref={chatContainerRef}>
+            {messages.length === 0 ? (
+              <div className="welcome-message">
+                <div className="welcome-icon">🧠✨</div>
+                <h3>Ready to solve your confusion!</h3>
+                <p>Tell me what concept you're struggling with, and I'll break it down clearly and simply.</p>
+                <div className="example-questions">
+                  <h4>Try asking about:</h4>
+                  <ul>
+                    <li>"How do derivatives work in calculus?"</li>
+                    <li>"Explain photosynthesis step by step"</li>
+                    <li>"What's the difference between correlation and causation?"</li>
+                    <li>"How does machine learning actually work?"</li>
+                  </ul>
+                </div>
+              </div>
+            ) : (
+              messages.map((message) => (
+                <div key={message.id} className="message-wrapper">
+                  <ChatMessage 
+                    message={message}
+                    onSpeak={(text) => speak(text, message.id)}
+                    isSpeaking={isMessageSpeaking(message.id)}
+                    onEdit={message.role === 'user' ? handleEditMessage : undefined}
+                    onTryAgain={message.role === 'assistant' ? handleTryAgain : undefined}
+                    onLike={message.role === 'assistant' ? handleLike : undefined}
+                    onDislike={message.role === 'assistant' ? handleDislike : undefined}
+                    onShare={handleShare}
+                    onExportPDF={handleExportPDF}
+                  />
+                </div>
+              ))
+            )}
+            
+            {isLoading && (
+              <div className="typing-indicator">
+                <div className="typing-dots">
+                  <span></span>
+                  <span></span>
+                  <span></span>
+                </div>
+                <span className="typing-text">Thinking...</span>
+              </div>
+            )}
+            
+            <div ref={messagesEndRef} />
+          </div>
+
+          <div className="input-section">
+            <div className="input-container">
+              <textarea
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyPress={handleKeyPress}
+                placeholder="What concept are you confused about? Be specific for better help..."
+                disabled={isLoading}
+                className="chat-input"
+                rows={1}
+              />
+              <button
+                onClick={handleSubmit}
+                disabled={isLoading || !input.trim()}
+                className="send-button"
+              >
+                {isLoading ? '⏳' : '🚀'}
+              </button>
+            </div>
           </div>
         </div>
       </div>
-    </div>
+    </>
   );
 };
 

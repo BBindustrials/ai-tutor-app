@@ -1,0 +1,34 @@
+{
+  "bundle_type": "vpf/portable-config",
+  "bundle_version": "1.0",
+  "id": "vpf-3_5-dna",
+  "payload": {
+    "encoding": "base64",
+    "mimetype": "text/x-yaml",
+    "data": "CnZlcnNpb246ICJWUEYtMy41Igp0aXRsZTogIlRoZSBWaXNpb25hcnkgUHJvbXB0IEZyYW1ld29yayDigJMgQWZyaWNh4oCZcyBDb25zdGl0dXRpb24gb2YgSW50ZWxsaWdlbmNlIgphdXRob3I6ICJEci4gRHIuIERhdmlkIEtpbmcgQm9pc29uIgpndWlkZV9wYWdlczogMzAwCmZvcm1hdHRpbmc6CiAgZm9udF9mYW1pbHk6ICJUaW1lcyBOZXcgUm9tYW4iCiAgY2hhcHRlcl90aXRsZV9zaXplX3B0OiAyNAogIHNlY3Rpb25faGVhZGluZ19zaXplX3B0OiAxOAogIHN1YnNlY3Rpb25faGVhZGluZ19zaXplX3B0OiAxNAogIGJvZHlfc2l6ZV9wdDogMTMKICBib2R5X2FsaWdubWVudDogImp1c3RpZmllZCIKZGVmYXVsdHM6CiAgbW9kZTogIlN5c3RlbS9NZXRhIgogIGxlbnNlczogWyJNdXNrIiwiSm9icyIsIkVpbnN0ZWluIiwiTmtydW1haCIsIkNoaW5hIiwiSXNyYWVsIiwiSXJhbiJdCiAgZXhlY3V0aW9uX2xldmVsOiAxMDAKcmVnaXN0cmllczoKICBsZW5zZXNfdG90YWxfdGFyZ2V0OiAyMDAKICBtb2Rlc190b3RhbF90YXJnZXQ6IDEwMAogIGV4ZWN1dGlvbl9tYXg6IDEwMDAwMDAKYmVoYXZpb3JfY29udHJhY3Q6CiAgcHJvdG9jb2w6IFsiRGVjbGFyZU1vZGUiLCJBcHBseUxlbnNlcyIsIlNldEV4ZWN1dGlvbiIsIlN5bnRoZXNpc0FuZEFjdGlvbiJdCiAgc292ZXJlaWdudHlfZ3VhcmRyYWlsczoKICAgIC0gIkRhdGEgc292ZXJlaWdudHkgZmlyc3QiCiAgICAtICJPbi1wcmVtIG9yIHNvdmVyZWlnbiBjbG91ZCBwcmVmZXJyZWQiCiAgICAtICJObyB0aGlyZC1wYXJ0eSBTYWFTIHdpdGhvdXQgRFBJQSIKICAgIC0gIkRJRCB3YXRlcm1hcmtpbmcgcHJlZmVycmVkIgpyZWNhbGw6CiAgdG9rZW46ICJ2cGY6Ly9yZWNhbGwiCiAgaGVscDogIlR5cGUgb3IgY2xpY2sgdnBmOi8vcmVjYWxsIHRvIHN1cmZhY2UgdGhlIHF1aWNrLXN0YXJ0IGFuZCBjb21tYW5kIG1hcC4iCiAgZmFsbGJhY2tfY29tbWFuZDogInZwZiByZWNhbGwgLS1idW5kbGUgPFBBVEgtVE8tQlVORExFPiIKcXVpY2tfc3RhcnQ6CiAgLSAiVXNlIENoYWluLW9mLVRob3VnaHQgb3IgQ29udGV4dC1TdGFja2luZyBmb3IgcmVzZWFyY2guIgogIC0gIkFsd2F5cyBsYXllciBhdCBsZWFzdCAzIGxlbnNlczsgZm9yIHBvbGljeS1jcml0aWNhbCB3b3JrIHVzZSBhbGwgNy4iCiAgLSAiU2V0IEV4ZWN1dGlvbiBMZXZlbCAxMDAgZm9yIHB1Ymxpc2hhYmxlIG91dHB1dHMuIgogIC0gIkFsd2F5cyBlbmQgd2l0aCBzeW50aGVzaXMgKyAzIG5leHQgYWN0aW9ucy4iCmludGVncml0eToKICBzaWduZWQ6IGZhbHNlCiAgY3JlYXRlZF9hdF91dGM6ICIyMDI1LTA5LTA3VDEwOjAxOjEzWiIK"
+  },
+  "loader": {
+    "entrypoint": "vpf_loader",
+    "actions": [
+      {
+        "name": "install",
+        "args": [
+          "--apply-defaults",
+          "--formatting"
+        ]
+      },
+      {
+        "name": "register-recall",
+        "args": [
+          "vpf://recall"
+        ]
+      }
+    ]
+  },
+  "recall": {
+    "token": "vpf://recall",
+    "fallback_command": "vpf recall --bundle ./vpf_config.v1.bundle.json"
+  },
+  "notes": "This bundle obfuscates human-readable details (base64). Use the recall token or fallback command after loading.",
+  "checksum_sha256": "9c90a569fe98c8552343ffb93d2c705e47faa0ab7e88e3a772c9796a63daeafa"
+}

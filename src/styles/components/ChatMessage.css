@@ -43,23 +43,137 @@
 }
 
 .message-bubble {
-  background: #f1f3f5;
+  background: transparent;
   border-radius: 12px;
   padding: 12px 16px;
   word-wrap: break-word;
   position: relative;
 }
 
-.user-message .message-bubble {
-  background: #013872;
-  color: white;
+/* Dark Theme Styles */
+.dark .user-message .message-bubble {
+  background: transparent;
+  color: white !important;
   border-bottom-right-radius: 4px;
+  border: 1px solid rgb(255, 255, 255);
 }
 
-.assistant-message .message-bubble {
-  background: #f8f9fa;
+.dark .assistant-message .message-bubble {
+  background: transparent;
+  color: white !important;
   border-bottom-left-radius: 4px;
-  border: 1px solid #e9ecef;
+  border: 1px solid rgb(255, 255, 255);
+}
+
+.dark .message-timestamp {
+  color: rgba(255, 255, 255, 0.904);
+}
+
+.dark .action-btn:hover {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+.dark .action-btn.success {
+  background-color: rgba(40, 167, 69, 0.2);
+}
+
+.dark .action-btn.liked {
+  background-color: rgba(0, 123, 255, 0.2);
+}
+
+.dark .action-btn.disliked {
+  background-color: rgba(220, 53, 69, 0.2);
+}
+
+.dark .action-btn.speaking {
+  background-color: rgba(255, 193, 7, 0.3);
+}
+
+.dark .edit-textarea {
+  background: rgba(255, 255, 255, 0.1);
+  color: white;
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.dark .edit-textarea:focus {
+  border-color: rgba(0, 123, 255, 0.5);
+  box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.1);
+}
+
+.dark .tts-popup {
+  background: rgba(30, 30, 30, 0.9);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.dark .tts-rate-label {
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.dark .tts-control-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+/* Light Theme Styles */
+.light .user-message .message-bubble {
+  background: transparent;
+  color: #000000;
+  border-bottom-right-radius: 4px;
+  border: 1px solid rgb(0, 0, 0);
+}
+
+.light .assistant-message .message-bubble {
+  background: transparent;
+  color: #000000;
+  border-bottom-left-radius: 4px;
+  border: 1px solid rgb(0, 0, 0);
+}
+
+.light .message-timestamp {
+  color: rgba(0, 0, 0, 0.6);
+}
+
+.light .action-btn:hover {
+  background-color: rgba(0, 0, 0, 0.05);
+}
+
+.light .action-btn.success {
+  background-color: rgba(40, 167, 69, 0.1);
+}
+
+.light .action-btn.liked {
+  background-color: rgba(0, 123, 255, 0.1);
+}
+
+.light .action-btn.disliked {
+  background-color: rgba(220, 53, 69, 0.1);
+}
+
+.light .action-btn.speaking {
+  background-color: rgba(255, 193, 7, 0.2);
+}
+
+.light .edit-textarea {
+  background: rgba(255, 255, 255, 0.9);
+  color: #333333;
+  border-color: rgba(0, 0, 0, 0.1);
+}
+
+.light .edit-textarea:focus {
+  border-color: rgba(0, 123, 255, 0.3);
+  box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.1);
+}
+
+.light .tts-popup {
+  background: rgba(255, 255, 255, 0.95);
+  border-color: rgba(0, 0, 0, 0.1);
+}
+
+.light .tts-rate-label {
+  color: rgba(0, 0, 0, 0.8);
+}
+
+.light .tts-control-btn:hover {
+  background: rgba(0, 0, 0, 0.05);
 }
 
 .message-footer {
@@ -68,7 +182,6 @@
   justify-content: space-between;
   margin-top: 8px;
   font-size: 12px;
-  color: #6c757d;
 }
 
 .user-message .message-footer {
@@ -106,29 +219,8 @@
   height: 24px;
 }
 
-.action-btn:hover {
-  background-color: rgba(0, 0, 0, 0.05);
-}
-
 .action-btn:active {
   transform: scale(0.95);
-}
-
-.action-btn.success {
-  background-color: rgba(40, 167, 69, 0.1);
-}
-
-.action-btn.liked {
-  background-color: rgba(0, 123, 255, 0.1);
-}
-
-.action-btn.disliked {
-  background-color: rgba(220, 53, 69, 0.1);
-}
-
-.action-btn.speaking {
-  background-color: rgba(255, 193, 7, 0.2);
-  animation: pulse 1.5s infinite;
 }
 
 .action-icon {
@@ -147,18 +239,14 @@
   width: 100%;
   min-height: 80px;
   padding: 8px;
-  border: 1px solid #ced4da;
   border-radius: 6px;
   font-family: inherit;
   font-size: 14px;
   resize: vertical;
-  background: white;
 }
 
 .edit-textarea:focus {
   outline: none;
-  border-color: #007bff;
-  box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.25);
 }
 
 .edit-buttons {
@@ -217,33 +305,13 @@
   }
 }
 
-/* Mobile responsiveness */
-@media (max-width: 768px) {
-  .message-content-wrapper {
-    max-width: 90%;
-  }
-  
-  .message-actions {
-    opacity: 1; /* Always show on mobile */
-  }
-  
-  .action-btn {
-    width: 28px;
-    height: 28px;
-  }
-  
-  .action-icon {
-    font-size: 14px;
-  }
-}
 /* Text-to-Speech (TTS) Popup Styles */
 .tts-popup {
   position: absolute;
   bottom: calc(100% + 5px);
   left: 50%;
   transform: translateX(-50%);
-  background: #fff;
-  border: 1px solid #ccc;
+  background: transparent;
   border-radius: 5px;
   padding: 8px;
   display: flex;
@@ -251,6 +319,7 @@
   gap: 8px;
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
   z-index: 1000;
+  backdrop-filter: blur(10px);
 }
 
 .tts-control-btn {
@@ -259,10 +328,6 @@
   cursor: pointer;
   font-size: 18px;
   padding: 2px;
-}
-
-.tts-control-btn:hover {
-  background: #f0f0f0;
   border-radius: 3px;
 }
 
@@ -273,10 +338,44 @@
 
 .tts-rate-label {
   font-size: 14px;
-  color: #333;
 }
 
 .tts-highlight {
   background-color: rgba(255, 255, 0, 0.4);
   transition: background-color 0.2s ease;
+}
+
+/* Mobile responsiveness */
+@media (max-width: 768px) {
+  .message-content-wrapper {
+    max-width: 90%;
+  }
+  
+  .message-actions {
+    opacity: 1;
+  }
+  
+  .action-btn {
+    width: 28px;
+    height: 28px;
+  }
+  
+  .action-icon {
+    font-size: 14px;
+  }
+  
+  .message-bubble {
+    padding: 10px 14px;
+  }
+  
+  .tts-popup {
+    flex-direction: column;
+    gap: 6px;
+    padding: 6px;
+    bottom: calc(100% + 8px);
+  }
+  
+  .tts-rate-slider {
+    width: 100px;
+  }
 }
