@@ -752,19 +752,20 @@
   font-weight: 500;
 }
 
-/* ✅ Mobile Responsive Fix */
+/* ✅ Mobile Responsive Fix - Updated for better small device support */
 @media (max-width: 768px) {
-  /* Sidebar */
+  /* Sidebar - Ensure full visibility and scroll */
   .sidebar {
     position: fixed;
     top: 0;
     left: 0;
     width: 260px;
-    height: 100vh;
+    height: 100dvh; /* Use dynamic viewport for better mobile handling */
     transform: translateX(-100%);
     transition: transform 0.3s ease;
     z-index: 20;
-    overflow-y: auto; /* ensures logout/pricing are visible */
+    overflow-y: auto; /* Ensures scrolling for long content like nav buttons */
+    padding-bottom: 80px; /* Extra space at bottom to prevent cutoff of last items */
   }
 
   .sidebar.open {
@@ -779,97 +780,144 @@
     z-index: 25;
   }
 
-  /* Header stack */
+  /* Header - Keep compact, optional row for better fit */
   .chatbot-header {
-    flex-direction: column;
+    flex-direction: row; /* Changed to row to keep on one line if possible */
+    align-items: center;
     gap: 8px;
-    text-align: center;
-    padding: 12px;
+    text-align: left;
+    padding: 10px 12px;
+    justify-content: space-between;
+  }
+
+  .header-greeting {
+    flex: 1;
+    font-size: 18px; /* Slightly smaller for small screens */
   }
 
   .header-controls {
-    justify-content: center;
+    gap: 6px;
+  }
+
+  .chatbot-title {
+    font-size: 20px; /* Reduce size */
   }
 
   /* Chat area */
   .chat-messages-container {
-    padding: 12px;
-    gap: 12px;
+    padding: 10px 12px;
+    gap: 10px;
   }
 
-  /* Input section fix */
+  /* Input section - Ensure input and send stay on same line */
   .input-section {
     padding: 8px 10px;
   }
 
   .input-container {
-    flex-direction: row;   /* ✅ keep row on mobile */
+    flex-direction: row;
     align-items: center;
     gap: 8px;
   }
 
   .chat-input {
     flex: 1;
-    min-height: 42px;
+    min-height: 40px;
     font-size: 14px;
+    border-radius: 20px;
   }
 
   .send-button {
-    min-width: 48px;
-    height: 42px;
+    min-width: 40px;
+    height: 40px;
     padding: 0;
-    border-radius: 50%;   /* ✅ make it neat circle */
+    border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
   }
 
-  /* Chatbot quick cards */
+  /* Chatbot quick cards - Smaller gaps */
   .chatbot-cards-row {
     flex-wrap: wrap;
     justify-content: center;
     gap: 10px;
   }
 
-  /* Quick actions */
+  .chatbot-mini-card {
+    min-width: 90px;
+    padding: 10px;
+  }
+
+  /* Quick actions bottom - Keep horizontal, wrap if needed, smaller buttons */
+  .quick-actions-bottom {
+    padding: 10px 12px; /* Reduced padding for more space */
+  }
+
   .action-buttons-large {
-    flex-direction: column;
-    align-items: stretch;
+    flex-direction: row; /* Keep horizontal side-by-side */
+    flex-wrap: wrap; /* Allow wrapping on very small widths */
+    justify-content: center;
+    gap: 10px;
   }
 
   .action-btn-large {
-    width: 100%;
-    text-align: center;
+    min-width: auto; /* Allow smaller widths */
+    flex: 1 0 80px; /* Flexible basis, min 80px */
+    padding: 8px 10px;
+    font-size: 13px;
+    border-radius: 8px;
+    display: flex;
+    flex-direction: row; /* Optional: icon and text side-by-side for compactness */
+    gap: 6px;
+    justify-content: center;
+  }
+
+  .action-text-large {
+    font-size: 13px;
   }
 }
 
-/* 📱 Extra Small Devices Fix (e.g. 393px wide phones) */
+/* 📱 Extra Small Devices Fix (e.g., 393px or smaller phones) */
 @media (max-width: 400px) {
-  /* Sidebar */
-  .sidebar {
-    width: 230px; /* narrower sidebar */
-    height: 100dvh; /* ✅ dynamic viewport unit to avoid cutoff */
-    padding-bottom: 60px; /* space so logout/pricing don’t overlap bottom */
+  /* Wrapper - Use dynamic viewport */
+  .dashboard-wrapper {
+    height: 100dvh; /* Override to handle mobile browser bars */
   }
 
-  /* Header */
+  /* Sidebar - Narrower and more padding */
+  .sidebar {
+    width: 220px; /* Even narrower for tiny screens */
+    padding-bottom: 100px; /* More space for scrolling to last buttons */
+  }
+
+  /* Header - Adjust for tiny width */
   .chatbot-header {
-    padding: 8px;
+    padding: 8px 10px;
+    flex-wrap: wrap; /* Allow wrap if too crowded */
+  }
+
+  .chatbot-title {
+    font-size: 18px;
+  }
+
+  .header-controls {
+    gap: 4px;
+  }
+
+  .theme-toggle {
+    width: 32px;
+    height: 32px;
     font-size: 14px;
   }
 
-  .header-controls button {
-    padding: 6px 10px;
+  /* Messages container - Smaller padding */
+  .chat-messages-container {
+    padding: 8px 10px;
     font-size: 13px;
   }
 
-  /* Messages container */
-  .chat-messages-container {
-    padding: 8px;
-    font-size: 14px;
-  }
-
-  /* Input section */
+  /* Input section - Compact */
   .input-section {
     padding: 6px 8px;
   }
@@ -877,20 +925,73 @@
   .chat-input {
     font-size: 13px;
     min-height: 38px;
+    border-radius: 18px;
   }
 
   .send-button {
-    width: 42px;
-    height: 42px;
+    min-width: 38px;
+    height: 38px;
+    border-radius: 50%;
   }
 
-  /* Cards / actions */
+  /* Quick access cards */
   .chatbot-cards-row {
-    gap: 6px;
+    gap: 8px;
+  }
+
+  .chatbot-mini-card {
+    min-width: 80px;
+    padding: 8px;
+    font-size: 11px;
+  }
+
+  .mini-card-icon {
+    font-size: 20px;
+  }
+
+  /* Quick actions - Ensure side-by-side with wrap */
+  .action-buttons-large {
+    gap: 8px;
   }
 
   .action-btn-large {
-    font-size: 13px;
-    padding: 8px 10px;
+    flex: 1 0 70px; /* Smaller basis */
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+}
+
+/* Ultra-small devices (e.g., 320px wide) - Additional query for tiniest phones */
+@media (max-width: 320px) {
+  .sidebar {
+    width: 200px;
+    padding-bottom: 120px;
+  }
+
+  .chatbot-header {
+    padding: 6px 8px;
+  }
+
+  .chatbot-title {
+    font-size: 16px;
+  }
+
+  .input-container {
+    gap: 6px;
+  }
+
+  .chat-input {
+    font-size: 12px;
+  }
+
+  .send-button {
+    min-width: 36px;
+    height: 36px;
+  }
+
+  .action-btn-large {
+    flex: 1 0 60px;
+    font-size: 11px;
+    padding: 4px 6px;
   }
 }
