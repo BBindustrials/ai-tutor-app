@@ -401,8 +401,8 @@ const Dashboard: React.FC<DashboardProps> = ({ sessionId }) => {
             <Link to="/profile" className="action-btn-large profile-btn">
               <span className="action-text-large">Profile</span>
             </Link>
-            <Link to="/pricing" className="action-btn-large pricing-btn">
-              <span className="action-text-large">Pricing</span>
+            <Link to="/supportus" className="action-btn-large supportus-btn">
+              <span className="action-text-large">Support Us</span>
             </Link>
             <Link to="/history" className="action-btn-large history-btn">
               <span className="action-text-large">History</span>
