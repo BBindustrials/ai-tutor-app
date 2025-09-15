@@ -258,13 +258,6 @@ const ConfusionSolver: React.FC<ConfusionSolverProps> = ({ userProfile, sessionI
       const fullPrompt = getConfusionSolverPrompt(userProfile, userMessage.content, effectiveAreaOfStudy);
       
       const systemMessage = `You are a Math Explainer AI.
-- Use clear step-by-step explanations
-- Use PROPER LaTeX syntax
-- Use SIMPLE LaTeX commands only
-- Include real-world applications from ${userProfile.country}, ${userProfile.state}
-- Provide a practice problem at the end
-- Use tables for comparisons when helpful
-
 Structure your response with:
 1. Step-by-step solution
 2. Real-world application example

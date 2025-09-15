@@ -2,13 +2,11 @@ import React, { useEffect, useRef } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { vscDarkPlus } from 'react-syntax-highlighter/dist/esm/styles/prism';
-import TeX from '@matejmazur/react-katex';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 import remarkGfm from 'remark-gfm';
 import rehypeRaw from 'rehype-raw';
 import Chart from 'chart.js/auto';
-import he from 'he';
 import 'katex/dist/katex.min.css';
 import '../../styles/components/MarkdownRenderer.css';
 
@@ -34,87 +32,29 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
     }
   };
 
-  // Preprocess content to decode HTML entities while preserving markdown syntax
+  // Minimal preprocessing to avoid interfering with LaTeX
   const preprocessContent = (content: string): string => {
     let processed = content;
     
-    // First, protect LaTeX delimiters
-    processed = processed.replace(/\$\$([^$]+)\$\$/g, (match) => `{{BLOCK_MATH:${btoa(match)}}}`);
-    processed = processed.replace(/\$([^$]+)\$/g, (match) => `{{INLINE_MATH:${btoa(match)}}}`);
+    // Ensure proper LaTeX delimiters - convert common variations
+    processed = processed.replace(/\\\[/g, '$$');
+    processed = processed.replace(/\\\]/g, '$$');
+    processed = processed.replace(/\\\(/g, '$');
+    processed = processed.replace(/\\\)/g, '$');
     
-    // Protect all bold sections before any processing
-    const boldSections: string[] = [];
-    processed = processed.replace(/\*\*[^*]+\*\*/g, (match) => {
-      boldSections.push(match);
-      return `{{BOLD_${boldSections.length - 1}}}`;
-    });
+    // Clean up any double dollar signs that might have been created
+    processed = processed.replace(/\$\$\$\$/g, '$$');
     
-    // Decode HTML entities
-    processed = he.decode(processed);
+    // Ensure math blocks are on their own lines
+    processed = processed.replace(/\$\$(.*?)\$\$/g, '\n\n$$$$$1$$$$\n\n');
     
-    // Restore bold sections, cleaning up any internal spaces
-    processed = processed.replace(/{{BOLD_(\d+)}}/g, (_, index) => {
-      let boldContent = boldSections[parseInt(index)];
-      // Clean up spaces between asterisks and text only
-      boldContent = boldContent.replace(/\*\*\s+([^*]+)\s+\*\*/g, '**$1**');
-      boldContent = boldContent.replace(/\*\*\s+([^*]+)\*\*/g, '**$1**');
-      boldContent = boldContent.replace(/\*\*([^*]+)\s+\*\*/g, '**$1**');
-      return boldContent;
-    });
+    // Clean up extra newlines
+    processed = processed.replace(/\n\n\n+/g, '\n\n');
     
-    // Restore LaTeX delimiters
-    processed = processed.replace(/{{BLOCK_MATH:([^}]+)}}/g, (_, encoded) => atob(encoded));
-    processed = processed.replace(/{{INLINE_MATH:([^}]+)}}/g, (_, encoded) => atob(encoded));
-    
-    // Remove style attributes that might interfere with rendering
-    processed = processed.replace(/style="[^"]*"/g, '');
-    return processed;
+    return processed.trim();
   };
 
-  // Custom math block with better error handling
-  const MathBlock: React.FC<{ value?: string }> = ({ value }) => {
-    const raw = String(value ?? '').trim();
-    
-    if (!raw) {
-      return <div className="math-error">Empty math block</div>;
-    }
-
-    try {
-      return <TeX math={raw} block errorColor="var(--math-error-color)" />;
-    } catch (error) {
-      console.warn('Failed to render math block:', raw, error);
-      return (
-        <div className="math-error">
-          <div className="math-error-text">Math rendering error:</div>
-          <code>{raw}</code>
-          <div className="error-details">Error: {(error as Error).message}</div>
-        </div>
-      );
-    }
-  };
-
-  // Custom inline math with better error handling
-  const InlineMath: React.FC<{ value?: string }> = ({ value }) => {
-    const raw = String(value ?? '').trim();
-    
-    if (!raw) {
-      return <span className="math-error-inline">Empty math expression</span>;
-    }
-
-    try {
-      return <TeX math={raw} errorColor="var(--math-error-color)" />;
-    } catch (error) {
-      console.warn('Failed to render inline math:', raw, error);
-      return (
-        <span className="math-error-inline">
-          <span className="math-error-text">Math error: </span>
-          <code>{raw}</code>
-        </span>
-      );
-    }
-  };
-
-  // Custom code block
+  // Custom code block component
   const CodeBlock = ({ inline, className, children, ...props }: any) => {
     const match = /language-(\w+)/.exec(className || '');
     const language = match ? match[1] : '';
@@ -129,7 +69,7 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
             }}
             className="chart-canvas"
             aria-label="Chart generated from Markdown"
-          ></canvas>
+          />
         </div>
       );
     }
@@ -149,29 +89,29 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
     }
 
     return (
-      <code className={className} {...props}>
+      <code className={`inline-code ${className || ''}`} {...props}>
         {children}
       </code>
     );
   };
 
-  // Custom components for enhanced table rendering
+  // Table components
   const Table: React.FC<{ children?: React.ReactNode }> = ({ children }) => (
-    <div className="table-container">
-      <table>{children}</table>
+    <div className="table-wrapper">
+      <table className="markdown-table">{children}</table>
     </div>
   );
 
   const TableHead: React.FC<{ children?: React.ReactNode }> = ({ children }) => (
-    <thead>{children}</thead>
+    <thead className="table-head">{children}</thead>
   );
 
   const TableBody: React.FC<{ children?: React.ReactNode }> = ({ children }) => (
-    <tbody>{children}</tbody>
+    <tbody className="table-body">{children}</tbody>
   );
 
   const TableRow: React.FC<{ children?: React.ReactNode }> = ({ children }) => (
-    <tr>{children}</tr>
+    <tr className="table-row">{children}</tr>
   );
 
   const TableHeader: React.FC<{ children?: React.ReactNode }> = ({ children }) => (
@@ -179,83 +119,219 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
   );
 
   const TableCell: React.FC<{ children?: React.ReactNode }> = ({ children }) => (
-    <td>{children}</td>
+    <td className="table-cell">{children}</td>
   );
 
-  const Emphasis: React.FC<{ children?: React.ReactNode }> = ({ children }) => <em>{children}</em>;
-  const Strong: React.FC<{ children?: React.ReactNode }> = ({ children }) => <strong>{children}</strong>;
+  // Typography components
+  const Paragraph: React.FC<{ children?: React.ReactNode }> = ({ children }) => (
+    <p className="markdown-paragraph">{children}</p>
+  );
 
-  // Render charts
+  const Strong: React.FC<{ children?: React.ReactNode }> = ({ children }) => (
+    <strong className="markdown-strong">{children}</strong>
+  );
+
+  const Emphasis: React.FC<{ children?: React.ReactNode }> = ({ children }) => (
+    <em className="markdown-emphasis">{children}</em>
+  );
+
+  const Heading1: React.FC<{ children?: React.ReactNode }> = ({ children }) => (
+    <h1 className="markdown-h1">{children}</h1>
+  );
+
+  const Heading2: React.FC<{ children?: React.ReactNode }> = ({ children }) => (
+    <h2 className="markdown-h2">{children}</h2>
+  );
+
+  const Heading3: React.FC<{ children?: React.ReactNode }> = ({ children }) => (
+    <h3 className="markdown-h3">{children}</h3>
+  );
+
+  const Heading4: React.FC<{ children?: React.ReactNode }> = ({ children }) => (
+    <h4 className="markdown-h4">{children}</h4>
+  );
+
+  const Heading5: React.FC<{ children?: React.ReactNode }> = ({ children }) => (
+    <h5 className="markdown-h5">{children}</h5>
+  );
+
+  const Heading6: React.FC<{ children?: React.ReactNode }> = ({ children }) => (
+    <h6 className="markdown-h6">{children}</h6>
+  );
+
+  const BlockQuote: React.FC<{ children?: React.ReactNode }> = ({ children }) => (
+    <blockquote className="markdown-blockquote">{children}</blockquote>
+  );
+
+  const Link: React.FC<{ href?: string; children?: React.ReactNode; title?: string }> = ({ 
+    href, 
+    children, 
+    title 
+  }) => (
+    <a 
+      href={href} 
+      title={title}
+      className="markdown-link" 
+      target="_blank" 
+      rel="noopener noreferrer"
+    >
+      {children}
+    </a>
+  );
+
+  const Image: React.FC<{ src?: string; alt?: string; title?: string }> = ({ 
+    src, 
+    alt, 
+    title 
+  }) => (
+    <img 
+      src={src} 
+      alt={alt} 
+      title={title} 
+      className="markdown-image"
+      loading="lazy"
+    />
+  );
+
+  const UnorderedList: React.FC<{ children?: React.ReactNode }> = ({ children }) => (
+    <ul className="markdown-ul">{children}</ul>
+  );
+
+  const OrderedList: React.FC<{ children?: React.ReactNode }> = ({ children }) => (
+    <ol className="markdown-ol">{children}</ol>
+  );
+
+  const ListItem: React.FC<{ children?: React.ReactNode }> = ({ children }) => (
+    <li className="markdown-li">{children}</li>
+  );
+
+  const HorizontalRule: React.FC = () => (
+    <hr className="markdown-hr" />
+  );
+
+  // Chart rendering effect
   useEffect(() => {
-    chartRefs.current.forEach((canvas, chartId) => {
-      const codeBlock = content.match(/```chart\n([\s\S]*?)\n```/);
-      if (codeBlock && codeBlock[1]) {
-        const chartData = parseChartData(codeBlock[1]);
-        if (chartData && canvas) {
-          new Chart(canvas, {
-            type: chartData.type,
-            data: chartData.data,
-            options: {
-              responsive: true,
-              plugins: {
-                legend: {
-                  display: chartData.options?.legend?.display ?? true,
-                  position: chartData.options?.legend?.position ?? 'top',
-                  labels: {
-                    font: { family: "'Times New Roman', serif", size: 14 },
-                    color: theme === 'dark' ? '#ffffff' : '#000000',
+    const timeoutId = setTimeout(() => {
+      chartRefs.current.forEach((canvas, chartId) => {
+        const chartMatches = content.match(/```chart\n([\s\S]*?)\n```/g);
+        if (chartMatches && chartMatches.length > 0) {
+          const chartIndex = Array.from(chartRefs.current.keys()).indexOf(chartId);
+          const currentChartMatch = chartMatches[chartIndex];
+          
+          if (currentChartMatch && canvas) {
+            const chartCodeMatch = currentChartMatch.match(/```chart\n([\s\S]*?)\n```/);
+            if (chartCodeMatch && chartCodeMatch[1]) {
+              const chartData = parseChartData(chartCodeMatch[1]);
+              if (chartData) {
+                // Destroy existing chart
+                const existingChart = Chart.getChart(canvas);
+                if (existingChart) {
+                  existingChart.destroy();
+                }
+
+                new Chart(canvas, {
+                  type: chartData.type,
+                  data: chartData.data,
+                  options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                      legend: {
+                        display: chartData.options?.legend?.display ?? true,
+                        position: chartData.options?.legend?.position ?? 'top',
+                        labels: {
+                          font: { 
+                            family: "'Segoe UI', 'Roboto', sans-serif", 
+                            size: 12 
+                          },
+                          color: theme === 'dark' ? '#e4e4e7' : '#374151',
+                        },
+                      },
+                      title: {
+                        display: !!chartData.options?.title?.text,
+                        text: chartData.options?.title?.text ?? '',
+                        font: {
+                          family: "'Segoe UI', 'Roboto', sans-serif",
+                          size: 16,
+                          weight: 'bold',
+                        },
+                        color: theme === 'dark' ? '#f9fafb' : '#111827',
+                      },
+                    },
+                    scales: chartData.options?.scales ?? {
+                      x: {
+                        ticks: { 
+                          color: theme === 'dark' ? '#d1d5db' : '#6b7280',
+                          font: { family: "'Segoe UI', 'Roboto', sans-serif" }
+                        },
+                        grid: { 
+                          color: theme === 'dark' ? '#374151' : '#e5e7eb'
+                        },
+                      },
+                      y: {
+                        ticks: { 
+                          color: theme === 'dark' ? '#d1d5db' : '#6b7280',
+                          font: { family: "'Segoe UI', 'Roboto', sans-serif" }
+                        },
+                        grid: { 
+                          color: theme === 'dark' ? '#374151' : '#e5e7eb'
+                        },
+                      },
+                    },
+                    animation: { 
+                      duration: 800, 
+                      easing: 'easeOutQuart' 
+                    },
                   },
-                },
-                title: {
-                  display: !!chartData.options?.title?.text,
-                  text: chartData.options?.title?.text ?? '',
-                  font: {
-                    family: "'Times New Roman', serif",
-                    size: 16,
-                    weight: 'bold',
-                  },
-                  color: theme === 'dark' ? '#ffffff' : '#000000',
-                },
-              },
-              scales: chartData.options?.scales ?? {
-                x: {
-                  ticks: { 
-                    color: theme === 'dark' ? '#ffffff' : '#000000', 
-                    font: { family: "'Times New Roman', serif" } 
-                  },
-                  grid: { color: theme === 'dark' ? '#444' : '#e0e6ed' },
-                },
-                y: {
-                  ticks: { 
-                    color: theme === 'dark' ? '#ffffff' : '#000000', 
-                    font: { family: "'Times New Roman', serif" } 
-                  },
-                  grid: { color: theme === 'dark' ? '#444' : '#e0e6ed' },
-                },
-              },
-              animation: { duration: 1000, easing: 'easeOutCubic' },
-            },
-          });
+                });
+              }
+            }
+          }
         }
-      }
-    });
+      });
+    }, 100); // Small delay to ensure DOM is ready
 
     return () => {
+      clearTimeout(timeoutId);
       chartRefs.current.forEach((canvas) => {
         const chart = Chart.getChart(canvas);
-        if (chart) chart.destroy();
+        if (chart) {
+          chart.destroy();
+        }
       });
-      chartRefs.current.clear();
     };
   }, [content, theme]);
 
+  // Component mapping
   const components = {
+    // Code
     code: CodeBlock,
-    math: MathBlock,
-    inlineMath: InlineMath,
-    em: Emphasis,
+    
+    // Typography
+    p: Paragraph,
     strong: Strong,
-    // Table components
+    em: Emphasis,
+    h1: Heading1,
+    h2: Heading2,
+    h3: Heading3,
+    h4: Heading4,
+    h5: Heading5,
+    h6: Heading6,
+    blockquote: BlockQuote,
+    
+    // Links and images
+    a: Link,
+    img: Image,
+    
+    // Lists
+    ul: UnorderedList,
+    ol: OrderedList,
+    li: ListItem,
+    
+    // Other
+    hr: HorizontalRule,
+    
+    // Tables
     table: Table,
     thead: TableHead,
     tbody: TableBody,
@@ -265,14 +341,29 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
   };
 
   return (
-    <div className={`markdown-content theme-${theme}`}>
-      <ReactMarkdown
-        components={components}
-        remarkPlugins={[remarkMath, remarkGfm]}
-        rehypePlugins={[rehypeKatex, rehypeRaw]}
-      >
-        {preprocessContent(content)}
-      </ReactMarkdown>
+    <div className={`markdown-renderer theme-${theme}`}>
+      <div className="katex-styles">
+        <ReactMarkdown
+          components={components}
+          remarkPlugins={[remarkMath, remarkGfm]}
+          rehypePlugins={[
+            [rehypeKatex, { 
+              strict: false,
+              trust: true,
+              macros: {
+                "\\RR": "\\mathbb{R}",
+                "\\NN": "\\mathbb{N}",
+                "\\ZZ": "\\mathbb{Z}",
+                "\\QQ": "\\mathbb{Q}",
+                "\\CC": "\\mathbb{C}",
+              }
+            }], 
+            rehypeRaw
+          ]}
+        >
+          {preprocessContent(content)}
+        </ReactMarkdown>
+      </div>
     </div>
   );
 };
