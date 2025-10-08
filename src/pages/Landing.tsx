@@ -135,9 +135,6 @@ const Landing: React.FC = () => {
           <h2 className="section-title">
             <span className="robot-emoji">🤖</span> Meet the BB EdTech Tutors
           </h2>
-          <p className="section-subtext">
-            Each one crafted to guide thinkers, builders, and lifelong learners across every challenge.
-          </p>
         </div>
 
         <div className="tutors-grid">

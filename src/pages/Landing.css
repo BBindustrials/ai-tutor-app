@@ -115,13 +115,13 @@
 
 /* Features Section */
 .features-section {
-  padding: 1rem 1rem;
+  padding: 1rem;
   background: white;
-  text-align: center;
+  text-align: center !important;
 }
 
 .section-header {
-  text-align: center;
+  text-align: center !important; 
   margin-bottom: 4rem;
 }
 
@@ -130,7 +130,7 @@
   color: #333;
   margin-bottom: 1rem;
   font-weight: bold;
-  text-align: center;
+  text-align: center !important;
   display: block;
   width: 100%;
 }
