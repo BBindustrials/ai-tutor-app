@@ -8,6 +8,8 @@ import SocraticTutor from '../components/chatbot/SocraticTutor';
 import AdaptiveTutor from '../components/chatbot/AdaptiveTutor';
 import MathExplainer from '../components/chatbot/MathExplainer';
 import IDDGuide from '../components/chatbot/IDDGuide';
+import ProMentor from '../components/chatbot/ProMentor';
+import BBPreneur from '../components/chatbot/BBPreneur';
 import '../styles/components/ChatPage.css';
 
 const ChatPage: React.FC = () => {
@@ -122,6 +124,10 @@ const ChatPage: React.FC = () => {
         return <MathExplainer {...commonProps} />;
       case 'idd-guide':
         return <IDDGuide {...commonProps} />;
+      case 'pro-mentor':
+        return <ProMentor {...commonProps} />;
+      case 'bb-preneur':
+        return <BBPreneur {...commonProps} />;
       default:
         return <div className="error-message">Chat type "{chatType}" not found</div>;
     }

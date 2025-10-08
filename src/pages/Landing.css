@@ -38,10 +38,10 @@
 }
 
 .hero-logo {
-  width: 150px; /* Adjust size as needed */
-  height: auto; /* Maintain aspect ratio */
-  margin: 0 auto; /* Center and add spacing below */
-  display: block; /* Ensure it’s centered properly */
+  width: 150px;
+  height: auto;
+  margin: 0 auto;
+  display: block;
 }
 
 .hero-content {
@@ -131,13 +131,13 @@
   margin-bottom: 1rem;
   font-weight: bold;
   text-align: center;
-
+  display: block;
+  width: 100%;
 }
 
 .star-emoji, .robot-emoji, .rocket-emoji {
   font-size: 1.2em;
   margin-right: 0.5rem;
-  text-align: center;
 }
 
 .features-grid {
@@ -251,14 +251,23 @@
 }
 
 .cta-content {
-  max-width: 600px;
+  max-width: 800px;
   margin: 0 auto;
 }
 
 .cta-title {
-  font-size: clamp(2rem, 5vw, 2.5rem);
-  margin-bottom: 2rem;
+  font-size: clamp(2rem, 3vw, 2.5rem);
+  margin-bottom: 1rem;
   font-weight: bold;
+  white-space: nowrap;
+  display: inline-block;
+}
+
+.cta-tagline {
+  font-size: clamp(1.3rem, 0.5vw, 1.8rem);
+  margin-bottom: 2.5rem;
+  opacity: 0.95;
+  line-height: 1;
 }
 
 .final-cta-button {
@@ -390,5 +399,13 @@
   .tutors-section,
   .final-cta-section {
     padding: 3rem 1rem;
+  }
+
+  .cta-title {
+    white-space: normal;
+  }
+
+  .cta-content {
+    max-width: 90%;
   }
 }

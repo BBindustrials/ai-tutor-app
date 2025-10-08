@@ -265,6 +265,10 @@
   transition: all 0.3s ease;
   font-size: 14px;
   backdrop-filter: blur(10px);
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 20;
 }
 
 .dark .sidebar-toggle {
@@ -292,55 +296,48 @@
 
 /* Show sidebar toggle on top of sidebar when open */
 .sidebar.open + .main-content .sidebar-toggle {
-  right: auto;
   left: 330px;
-  top: 10px;
+  right: auto;
 }
 
-.theme-toggle {
-  display: inline-flex;
+/* Theme Toggle in Sidebar - Fixed to remove rectangular box */
+.theme-toggle-sidebar {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 1001;
+}
+
+.theme-toggle-sidebar button {
+  padding: 8px;
+  cursor: pointer;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 50%;
+  color: inherit;
+  font-size: 16px;
+  transition: all 0.3s ease;
+  backdrop-filter: none;
+  width: 36px;
+  height: 36px;
+  display: flex;
   align-items: center;
   justify-content: center;
 }
 
-/* Reset button styles */
-.theme-toggle button {
-  all: unset;            /* clears browser defaults */
-  cursor: pointer;
-  font-size: 16px;       /* make emoji big enough */
-  line-height: 1;
-  padding: 0;
-  margin: 0;
-  background: transparent;      /* no background */
-  border: none;          /* no border */
-  border-radius: 0;      /* remove circular backdrop */
-  transition: transform 0.2s ease;
-}
-
-.theme-toggle {
-  margin-top: -50px;   /* up */
-  margin-left: -8px;  /* left */
-}
-
-
-.dark .theme-toggle {
-  background: rgba(255, 255, 255, 0.1);
-  border-color: rgba(255, 255, 255, 0.2);
-}
-
-.theme-toggle:hover {
-  background: rgba(255, 255, 255, 0.3);
+.theme-toggle-sidebar button:hover {
+  background: rgba(255, 255, 255, 0.1) !important;
   transform: scale(1.1);
 }
 
-.light .theme-toggle {
-  background: rgba(0, 0, 0, 0.1);
-  border-color: rgba(0, 0, 0, 0.2);
+.dark .theme-toggle-sidebar button:hover {
+  background: rgba(255, 255, 255, 0.1) !important;
 }
 
-.light .theme-toggle:hover {
-  background: rgba(0, 0, 0, 0.2);
+.light .theme-toggle-sidebar button:hover {
+  background: rgba(0, 0, 0, 0.1) !important;
 }
+
 /* Chatbot Header */
 .chatbot-header {
   padding: 10px 20px;
@@ -354,6 +351,7 @@
   justify-content: space-between;
   min-height: 50px;
   gap: 20px;
+  margin-top: 40px; /* Space for sidebar toggle */
 }
 
 .dark .chatbot-header {
@@ -636,26 +634,9 @@
   opacity: 0.8;
 }
 
+/* Example questions removed as requested */
 .example-questions {
-  text-align: left;
-  margin-top: 20px;
-}
-
-.example-questions h4 {
-  margin: 0 0 10px 0;
-  font-size: 14px;
-}
-
-.example-questions ul {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-
-.example-questions li {
-  padding: 6px 0;
-  font-size: 12px;
-  opacity: 0.8;
+  display: none;
 }
 
 /* Typing Indicator */
@@ -714,103 +695,9 @@
   opacity: 0.8;
 }
 
-/* Input Section */
+/* Input Section - Removed since we're using InputField component */
 .input-section {
-  padding: 15px;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
-  background: transparent;
-  backdrop-filter: blur(10px);
-}
-
-.dark .input-section {
-  border-top-color: rgba(255, 255, 255, 0.1);
-}
-
-.light .input-section {
-  border-top-color: rgba(0, 0, 0, 0.1);
-}
-
-.input-container {
-  display: flex;
-  gap: 10px;
-  max-width: 800px;
-  margin: 0 auto;
-}
-
-.chat-input {
-  flex: 1;
-  padding: 10px 14px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 20px;
-  background: rgba(0, 0, 0, 0.2);
-  color: inherit;
-  font-size: 14px;
-  resize: none;
-  min-height: 40px;
-  max-height: 100px;
-  overflow-y: auto;
-}
-
-.dark .chat-input {
-  background: rgba(255, 255, 255, 0.1);
-  border-color: rgba(255, 255, 255, 0.2);
-}
-
-.light .chat-input {
-  background: rgba(255, 255, 255, 0.9);
-  border-color: rgba(0, 0, 0, 0.1);
-}
-
-.chat-input:focus {
-  outline: none;
-  border-color: rgba(255, 255, 255, 0.4);
-}
-
-.dark .chat-input:focus {
-  border-color: rgba(255, 255, 255, 0.4);
-}
-
-.light .chat-input:focus {
-  border-color: rgba(0, 0, 0, 0.2);
-}
-
-.chat-input::placeholder {
-  color: rgba(255, 255, 255, 0.5);
-}
-
-.dark .chat-input::placeholder {
-  color: rgba(255, 255, 255, 0.5);
-}
-
-.light .chat-input::placeholder {
-  color: rgba(0, 0, 0, 0.4);
-}
-
-.send-button {
-  padding: 10px 16px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  border: none;
-  border-radius: 20px;
-  color: white;
-  font-size: 14px;
-  cursor: pointer;
-  transition: transform 0.2s, box-shadow 0.2s;
-  min-width: 50px;
-  height: 40px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.send-button:hover:not(:disabled) {
-  transform: scale(1.05);
-  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
-}
-
-.send-button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-  transform: none;
+  display: none;
 }
 
 /* Error Message */
@@ -826,6 +713,13 @@
   font-size: 12px;
   max-width: 300px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+/* Message Wrapper */
+.message-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 /* Responsive Design */
@@ -850,6 +744,7 @@
     padding: 10px;
     flex-direction: column;
     gap: 10px;
+    margin-top: 50px;
   }
 
   .header-content {
@@ -875,6 +770,11 @@
     font-size: 16px;
   }
 
+  /* Hide chatbot tagline on mobile */
+  .chatbot-tagline {
+    display: none !important;
+  }
+
   .chat-messages-container {
     padding: 10px;
     gap: 12px;
@@ -886,18 +786,6 @@
 
   .difficulty-card {
     min-width: auto;
-  }
-
-  .input-section {
-    padding: 10px;
-  }
-
-  .input-container {
-    flex-direction: column;
-  }
-
-  .send-button {
-    align-self: stretch;
   }
 
   .study-focus-header {
@@ -916,5 +804,37 @@
     min-width: 100px;
     flex: 1;
   }
+
+  /* Adjust theme toggle for mobile */
+  .theme-toggle {
+    top: 60px;
+    right: 10px;
+  }
 }
 
+/* Additional mobile optimizations */
+@media (max-width: 480px) {
+  .sidebar.open {
+    width: 100%;
+  }
+
+  .sidebar.open + .main-content .sidebar-toggle {
+    left: calc(100% - 40px);
+  }
+
+  .welcome-message {
+    padding: 20px 10px;
+  }
+
+  .difficulty-card {
+    padding: 8px;
+  }
+
+  .difficulty-card h5 {
+    font-size: 12px;
+  }
+
+  .difficulty-card p {
+    font-size: 11px;
+  }
+}

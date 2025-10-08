@@ -42,16 +42,19 @@
   background: linear-gradient(to bottom, #001f3f, #000);
 }
 
-/* Sidebar styles */
+/* Sidebar styles with proper scrolling */
 .sidebar {
   width: 300px;
-  background: rgba(0, 0, 0, 0.1);
+  background: transparent;
   backdrop-filter: blur(10px);
   border-right: 1px solid rgba(255, 255, 255, 0.1);
   transition: transform 0.3s ease;
   z-index: 1000;
-  overflow-y: auto;
+  overflow-y: auto; /* Enable vertical scrolling */
   position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
 }
 
 .dashboard-wrapper.dark .sidebar {
@@ -74,29 +77,39 @@
   transform: translateX(-100%);
 }
 
+/* Sidebar content area that scrolls */
+.sidebar-content {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
 .sidebar-header {
   display: flex;
   align-items: center;
   padding: 20px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(0, 0, 0, 0.2);
+  background: transparent;
+  backdrop-filter: blur(10px);
   position: relative;
+  flex-shrink: 0; /* Prevent header from shrinking */
 }
 
 .dashboard-wrapper.dark .sidebar-header {
   border-bottom-color: rgba(255, 255, 255, 0.1);
-  background: rgba(12, 12, 12, 0.3);
+  background: transparent;
 }
 
 .dashboard-wrapper.light .sidebar-header {
   border-bottom-color: rgba(0, 0, 0, 0.1);
-  background: rgba(255, 255, 255, 0.3);
+  background: transparent;
 }
 
 .theme-toggle-sidebar {
   position: absolute;
   right: 15px;
-  background: rgba(255, 255, 255, 0.2);
+  background: transparent;
   border: 1px solid rgba(255, 255, 255, 0.3);
   border-radius: 50%;
   width: 36px;
@@ -116,6 +129,8 @@
   display: flex;
   align-items: center;
   gap: 12px;
+  background: transparent;
+  flex-shrink: 0; /* Prevent profile from shrinking */
 }
 
 .user-avatar {
@@ -128,6 +143,7 @@
   justify-content: center;
   font-weight: bold;
   color: white;
+  border: 1px solid rgba(255, 255, 255, 0.2);
 }
 
 .user-info {
@@ -148,6 +164,8 @@
 .sidebar-section {
   padding: 15px 0;
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  background: transparent;
+  flex-shrink: 0; /* Prevent sections from shrinking */
 }
 
 .sidebar-section-title {
@@ -157,6 +175,7 @@
   opacity: 0.8;
   text-transform: uppercase;
   letter-spacing: 0.5px;
+  display: block; /* Ensure title is visible */
 }
 
 .sidebar-chatbots {
@@ -172,10 +191,15 @@
   color: inherit;
   text-decoration: none;
   transition: background 0.2s;
+  background: transparent;
+  border: none;
+  margin: 2px 10px;
+  border-radius: 8px;
 }
 
 .sidebar-chatbot-item:hover {
   background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
 }
 
 .sidebar-chatbot-icon {
@@ -184,6 +208,7 @@
 
 .sidebar-chatbot-name {
   font-size: 14px;
+  display: block; /* Ensure name is visible */
 }
 
 .sidebar-nav {
@@ -201,13 +226,16 @@
   transition: background 0.2s;
   width: 100%;
   border: none;
-  background: none;
+  background: transparent;
   cursor: pointer;
   font-size: 14px;
+  margin: 2px 0;
+  border-radius: 8px;
 }
 
 .sidebar-nav-item:hover {
   background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
 }
 
 .nav-icon {
@@ -228,35 +256,37 @@
   top: 10px;
   left: 10px;
   z-index: 100;
-  background: linear-gradient(135deg, #121520 0%, #431c68 100%);
+  background: transparent;
   color: white;
-  border: none;
+  border: 1px solid rgba(255, 255, 255, 0.3);
   border-radius: 50%;
   width: 30px;
   height: 30px;
   font-size: 12px;
   cursor: pointer;
   transition: all 0.3s ease;
-  box-shadow: 0 1px 4px rgba(67, 28, 104, 0.3);
   display: flex;
   align-items: center;
   justify-content: center;
+  backdrop-filter: blur(10px);
 }
 
 .dashboard-wrapper.dark .sidebar-toggle {
-  background: rgba(0, 0, 0, 0.7);
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.3);
   color: #fff;
 }
 
 .dashboard-wrapper.light .sidebar-toggle {
-  background: rgba(109, 194, 243, 0.8);
+  background: transparent;
+  border-color: rgba(0, 0, 0, 0.3);
   color: #333;
 }
 
 /* Header */
 .chatbot-header {
   padding: 15px 20px;
-  background: rgba(0, 0, 0, 0.1);
+  background: transparent;
   backdrop-filter: blur(10px);
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
   z-index: 5;
@@ -267,12 +297,12 @@
 }
 
 .dashboard-wrapper.dark .chatbot-header {
-  background: rgba(12, 12, 12, 0.6);
+  background: transparent;
   border-bottom-color: rgba(255, 255, 255, 0.1);
 }
 
 .dashboard-wrapper.light .chatbot-header {
-  background: rgba(255, 255, 255, 0.8);
+  background: transparent;
   border-bottom-color: rgba(0, 0, 0, 0.1);
 }
 
@@ -284,15 +314,24 @@
   margin: 0;
   font-size: 24px;
   font-weight: 600;
-  color: linear-gradient(to bottom, #1039f1, #cdacee);
+  background: linear-gradient(to right, #1039f1, #cdacee);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
 }
 
 .user-name {
-  color: linear-gradient(to bottom, #1039f1, #cdacee);
+  background: linear-gradient(to right, #1039f1, #cdacee);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
 }
 
 .dashboard-wrapper.light .user-name {
-  color: #1e3a8a;
+  background: linear-gradient(to right, #1e3a8a, #3b82f6);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
 }
 
 .dark .date-display {
@@ -315,7 +354,7 @@
 }
 
 .theme-toggle {
-  background: rgba(255, 255, 255, 0.2);
+  background: transparent;
   border: 1px solid rgba(255, 255, 255, 0.3);
   border-radius: 50%;
   width: 36px;
@@ -330,22 +369,22 @@
 }
 
 .dashboard-wrapper.dark .theme-toggle {
-  background: rgba(255, 255, 255, 0.1);
-  border-color: rgba(255, 255, 255, 0.2);
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.3);
 }
 
 .theme-toggle:hover {
-  background: rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.1);
   transform: scale(1.1);
 }
 
 .dashboard-wrapper.light .theme-toggle {
-  background: rgba(0, 0, 0, 0.1);
-  border-color: rgba(0, 0, 0, 0.2);
+  background: transparent;
+  border-color: rgba(0, 0, 0, 0.3);
 }
 
 .dashboard-wrapper.light .theme-toggle:hover {
-  background: rgba(0, 0, 0, 0.2);
+  background: rgba(0, 0, 0, 0.1);
 }
 
 /* Wisdom section */
@@ -356,7 +395,7 @@
 }
 
 .wisdom-card {
-  background: rgba(255, 255, 255, 0.1);
+  background: transparent;
   backdrop-filter: blur(10px);
   border-radius: 12px;
   padding: 20px;
@@ -366,12 +405,12 @@
 }
 
 .dashboard-wrapper.dark .wisdom-card {
-  background: rgba(255, 255, 255, 0.1);
+  background: transparent;
   border-color: rgba(255, 255, 255, 0.1);
 }
 
 .dashboard-wrapper.light .wisdom-card {
-  background: rgba(255, 255, 255, 0.8);
+  background: transparent;
   border-color: rgba(0, 0, 0, 0.1);
 }
 
@@ -408,71 +447,91 @@
 
 /* Chatbot quick access */
 .chatbot-quick-access {
-  padding: 0 20px 20px;
+  padding: 0 10px 10px;
 }
 
 .quick-access-title {
-  font-size: 14px;
-  margin: 0 0 12px;
-  opacity: 0.8;
+  font-size: 16px;
+  margin: 0 0 16px;
+  opacity: 0.9;
   text-align: center;
+  font-weight: 600;
 }
 
-.chatbot-cards-row {
+/* Circular chatbot cards */
+.chatbot-cards-grid {
   display: flex;
-  justify-content: center;
-  gap: 15px;
   flex-wrap: wrap;
+  gap: 16px;
+  justify-content: center;
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 0 15px;
 }
 
 .chatbot-mini-card {
-  background: rgba(255, 255, 255, 0.1);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
   backdrop-filter: blur(10px);
-  border-radius: 8px;
-  padding: 12px;
-  min-width: 100px;
-  text-align: center;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  transition: all 0.3s ease;
+  padding: 20px;
   text-decoration: none;
   color: inherit;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  transition: transform 0.2s, box-shadow 0.2s;
+  width: 100px;
+  height: 100px;
 }
 
 .chatbot-mini-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  transform: translateY(-3px) scale(1.05);
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.35);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
 }
 
 .dashboard-wrapper.dark .chatbot-mini-card {
-  background: rgba(255, 255, 255, 0.1);
-  border-color: rgba(255, 255, 255, 0.1);
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.15);
 }
 
 .dashboard-wrapper.light .chatbot-mini-card {
-  background: rgba(255, 255, 255, 0.8);
-  border-color: rgba(0, 0, 0, 0.1);
+  background: transparent;
+  border-color: rgba(0, 0, 0, 0.15);
 }
 
-.mini-card-icon {
-  font-size: 24px;
-  margin-bottom: 8px;
+.dashboard-wrapper.light .chatbot-mini-card:hover {
+  background: rgba(255, 255, 255, 0.35);
+  border-color: rgba(0, 0, 0, 0.25);
+}
+
+.mini-card-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  text-align: center;
 }
 
 .mini-card-name {
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 600;
+  line-height: 1;
 }
 
-/* Chat messages container */
+/* Chat messages container - REMOVED container, flex, and border styling */
 .chat-messages-container {
   flex: 1;
   overflow-y: auto;
   padding: 15px;
-  display: flex;
-  flex-direction: column;
   gap: 15px;
   scrollbar-width: thin;
   scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+  background: transparent;
 }
 
 .dashboard-wrapper.dark .chat-messages-container {
@@ -496,12 +555,14 @@
   border-radius: 3px;
 }
 
+/* Welcome message - Simple block element */
 .welcome-message {
   text-align: center;
   padding: 30px 15px;
   max-width: 600px;
   margin: 0 auto;
   color: rgb(206, 203, 203);
+  background: transparent;
 }
 
 .welcome-icon {
@@ -520,18 +581,14 @@
   opacity: 0.9;
 }
 
-.message-wrapper {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
+/* REMOVED all message-wrapper, chat-message, and border styling */
 
 .typing-indicator {
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 10px 14px;
-  background: rgba(255, 255, 255, 0.1);
+  background: transparent;
   border-radius: 8px;
   max-width: 70%;
   margin-left: auto;
@@ -539,11 +596,11 @@
 }
 
 .dashboard-wrapper.dark .typing-indicator {
-  background: rgba(255, 255, 255, 0.1);
+  background: transparent;
 }
 
 .dashboard-wrapper.light .typing-indicator {
-  background: rgba(0, 0, 0, 0.05);
+  background: transparent;
 }
 
 .typing-dots {
@@ -597,91 +654,7 @@
   border-top-color: rgba(0, 0, 0, 0.1);
 }
 
-.input-container {
-  display: flex;
-  gap: 10px;
-  max-width: 800px;
-  margin: 0 auto;
-}
-
-.chat-input {
-  flex: 1;
-  padding: 10px 14px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 20px;
-  background: rgba(0, 0, 0, 0.2);
-  color: inherit;
-  font-size: 14px;
-  resize: none;
-  min-height: 40px;
-  max-height: 100px;
-  overflow-y: auto;
-}
-
-.dashboard-wrapper.dark .chat-input {
-  background: rgba(255, 255, 255, 0.1);
-  border-color: rgba(255, 255, 255, 0.2);
-}
-
-.dashboard-wrapper.light .chat-input {
-  background: rgba(255, 255, 255, 0.9);
-  border-color: rgba(0, 0, 0, 0.1);
-  color: #333;
-}
-
-.chat-input:focus {
-  outline: none;
-  border-color: rgba(255, 255, 255, 0.4);
-}
-
-.dashboard-wrapper.dark .chat-input:focus {
-  border-color: rgba(255, 255, 255, 0.4);
-}
-
-.dashboard-wrapper.light .chat-input:focus {
-  border-color: rgba(0, 0, 0, 0.2);
-}
-
-.chat-input::placeholder {
-  color: rgba(255, 255, 255, 0.5);
-}
-
-.dashboard-wrapper.dark .chat-input::placeholder {
-  color: rgba(255, 255, 255, 0.5);
-}
-
-.dashboard-wrapper.light .chat-input::placeholder {
-  color: rgba(0, 0, 0, 0.4);
-}
-
-.send-button {
-  padding: 10px 16px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  border: none;
-  border-radius: 20px;
-  color: white;
-  font-size: 14px;
-  cursor: pointer;
-  transition: transform 0.2s, box-shadow 0.2s;
-  min-width: 50px;
-  height: 40px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.send-button:hover:not(:disabled) {
-  transform: scale(1.05);
-  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
-}
-
-.send-button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-  transform: none;
-}
-
-/* Quick actions at bottom - LARGER buttons */
+/* Quick actions at bottom */
 .quick-actions-bottom {
   padding: 20px;
   border-top: 1px solid rgba(255, 255, 255, 0.1);
@@ -715,7 +688,8 @@
   min-width: 100px;
   text-decoration: none;
   border: 1px solid rgba(255, 255, 255, 0.2);
-  background: rgba(255, 255, 255, 0.1);
+  background: transparent;
+  backdrop-filter: blur(10px);
   color: inherit;
   cursor: pointer;
   transition: all 0.2s;
@@ -723,28 +697,29 @@
 }
 
 .dashboard-wrapper.dark .action-btn-large {
-  background: rgba(255, 255, 255, 0.1);
+  background: transparent;
   border-color: rgba(255, 255, 255, 0.2);
 }
 
 .dashboard-wrapper.light .action-btn-large {
-  background: rgba(255, 255, 255, 0.8);
+  background: transparent;
   border-color: rgba(0, 0, 0, 0.1);
   color: #333;
 }
 
 .action-btn-large:hover {
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.1);
   transform: translateY(-2px);
+  border-color: rgba(255, 255, 255, 0.3);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 }
 
 .dashboard-wrapper.dark .action-btn-large:hover {
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.1);
 }
 
 .dashboard-wrapper.light .action-btn-large:hover {
-  background: rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.2);
 }
 
 .action-text-large {
@@ -752,27 +727,27 @@
   font-weight: 500;
 }
 
-/* ✅ Mobile Responsive Fix - Updated for better small device support */
+/* Mobile Responsive */
 @media (max-width: 768px) {
-  /* Sidebar - Ensure full visibility and scroll */
   .sidebar {
     position: fixed;
     top: 0;
     left: 0;
     width: 260px;
-    height: 100dvh; /* Use dynamic viewport for better mobile handling */
+    height: 100dvh;
     transform: translateX(-100%);
     transition: transform 0.3s ease;
     z-index: 20;
-    overflow-y: auto; /* Ensures scrolling for long content like nav buttons */
-    padding-bottom: 80px; /* Extra space at bottom to prevent cutoff of last items */
+    overflow-y: auto;
+    padding-bottom: 80px;
+    background: transparent;
+    backdrop-filter: blur(15px);
   }
 
   .sidebar.open {
     transform: translateX(0);
   }
 
-  /* Sidebar toggle always visible */
   .sidebar-toggle {
     position: fixed;
     top: 12px;
@@ -780,9 +755,8 @@
     z-index: 25;
   }
 
-  /* Header - Keep compact, optional row for better fit */
   .chatbot-header {
-    flex-direction: row; /* Changed to row to keep on one line if possible */
+    flex-direction: row;
     align-items: center;
     gap: 8px;
     text-align: left;
@@ -792,7 +766,7 @@
 
   .header-greeting {
     flex: 1;
-    font-size: 18px; /* Slightly smaller for small screens */
+    font-size: 18px;
   }
 
   .header-controls {
@@ -800,75 +774,57 @@
   }
 
   .chatbot-title {
-    font-size: 20px; /* Reduce size */
+    font-size: 20px;
   }
 
-  /* Chat area */
   .chat-messages-container {
     padding: 10px 12px;
     gap: 10px;
   }
 
-  /* Input section - Ensure input and send stay on same line */
+  /* Mobile chatbot cards */
+  .chatbot-cards-grid {
+    gap: 12px;
+    padding: 0 10px;
+  }
+
+  .chatbot-mini-card {
+    width: 90px;
+    height: 90px;
+    padding: 18px;
+  }
+
+  .mini-card-name {
+    font-size: 11px;
+  }
+
+  .quick-access-title {
+    font-size: 15px;
+  }
+
   .input-section {
     padding: 8px 10px;
   }
 
-  .input-container {
+  .quick-actions-bottom {
+    padding: 10px 12px;
+  }
+
+  .action-buttons-large {
     flex-direction: row;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .chat-input {
-    flex: 1;
-    min-height: 40px;
-    font-size: 14px;
-    border-radius: 20px;
-  }
-
-  .send-button {
-    min-width: 40px;
-    height: 40px;
-    padding: 0;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  /* Chatbot quick cards - Smaller gaps */
-  .chatbot-cards-row {
     flex-wrap: wrap;
     justify-content: center;
     gap: 10px;
   }
 
-  .chatbot-mini-card {
-    min-width: 90px;
-    padding: 10px;
-  }
-
-  /* Quick actions bottom - Keep horizontal, wrap if needed, smaller buttons */
-  .quick-actions-bottom {
-    padding: 10px 12px; /* Reduced padding for more space */
-  }
-
-  .action-buttons-large {
-    flex-direction: row; /* Keep horizontal side-by-side */
-    flex-wrap: wrap; /* Allow wrapping on very small widths */
-    justify-content: center;
-    gap: 10px;
-  }
-
   .action-btn-large {
-    min-width: auto; /* Allow smaller widths */
-    flex: 1 0 80px; /* Flexible basis, min 80px */
+    min-width: auto;
+    flex: 1 0 80px;
     padding: 8px 10px;
     font-size: 13px;
     border-radius: 8px;
     display: flex;
-    flex-direction: row; /* Optional: icon and text side-by-side for compactness */
+    flex-direction: row;
     gap: 6px;
     justify-content: center;
   }
@@ -878,23 +834,19 @@
   }
 }
 
-/* 📱 Extra Small Devices Fix (e.g., 393px or smaller phones) */
+/* Extra Small Devices */
 @media (max-width: 400px) {
-  /* Wrapper - Use dynamic viewport */
   .dashboard-wrapper {
-    height: 100dvh; /* Override to handle mobile browser bars */
+    height: 100dvh;
   }
 
-  /* Sidebar - Narrower and more padding */
   .sidebar {
-    width: 220px; /* Even narrower for tiny screens */
-    padding-bottom: 100px; /* More space for scrolling to last buttons */
+    width: 220px;
+    padding-bottom: 100px;
   }
 
-  /* Header - Adjust for tiny width */
   .chatbot-header {
     padding: 8px 10px;
-    flex-wrap: wrap; /* Allow wrap if too crowded */
   }
 
   .chatbot-title {
@@ -911,57 +863,41 @@
     font-size: 14px;
   }
 
-  /* Messages container - Smaller padding */
   .chat-messages-container {
     padding: 8px 10px;
     font-size: 13px;
   }
 
-  /* Input section - Compact */
+  .chatbot-cards-grid {
+    gap: 10px;
+  }
+
+  .chatbot-mini-card {
+    width: 80px;
+    height: 80px;
+    padding: 16px;
+  }
+
+  .mini-card-name {
+    font-size: 10px;
+  }
+
   .input-section {
     padding: 6px 8px;
   }
 
-  .chat-input {
-    font-size: 13px;
-    min-height: 38px;
-    border-radius: 18px;
-  }
-
-  .send-button {
-    min-width: 38px;
-    height: 38px;
-    border-radius: 50%;
-  }
-
-  /* Quick access cards */
-  .chatbot-cards-row {
-    gap: 8px;
-  }
-
-  .chatbot-mini-card {
-    min-width: 80px;
-    padding: 8px;
-    font-size: 11px;
-  }
-
-  .mini-card-icon {
-    font-size: 20px;
-  }
-
-  /* Quick actions - Ensure side-by-side with wrap */
   .action-buttons-large {
     gap: 8px;
   }
 
   .action-btn-large {
-    flex: 1 0 70px; /* Smaller basis */
+    flex: 1 0 70px;
     padding: 6px 8px;
     font-size: 12px;
   }
 }
 
-/* Ultra-small devices (e.g., 320px wide) - Additional query for tiniest phones */
+/* Ultra-small devices */
 @media (max-width: 320px) {
   .sidebar {
     width: 200px;
@@ -976,17 +912,18 @@
     font-size: 16px;
   }
 
-  .input-container {
-    gap: 6px;
+  .chatbot-cards-grid {
+    gap: 8px;
   }
 
-  .chat-input {
-    font-size: 12px;
+  .chatbot-mini-card {
+    width: 75px;
+    height: 75px;
+    padding: 14px;
   }
 
-  .send-button {
-    min-width: 36px;
-    height: 36px;
+  .mini-card-name {
+    font-size: 9px;
   }
 
   .action-btn-large {

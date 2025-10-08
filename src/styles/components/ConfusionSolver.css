@@ -36,12 +36,12 @@
 }
 
 .dark .sidebar {
-  background:transparent; /*rgba(12, 12, 12, 0.8);*/
+  background: transparent;
   border-right-color: rgba(255, 255, 255, 0.1);
 }
 
 .light .sidebar {
-  background:transparent; /* rgba(255, 255, 255, 0.9);*/
+  background: transparent;
   border-right-color: rgba(0, 0, 0, 0.1);
 }
 
@@ -186,6 +186,44 @@
   color: #ff6b6b;
 }
 
+/* Theme Toggle in Sidebar - Fixed to remove rectangular box */
+.theme-toggle-sidebar {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 1001;
+}
+
+.theme-toggle-sidebar button {
+  padding: 8px;
+  cursor: pointer;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 50%;
+  color: inherit;
+  font-size: 16px;
+  transition: all 0.3s ease;
+  backdrop-filter: none;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.theme-toggle-sidebar button:hover {
+  background: rgba(255, 255, 255, 0.1) !important;
+  transform: scale(1.1);
+}
+
+.dark .theme-toggle-sidebar button:hover {
+  background: rgba(255, 255, 255, 0.1) !important;
+}
+
+.light .theme-toggle-sidebar button:hover {
+  background: rgba(0, 0, 0, 0.1) !important;
+}
+
 /* Main Content */
 .main-content {
   flex: 1;
@@ -253,9 +291,11 @@
   z-index: 5;
   position: relative;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   min-height: 50px;
+  gap: 8px;
 }
 
 .dark .chatbot-header {
@@ -273,78 +313,37 @@
   font-size: 12px;
   font-weight: 600;
   color: inherit;
-  flex: 1;
   text-align: center;
 }
 
 .dark .chatbot-title {
   color: rgb(255, 255, 255);
 }
+
 .light .chatbot-title {
   color: #333333;
 }
 
-.header-controls {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  position: absolute;
-  right: 10px;
-  top: 1px;
-}
-
-.theme-toggle {
-  background: rgba(255, 255, 255, 0.2);
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  border-radius: 50%;
-  width: 36px;
-  height: 36px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  font-size: 16px;
-  backdrop-filter: blur(10px);
-}
-
-.theme-toggle {
-  margin-top: -200px;   /* up */
-  margin-left: -8px;  /* left */
-}
-
-
-.dark .theme-toggle {
-  background: rgba(255, 255, 255, 0.1);
-  border-color: rgba(255, 255, 255, 0.2);
-}
-
-.theme-toggle:hover {
-  background: rgba(255, 255, 255, 0.3);
-  transform: scale(1.1);
-}
-
-.light .theme-toggle {
-  background: rgba(0, 0, 0, 0.1);
-  border-color: rgba(0, 0, 0, 0.2);
-}
-
-.light .theme-toggle:hover {
-  background: rgba(0, 0, 0, 0.2);
-}
-
 .chatbot-tagline {
-  margin: 0 0 10px 0;
+  margin: 0;
   font-size: 12px;
   font-style: italic;
+  text-align: center;
 }
 
 .dark .chatbot-tagline {
-  color: rgb(255, 255, 255)!important;
+  color: rgb(255, 255, 255) !important;
 }
 
 .light .chatbot-tagline {
-  color: rgba(0, 0, 0, 0.993)!important;
+  color: rgba(0, 0, 0, 0.993) !important;
+}
+
+/* Hide tagline on mobile */
+@media (max-width: 768px) {
+  .chatbot-tagline {
+    display: none;
+  }
 }
 
 /* Chat Messages Container */
@@ -404,26 +403,7 @@
   opacity: 0.9;
 }
 
-.example-questions {
-  text-align: left;
-}
-
-.example-questions h4 {
-  margin: 0 0 10px 0;
-  font-size: 14px;
-}
-
-.example-questions ul {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-
-.example-questions li {
-  padding: 6px 0;
-  font-size: 12px;
-  opacity: 0.8;
-}
+/* Removed example questions styles */
 
 .message-wrapper {
   display: flex;
@@ -486,104 +466,18 @@
   opacity: 0.8;
 }
 
-/* Input Section */
-.input-section {
-  padding: 15px;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
-  background: transparent;
-  backdrop-filter: blur(10px);
+/* Remove textarea highlight/outline */
+.chat-input:focus,
+textarea:focus,
+input:focus {
+  outline: none !important;
+  box-shadow: none !important;
 }
 
-.dark .input-section {
-  border-top-color: rgba(255, 255, 255, 0.1);
-}
-
-.light .input-section {
-  border-top-color: rgba(0, 0, 0, 0.1);
-}
-
-.input-container {
-  display: flex;
-  gap: 10px;
-  max-width: 800px;
-  margin: 0 auto;
-}
-
-.chat-input {
-  flex: 1;
-  padding: 10px 14px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 20px;
-  background: rgba(0, 0, 0, 0.2);
-  color: inherit;
-  font-size: 14px;
-  resize: none;
-  min-height: 40px;
-  max-height: 100px;
-  overflow-y: auto;
-}
-
-.dark .chat-input {
-  background: rgba(255, 255, 255, 0.1);
-  border-color: rgba(255, 255, 255, 0.2);
-}
-
-.light .chat-input {
-  background: rgba(255, 255, 255, 0.9);
-  border-color: rgba(0, 0, 0, 0.1);
-  color: #333;
-}
-
-.chat-input:focus {
-  outline: none;
-  border-color: rgba(255, 255, 255, 0.4);
-}
-
-.dark .chat-input:focus {
-  border-color: rgba(255, 255, 255, 0.4);
-}
-
-.light .chat-input:focus {
-  border-color: rgba(0, 0, 0, 0.2);
-}
-
-.chat-input::placeholder {
-  color: rgba(255, 255, 255, 0.5);
-}
-
-.dark .chat-input::placeholder {
-  color: rgba(255, 255, 255, 0.5);
-}
-
-.light .chat-input::placeholder {
-  color: rgba(0, 0, 0, 0.4);
-}
-
-.send-button {
-  padding: 10px 16px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  border: none;
-  border-radius: 20px;
-  color: white;
-  font-size: 14px;
-  cursor: pointer;
-  transition: transform 0.2s, box-shadow 0.2s;
-  min-width: 50px;
-  height: 40px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.send-button:hover:not(:disabled) {
-  transform: scale(1.05);
-  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
-}
-
-.send-button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-  transform: none;
+/* Remove highlight from all focused elements */
+*:focus {
+  outline: none !important;
+  box-shadow: none !important;
 }
 
 /* Error Message */
@@ -601,61 +495,12 @@
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
 }
 
-/* Responsive */
-@media (max-width: 768px) {
-  .sidebar {
-    position: absolute;
-    height: 100vh;
-    z-index: 15;
-  }
-
-  .sidebar-toggle {
-    left: 10px;
-    right: auto;
-  }
-
-  .sidebar.open + .main-content .sidebar-toggle {
-    left: 330px;
-    right: auto;
-  }
-
-  .chatbot-header {
-    padding: 10px;
-  }
-
-  .chatbot-title {
-    font-size: 16px;
-  }
-
-  .chat-messages-container {
-    padding: 10px;
-    gap: 12px;
-  }
-
-  .input-section {
-    padding: 10px;
-  }
-
-  .input-container {
-    flex-direction: column;
-  }
-
-  .send-button {
-    align-self: stretch;
-  }
-  
-  .header-controls {
-    position: static;
-    margin-left: auto;
-  }
-}
-
+/* Study Focus Header - Fixed theme responsiveness */
 .study-focus-header {
   display: flex;
   align-items: center;
   gap: 2px;
-  margin-top: 0;
-  margin-bottom: 2px;
+  margin: 0;
   padding: 4px 0;
 }
 
@@ -709,6 +554,17 @@
   color: #070000;
 }
 
+/* Fix dropdown options background for dark theme */
+.dark .study-focus-select option {
+  background: #2d2d2d;
+  color: #ffffff;
+}
+
+.light .study-focus-select option {
+  background: #ffffff;
+  color: #333333;
+}
+
 .study-focus-select:focus,
 .other-area-input:focus {
   outline: none;
@@ -717,7 +573,7 @@
 
 .dark .study-focus-select:focus,
 .dark .other-area-input:focus {
-  border-color: rgba(255, 255, 255, 0.4);
+  border-color: transparent;
 }
 
 .light .study-focus-select:focus,
@@ -725,8 +581,39 @@
   border-color: rgba(0, 0, 0, 0.2);
 }
 
-/* Mobile responsiveness */
+/* Responsive */
 @media (max-width: 768px) {
+  .sidebar {
+    position: absolute;
+    height: 100vh;
+    z-index: 15;
+  }
+
+  .sidebar-toggle {
+    left: 10px;
+    right: auto;
+  }
+
+  .sidebar.open + .main-content .sidebar-toggle {
+    left: 330px;
+    right: auto;
+  }
+
+  .chatbot-header {
+    padding: 10px;
+    gap: 6px;
+  }
+
+  .chatbot-title {
+    font-size: 16px;
+  }
+
+  .chat-messages-container {
+    padding: 10px;
+    gap: 12px;
+  }
+
+  /* Mobile responsiveness for study focus */
   .study-focus-header {
     flex-direction: column;
     gap: 4px;
@@ -745,3 +632,29 @@
   }
 }
 
+/* Additional theme consistency fixes */
+.dark select,
+.dark input,
+.dark textarea {
+  background: rgba(255, 255, 255, 0.1) !important;
+  color: #ffffff !important;
+  border-color: rgba(255, 255, 255, 0.2) !important;
+}
+
+.light select,
+.light input,
+.light textarea {
+  background: rgba(255, 255, 255, 0.9) !important;
+  color: #333333 !important;
+  border-color: rgba(0, 0, 0, 0.1) !important;
+}
+
+.dark select option {
+  background: #2d2d2d !important;
+  color: #ffffff !important;
+}
+
+.light select option {
+  background: #ffffff !important;
+  color: #333333 !important;
+}

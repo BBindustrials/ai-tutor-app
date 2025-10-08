@@ -90,6 +90,48 @@
   font-weight: bold;
 }
 
+/* Theme Toggle - Positioned at top right inside sidebar */
+.theme-toggle {
+  position: absolute;
+  top: 15px;
+  right: 15px;
+  z-index: 1001;
+}
+
+.theme-toggle button {
+  all: unset;
+  cursor: pointer;
+  font-size: 1.4rem;
+  line-height: 1;
+  padding: 8px;
+  margin: 0;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(10px);
+  transition: all 0.3s ease;
+}
+
+.theme-toggle button:hover {
+  transform: scale(1.1);
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.dark .theme-toggle button {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+.light .theme-toggle button {
+  background: rgba(0, 0, 0, 0.1);
+  border-color: rgba(0, 0, 0, 0.2);
+}
+
 .new-chat-btn {
   width: 100%;
   padding: 12px;
@@ -101,6 +143,7 @@
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
   transition: transform 0.2s, box-shadow 0.2s;
   box-shadow: 0 4px 15px rgba(67, 28, 104, 0.3);
+  margin-top: 60px; /* Space for theme toggle */
 }
 
 .new-chat-btn:hover {
@@ -298,6 +341,7 @@
   flex-direction: column;
   align-items: center;
   border-radius: 15px;
+  margin-top: 60px; /* Space for sidebar toggle */
 }
 
 .chatbot-header::before {
@@ -347,54 +391,6 @@
 
 .light .chatbot-tagline {
   color: rgba(0, 0, 0, 0.993)!important;
-}
-
-.header-controls {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  position: absolute;
-  right: 30px;
-  top: 20px;
-}
-
-.theme-toggle {
-  background: rgba(255, 255, 255, 0.2);
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  border-radius: 50%;
-  width: 36px;
-  height: 36px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  font-size: 16px;
-  backdrop-filter: blur(10px);
-}
-
-.theme-toggle {
-  margin-top: -200px;   /* up */
-  margin-left: -8px;  /* left */
-}
-
-.dark .theme-toggle {
-  background: rgba(255, 255, 255, 0.1);
-  border-color: rgba(255, 255, 255, 0.2);
-}
-
-.theme-toggle:hover {
-  background: rgba(255, 255, 255, 0.3);
-  transform: scale(1.1);
-}
-
-.light .theme-toggle {
-  background: rgba(0, 0, 0, 0.1);
-  border-color: rgba(0, 0, 0, 0.2);
-}
-
-.light .theme-toggle:hover {
-  background: rgba(0, 0, 0, 0.2);
 }
 
 /* Study Focus Header */
@@ -568,8 +564,7 @@
   margin-bottom: 30px;
 }
 
-.how-it-works,
-.example-questions {
+.how-it-works {
   background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
   padding: 25px;
   border-radius: 15px;
@@ -579,38 +574,30 @@
   margin: 20px auto;
 }
 
-.how-it-works h4,
-.example-questions h4 {
+.how-it-works h4 {
   color: #431c68;
   margin-bottom: 15px;
   font-weight: bold;
 }
 
-.how-it-works ul,
-.example-questions ul {
+.how-it-works ul {
   list-style: none;
   padding: 0;
 }
 
-.how-it-works li,
-.example-questions li {
+.how-it-works li {
   padding: 8px 0;
   color: #6c757d;
   border-bottom: 1px solid #e9ecef;
 }
 
-.how-it-works li:last-child,
-.example-questions li:last-child {
+.how-it-works li:last-child {
   border-bottom: none;
 }
 
-.example-questions li {
-  font-style: italic;
-}
-
-.example-questions li:before {
-  content: "💭 ";
-  margin-right: 8px;
+/* Example questions removed as requested */
+.example-questions {
+  display: none;
 }
 
 .typing-indicator {
@@ -668,87 +655,9 @@
   opacity: 0.8;
 }
 
-/* Input Section */
+/* Input Section - Hidden since we're using InputField component */
 .input-section {
-  padding: 25px 30px 30px;
-  background: transparent;
-  border-top: transparent;
-}
-
-.input-container {
-  display: flex;
-  gap: 15px;
-  align-items: flex-end;
-  max-width: 1000px;
-  margin: 0 auto;
-}
-
-.chat-input {
-  flex: 1;
-  padding: 15px 20px;
-  border: transparent 2px solid #e0e6ed;
-  border-radius: 25px;
-  font-family: 'Times New Roman', serif;
-  font-size: 16px;
-  resize: none;
-  transition: all 0.3s ease;
-  background: transparent !important;
-  color: inherit;
-  min-height: 50px;
-  max-height: 120px;
-  overflow-y: auto;
-}
-
-.chat-input:focus {
-  outline: none;
-  border-color: #431c68;
-  box-shadow: 0 0 0 3px rgba(67, 28, 104, 0.1);
-  transform: translateY(-2px);
-}
-
-.chat-input::placeholder {
-  color: #adb5bd;
-  font-style: italic;
-}
-
-.dark .chat-input {
-  background: rgba(255, 255, 255, 0.1);
-  border-color: rgba(255, 255, 255, 0.2);
-}
-
-.light .chat-input {
-  background: rgba(255, 255, 255, 0.9);
-  border-color: rgba(0, 0, 0, 0.1);
-  color: #333;
-}
-
-.send-button {
-  padding: 12px 20px;
-  background: linear-gradient(135deg, #121520 0%, #431c68 100%);
-  color: white;
-  border: none;
-  border-radius: 25px;
-  font-size: 18px;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  box-shadow: 0 4px 15px rgba(67, 28, 104, 0.3);
-  min-width: 60px;
-  height: 50px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.send-button:hover:not(:disabled) {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(67, 28, 104, 0.4);
-}
-
-.send-button:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-  transform: none;
-  box-shadow: 0 2px 8px rgba(67, 28, 104, 0.2);
+  display: none;
 }
 
 /* Error Message */
@@ -765,6 +674,7 @@
   max-width: 300px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
 }
+
 /* ✅ Mobile/Tablet Responsive Fixes */
 @media (max-width: 1024px) {
   .study-focus-header {
@@ -829,20 +739,19 @@
     z-index: 1100;
   }
 
-  /* Header controls aligned properly */
-  .header-controls {
-    position: relative;
-    top: auto;
-    right: auto;
-    margin-left: auto;
-    margin-top: 10px;
+  /* Hide chatbot tagline on mobile */
+  .chatbot-tagline {
+    display: none !important;
   }
 
-  .theme-toggle {
-    margin: 0;
-    width: 34px;
-    height: 34px;
-    font-size: 14px;
+  .chatbot-header {
+    margin-top: 50px;
+    padding: 30px 15px 15px;
+  }
+
+  .chatbot-title {
+    font-size: 1.8rem;
+    letter-spacing: 2px;
   }
 
   /* Input section full width */
@@ -876,10 +785,6 @@
     letter-spacing: 1px;
   }
 
-  .chatbot-tagline {
-    font-size: 0.9rem;
-  }
-
   .welcome-message {
     padding: 30px 15px;
   }
@@ -898,4 +803,3 @@
     font-size: 14px;
   }
 }
-

@@ -1,11 +1,12 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { callOpenRouterApi } from '../../services/openrouterApi';
-import { UserProfile, ChatMessage as ChatMessageType } from '../../types';
-import { getIDDGuidePrompt } from '../../utils/prompts';
-import { supabase } from '../../services/supabase';
+import React, {useState, useEffect, useRef} from 'react';
+import {callOpenRouterApi} from '../../services/openrouterApi';
+import {UserProfile, ChatMessage as ChatMessageType} from '../../types';
+import {getIDDGuidePrompt} from '../../utils/prompts';
+import {supabase} from '../../services/supabase';
 import ChatMessage from '../common/ChatMessage';
+import InputField from '../common/InputField';
 import '../../styles/components/IDDGuide.css';
-import { validateLaTeX } from '../../utils/mathUtils';
+import {validateLaTeX} from '../../utils/mathUtils';
 
 interface ChatSession {
   id: string;
@@ -32,7 +33,7 @@ interface IDDGuideProps {
   sessionId?: string;
 }
 
-const IDDGuide: React.FC<IDDGuideProps> = ({ userProfile, sessionId }) => {
+const IDDGuide: React.FC<IDDGuideProps> = ({userProfile, sessionId}) => {
   const [sessions, setSessions] = useState<ChatSession[]>([]);
   const [currentSessionId, setCurrentSessionId] = useState<string>('');
   const [messages, setMessages] = useState<ChatMessageType[]>([]);
@@ -61,56 +62,71 @@ const IDDGuide: React.FC<IDDGuideProps> = ({ userProfile, sessionId }) => {
 
   // Auto-scroll to latest message
   const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    messagesEndRef.current?.scrollIntoView({behavior: 'smooth'});
   };
 
   useEffect(() => {
     scrollToBottom();
   }, [messages, showStudentForm]);
 
-  // Initialize chat session
+  // Load existing sessions from Supabase on mount
   useEffect(() => {
-    const initializeChatSession = async () => {
-      const newSessionId = Date.now().toString();
-      setCurrentSessionId(newSessionId);
-
+    const loadSessions = async () => {
       try {
-        const { data: { user } } = await supabase.auth.getUser();
+        const {data: {user}} = await supabase.auth.getUser();
         if (!user) return;
 
-        const { error } = await supabase
+        const {data: sessionsData, error: sessionsError} = await supabase
           .from('chat_sessions')
-          .insert({
-            user_id: user.id,
-            title: 'IDD Guide Chat',
-            chat_type: 'idd-guide',
-          });
+          .select('*')
+          .eq('user_id', user.id)
+          .eq('chat_type', 'idd-guide')
+          .order('created_at', {ascending: false});
 
-        if (error) throw error;
+        if (sessionsError) throw sessionsError;
 
-        setSessions(prev => [
-          {
-            id: newSessionId,
-            title: 'IDD Guide Chat',
-            timestamp: new Date(),
-            messages: [],
-          },
-          ...prev,
-        ]);
+        if (sessionsData && sessionsData.length > 0) {
+          const loadedSessions: ChatSession[] = await Promise.all(
+            sessionsData.map(async (session) => {
+              const {data: messagesData, error: messagesError} = await supabase
+                .from('chat_messages')
+                .select('*')
+                .eq('session_id', session.id)
+                .order('created_at', {ascending: true});
+
+              if (messagesError) throw messagesError;
+
+              const messages: ChatMessageType[] = (messagesData || []).map((msg) => ({
+                id: msg.id,
+                role: msg.role,
+                content: msg.content,
+                timestamp: new Date(msg.created_at),
+                chat_type: 'idd-guide',
+              }));
+
+              return {
+                id: session.id,
+                title: session.title,
+                timestamp: new Date(session.created_at),
+                messages,
+              };
+            })
+          );
+
+          setSessions(loadedSessions);
+        }
       } catch (error) {
-        console.error('Error creating chat session:', error);
-        setErrorMessage('Error creating chat session. Please try again.');
+        console.error('Error loading sessions:', error);
+        setErrorMessage('Error loading chat history.');
       }
     };
 
-    if (!sessionId && !currentSessionId) {
-      initializeChatSession();
-    }
-  }, [sessionId, currentSessionId]);
+    loadSessions();
+  }, []);
 
   // Toggle theme
   const toggleTheme = () => {
-    setTheme(prevTheme => prevTheme === 'light' ? 'dark' : 'light');
+    setTheme((prevTheme) => prevTheme === 'light' ? 'dark' : 'light');
   };
 
   // Generate chat title from first message
@@ -121,18 +137,23 @@ const IDDGuide: React.FC<IDDGuideProps> = ({ userProfile, sessionId }) => {
 
   // Save chat message to database
   const saveChatMessage = async (role: 'user' | 'assistant', content: string) => {
-    if (!currentSessionId) return;
+    if (!currentSessionId) {
+      console.error('No session ID available for saving message');
+      return;
+    }
 
-    const { error } = await supabase
-      .from('chat_messages')
-      .insert({
-        session_id: currentSessionId,
-        role,
-        content,
-        created_at: new Date().toISOString(),
-      });
+    try {
+      const {error} = await supabase
+        .from('chat_messages')
+        .insert({
+          session_id: currentSessionId,
+          role,
+          content,
+          created_at: new Date().toISOString(),
+        });
 
-    if (error) {
+      if (error) throw error;
+    } catch (error) {
       console.error('Error saving message:', error);
       setErrorMessage('Error saving message. Please try again.');
     }
@@ -140,14 +161,14 @@ const IDDGuide: React.FC<IDDGuideProps> = ({ userProfile, sessionId }) => {
 
   // Handle student profile changes
   const handleStudentProfileChange = (field: keyof StudentProfile, value: string) => {
-    setStudentProfile(prev => ({
+    setStudentProfile((prev) => ({
       ...prev,
       [field]: value,
     }));
   };
 
   // Handle student profile submission
-  const handleSubmitStudentProfile = () => {
+  const handleSubmitStudentProfile = async () => {
     if (!studentProfile.name.trim() || !studentProfile.age.trim() || !studentProfile.diagnosis.trim()) {
       setErrorMessage('Please fill in at least name, age, and diagnosis fields.');
       return;
@@ -155,25 +176,70 @@ const IDDGuide: React.FC<IDDGuideProps> = ({ userProfile, sessionId }) => {
     setErrorMessage('');
     setShowStudentForm(false);
 
-    const welcomeMessage: ChatMessageType = {
-      id: Date.now().toString(),
-      role: 'assistant',
-      content: `Thank you for providing information about ${studentProfile.name}. I'm ready to help you create individualized lessons and curriculum. What would you like to focus on today?`,
-      timestamp: new Date(),
-      chat_type: 'idd-guide',
-    };
+    // Create session in Supabase first
+    try {
+      const {data: {user}} = await supabase.auth.getUser();
+      if (!user) {
+        setErrorMessage('User not authenticated');
+        return;
+      }
 
-    setMessages(prev => [...prev, welcomeMessage]);
-    saveChatMessage('assistant', welcomeMessage.content);
+      const sessionTitle = `IDD Guide for ${studentProfile.name}`;
+      
+      // Insert and get the returned session ID
+      const {data: newSession, error: sessionError} = await supabase
+        .from('chat_sessions')
+        .insert({
+          user_id: user.id,
+          title: sessionTitle,
+          chat_type: 'idd-guide',
+        })
+        .select()
+        .single();
 
-    // Update session title
-    setSessions(prev =>
-      prev.map(session =>
-        session.id === currentSessionId
-          ? { ...session, title: `IDD Guide for ${studentProfile.name}`, messages: [...messages, welcomeMessage] }
-          : session
-      )
-    );
+      if (sessionError) throw sessionError;
+      if (!newSession) throw new Error('Failed to create session');
+
+      // Use the database-generated session ID
+      const dbSessionId = newSession.id;
+      setCurrentSessionId(dbSessionId);
+
+      const welcomeMessage: ChatMessageType = {
+        id: Date.now().toString(),
+        role: 'assistant',
+        content: `Thank you for providing information about ${studentProfile.name}. I'm ready to help you create individualized lessons and curriculum. What would you like to focus on today?`,
+        timestamp: new Date(),
+        chat_type: 'idd-guide',
+      };
+
+      setMessages([welcomeMessage]);
+
+      // Save welcome message to database
+      const {error: messageError} = await supabase
+        .from('chat_messages')
+        .insert({
+          session_id: dbSessionId,
+          role: 'assistant',
+          content: welcomeMessage.content,
+          created_at: new Date().toISOString(),
+        });
+
+      if (messageError) throw messageError;
+
+      // Update local sessions state
+      setSessions((prev) => [
+        {
+          id: dbSessionId,
+          title: sessionTitle,
+          timestamp: new Date(),
+          messages: [welcomeMessage],
+        },
+        ...prev,
+      ]);
+    } catch (error) {
+      console.error('Error creating chat session:', error);
+      setErrorMessage('Error creating chat session. Please try again.');
+    }
   };
 
   // Handle editing student profile
@@ -199,11 +265,24 @@ const IDDGuide: React.FC<IDDGuideProps> = ({ userProfile, sessionId }) => {
     const newMessages = [...messages, userMessage];
     setMessages(newMessages);
 
-    if (messages.length === 0) {
+    // Update session title if it's the first user message
+    if (messages.length === 1) {
       const title = generateChatTitle(input);
-      setSessions(prev =>
-        prev.map(session =>
-          session.id === currentSessionId ? { ...session, title, messages: newMessages } : session
+      
+      // Update in database
+      try {
+        await supabase
+          .from('chat_sessions')
+          .update({title})
+          .eq('id', currentSessionId);
+      } catch (error) {
+        console.error('Error updating session title:', error);
+      }
+
+      // Update local state
+      setSessions((prev) =>
+        prev.map((session) =>
+          session.id === currentSessionId ? {...session, title, messages: newMessages} : session
         )
       );
     }
@@ -213,18 +292,7 @@ const IDDGuide: React.FC<IDDGuideProps> = ({ userProfile, sessionId }) => {
     try {
       const fullPrompt = getIDDGuidePrompt(userProfile, input, studentProfile);
 
-      const systemMessage = `You are an IDD (Intellectual and Developmental Disabilities) Guide AI. Format your responses using Markdown:
-- Use clear, structured recommendations
-- Use bullet points for strategies and accommodations
-- Use tables for goal setting and progress tracking
-- Provide practical, actionable advice
-- Include differentiated instruction strategies
-- Suggest multi-sensory learning approaches
-- Recommend assistive technology when appropriate
-
-Focus on creating individualized, accessible learning experiences that respect the student's dignity and potential.`;
-
-      const response = await callOpenRouterApi(fullPrompt, userProfile, systemMessage);
+      const response = await callOpenRouterApi(fullPrompt, userProfile);
       const finalResponse = validateLaTeX(response);
 
       const assistantMessage: ChatMessageType = {
@@ -235,8 +303,17 @@ Focus on creating individualized, accessible learning experiences that respect t
         chat_type: 'idd-guide',
       };
 
-      setMessages(prev => [...prev, assistantMessage]);
+      setMessages((prev) => [...prev, assistantMessage]);
       await saveChatMessage('assistant', finalResponse);
+
+      // Update session messages in local state
+      setSessions((prev) =>
+        prev.map((session) =>
+          session.id === currentSessionId
+            ? {...session, messages: [...session.messages, userMessage, assistantMessage]}
+            : session
+        )
+      );
     } catch (error) {
       console.error('Error:', error);
       setErrorMessage('Sorry, I encountered an error while processing your request. Please try again in a moment. If this persists, check your API key configuration.');
@@ -246,25 +323,9 @@ Focus on creating individualized, accessible learning experiences that respect t
     }
   };
 
-  // Handle key press
-  const handleKeyPress = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      handleSubmit();
-    }
-  };
-
   // Create new chat session
   const createNewChat = () => {
-    const newSession: ChatSession = {
-      id: Date.now().toString(),
-      title: 'New IDD Guide Chat',
-      timestamp: new Date(),
-      messages: [],
-    };
-
-    setSessions(prev => [newSession, ...prev]);
-    setCurrentSessionId(newSession.id);
+    setCurrentSessionId('');
     setMessages([]);
     setShowStudentForm(true);
     setStudentProfile({
@@ -284,30 +345,45 @@ Focus on creating individualized, accessible learning experiences that respect t
 
   // Switch chat session
   const switchToSession = (sessionId: string) => {
-    const session = sessions.find(s => s.id === sessionId);
+    const session = sessions.find((s) => s.id === sessionId);
     if (session) {
       setCurrentSessionId(sessionId);
       setMessages(session.messages);
-      setShowStudentForm(false); // Assume existing sessions have a profile
+      setShowStudentForm(false);
       setErrorMessage('');
     }
   };
 
   // Delete chat session
-  const deleteSession = (sessionId: string) => {
-    setSessions(prev => prev.filter(s => s.id !== sessionId));
-    if (currentSessionId === sessionId) {
-      const remainingSessions = sessions.filter(s => s.id !== sessionId);
-      if (remainingSessions.length > 0) {
-        switchToSession(remainingSessions[0].id);
-      } else {
-        createNewChat();
+  const deleteSession = async (sessionId: string) => {
+    try {
+      // Delete from database
+      const {error} = await supabase
+        .from('chat_sessions')
+        .delete()
+        .eq('id', sessionId);
+
+      if (error) throw error;
+
+      // Update local state
+      setSessions((prev) => prev.filter((s) => s.id !== sessionId));
+      
+      if (currentSessionId === sessionId) {
+        const remainingSessions = sessions.filter((s) => s.id !== sessionId);
+        if (remainingSessions.length > 0) {
+          switchToSession(remainingSessions[0].id);
+        } else {
+          createNewChat();
+        }
       }
+    } catch (error) {
+      console.error('Error deleting session:', error);
+      setErrorMessage('Error deleting session. Please try again.');
     }
   };
 
   // Filter sessions based on search
-  const filteredSessions = sessions.filter(session =>
+  const filteredSessions = sessions.filter((session) =>
     session.title.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
@@ -347,7 +423,7 @@ Focus on creating individualized, accessible learning experiences that respect t
           .chatbot-header {
             background: transparent !important;
             text-align: center;
-            padding: 10px 0;
+            padding: 5px 0;
           }
           .main-content {
             background: transparent;
@@ -356,16 +432,26 @@ Focus on creating individualized, accessible learning experiences that respect t
             background: rgba(0, 0, 0, 0.5);
           }
           .theme-toggle {
-            margin-top: 10px;
-            text-align: center;
+            position: absolute;
+            top: 10px;
+            right: 10px;
           }
           .theme-toggle button {
             padding: 5px 10px;
             cursor: pointer;
+            background: transparent;
+            border: none;
+            font-size: 1.2rem;
+          }
+          
+          @media (max-width: 768px) {
+            .chatbot-tagline {
+              display: none !important;
+            }
           }
         `}
       </style>
-      <div className={`confusion-solver-wrapper ${theme}`}>
+      <div className={`idd-guide-wrapper ${theme}`}>
         <div className="background-container">
           {theme === 'light' ? (
             <div className="morning-sky">
@@ -376,7 +462,7 @@ Focus on creating individualized, accessible learning experiences that respect t
           )}
         </div>
         {errorMessage && (
-          <div className="error-message" style={{ color: 'red', padding: '10px' }}>
+          <div className="error-message" style={{color: 'red', padding: '10px'}}>
             {errorMessage}
           </div>
         )}
@@ -388,27 +474,31 @@ Focus on creating individualized, accessible learning experiences that respect t
               <div className="logo">🌟</div>
               {sidebarOpen && <span className="app-name">IDD Guide</span>}
             </div>
+
+          {sidebarOpen && (
+            <div className="theme-toggle-sidebar">
+              <button onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
+                {theme === 'dark' ? '☀️' : '🌙'}
+              </button>
+            </div>
+          )}
+            
             {sidebarOpen && (
               <>
                 <button className="new-chat-btn" onClick={createNewChat}>
                   ➕ New Chat
                 </button>
-                <div className="theme-toggle">
-                  <button onClick={toggleTheme}>
-                    {theme === 'light' ? '🌙' : '☀️'}
-                  </button>
-                </div>
                 <div className="search-container">
                   <input
                     type="text"
                     placeholder="Search chats..."
                     value={searchQuery}
-                    onChange={e => setSearchQuery(e.target.value)}
+                    onChange={(e) => setSearchQuery(e.target.value)}
                     className="search-input"
                   />
                 </div>
                 <div className="chat-history">
-                  {filteredSessions.map(session => (
+                  {filteredSessions.map((session) => (
                     <div
                       key={session.id}
                       className={`chat-session-item ${currentSessionId === session.id ? 'active' : ''}`}
@@ -422,7 +512,7 @@ Focus on creating individualized, accessible learning experiences that respect t
                       </div>
                       <button
                         className="delete-session-btn"
-                        onClick={e => {
+                        onClick={(e) => {
                           e.stopPropagation();
                           deleteSession(session.id);
                         }}
@@ -484,7 +574,7 @@ Focus on creating individualized, accessible learning experiences that respect t
                       <input
                         type="text"
                         value={studentProfile.name}
-                        onChange={e => handleStudentProfileChange('name', e.target.value)}
+                        onChange={(e) => handleStudentProfileChange('name', e.target.value)}
                         placeholder="Enter student's name"
                         className="form-input"
                       />
@@ -494,7 +584,7 @@ Focus on creating individualized, accessible learning experiences that respect t
                       <input
                         type="text"
                         value={studentProfile.age}
-                        onChange={e => handleStudentProfileChange('age', e.target.value)}
+                        onChange={(e) => handleStudentProfileChange('age', e.target.value)}
                         placeholder="e.g., 12 years"
                         className="form-input"
                       />
@@ -504,7 +594,7 @@ Focus on creating individualized, accessible learning experiences that respect t
                       <input
                         type="text"
                         value={studentProfile.grade}
-                        onChange={e => handleStudentProfileChange('grade', e.target.value)}
+                        onChange={(e) => handleStudentProfileChange('grade', e.target.value)}
                         placeholder="e.g., 5th grade"
                         className="form-input"
                       />
@@ -514,7 +604,7 @@ Focus on creating individualized, accessible learning experiences that respect t
                       <input
                         type="text"
                         value={studentProfile.diagnosis}
-                        onChange={e => handleStudentProfileChange('diagnosis', e.target.value)}
+                        onChange={(e) => handleStudentProfileChange('diagnosis', e.target.value)}
                         placeholder="e.g., Autism Spectrum Disorder, Down Syndrome"
                         className="form-input"
                       />
@@ -523,7 +613,7 @@ Focus on creating individualized, accessible learning experiences that respect t
                       <label>Communication Mode</label>
                       <select
                         value={studentProfile.communicationMode}
-                        onChange={e => handleStudentProfileChange('communicationMode', e.target.value)}
+                        onChange={(e) => handleStudentProfileChange('communicationMode', e.target.value)}
                         className="form-select"
                       >
                         <option value="">Select communication mode</option>
@@ -540,7 +630,7 @@ Focus on creating individualized, accessible learning experiences that respect t
                       <label>Reading Level</label>
                       <select
                         value={studentProfile.readingLevel}
-                        onChange={e => handleStudentProfileChange('readingLevel', e.target.value)}
+                        onChange={(e) => handleStudentProfileChange('readingLevel', e.target.value)}
                         className="form-select"
                       >
                         <option value="">Select reading level</option>
@@ -556,7 +646,7 @@ Focus on creating individualized, accessible learning experiences that respect t
                       <label>Math Level</label>
                       <select
                         value={studentProfile.mathLevel}
-                        onChange={e => handleStudentProfileChange('mathLevel', e.target.value)}
+                        onChange={(e) => handleStudentProfileChange('mathLevel', e.target.value)}
                         className="form-select"
                       >
                         <option value="">Select math level</option>
@@ -572,7 +662,7 @@ Focus on creating individualized, accessible learning experiences that respect t
                       <label>Strengths & Abilities</label>
                       <textarea
                         value={studentProfile.strengths}
-                        onChange={e => handleStudentProfileChange('strengths', e.target.value)}
+                        onChange={(e) => handleStudentProfileChange('strengths', e.target.value)}
                         placeholder="What does the student do well? Special talents? Learning strengths?"
                         rows={3}
                         className="form-textarea"
@@ -582,7 +672,7 @@ Focus on creating individualized, accessible learning experiences that respect t
                       <label>Challenges & Support Needs</label>
                       <textarea
                         value={studentProfile.challenges}
-                        onChange={e => handleStudentProfileChange('challenges', e.target.value)}
+                        onChange={(e) => handleStudentProfileChange('challenges', e.target.value)}
                         placeholder="What areas need support? Behavioral challenges? Learning barriers?"
                         rows={3}
                         className="form-textarea"
@@ -592,7 +682,7 @@ Focus on creating individualized, accessible learning experiences that respect t
                       <label>Interests & Motivators</label>
                       <textarea
                         value={studentProfile.interests}
-                        onChange={e => handleStudentProfileChange('interests', e.target.value)}
+                        onChange={(e) => handleStudentProfileChange('interests', e.target.value)}
                         placeholder="What does the student enjoy? Special interests? Motivational activities?"
                         rows={3}
                         className="form-textarea"
@@ -612,22 +702,10 @@ Focus on creating individualized, accessible learning experiences that respect t
                       <div className="welcome-icon">🌟✨</div>
                       <h3>Welcome to IDD Guide!</h3>
                       <p>I'm here to help you create individualized lessons and curriculum for {studentProfile.name}.</p>
-                      <div className="features-list">
-                        <h4>I can help you with:</h4>
-                        <ul>
-                          <li>Individualized Education Plan (IEP) development</li>
-                          <li>Differentiated instruction strategies</li>
-                          <li>Multi-sensory learning activities</li>
-                          <li>Behavior support plans</li>
-                          <li>Assessment accommodations</li>
-                          <li>Progress monitoring tools</li>
-                          <li>Transition planning</li>
-                        </ul>
-                      </div>
                       <p>What would you like to work on for {studentProfile.name} today?</p>
                     </div>
                   ) : (
-                    messages.map(message => (
+                    messages.map((message) => (
                       <div key={message.id} className="message-wrapper">
                         <ChatMessage message={message} />
                       </div>
@@ -650,26 +728,13 @@ Focus on creating individualized, accessible learning experiences that respect t
 
             {/* Input Section (Hidden when form is shown) */}
             {!showStudentForm && (
-              <div className="input-section">
-                <div className="input-container">
-                  <textarea
-                    value={input}
-                    onChange={e => setInput(e.target.value)}
-                    onKeyPress={handleKeyPress}
-                    placeholder={`What would you like to work on for ${studentProfile.name}?`}
-                    disabled={isLoading}
-                    className="chat-input"
-                    rows={1}
-                  />
-                  <button
-                    onClick={handleSubmit}
-                    disabled={isLoading || !input.trim()}
-                    className="send-button"
-                  >
-                    {isLoading ? '⏳' : '🚀'}
-                  </button>
-                </div>
-              </div>
+              <InputField
+                value={input}
+                onChange={setInput}
+                onSubmit={handleSubmit}
+                loading={isLoading}
+                placeholder={`What would you like to work on for ${studentProfile.name}?`}
+              />
             )}
           </div>
         </div>

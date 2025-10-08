@@ -5,6 +5,7 @@ import { useUserProfile } from '../hooks/useUserProfile';
 import { callOpenRouterApi } from '../services/openrouterApi';
 import { UserProfile, ChatMessage as ChatMessageType } from '../types';
 import ChatMessage from '../components/common/ChatMessage';
+import InputField from '../components/common/InputField'; // Import InputField component
 import { supabase } from '../services/supabase';
 import { validateLaTeX } from '../utils/mathUtils';
 import { useTTS } from '../contexts/TTSContext';
@@ -85,7 +86,7 @@ const Dashboard: React.FC<DashboardProps> = ({ sessionId }) => {
   };
 
   const handleSubmit = async () => {
-    if (!input.trim() || isLoading || !userProfile) return; // Add null check
+    if (!input.trim() || isLoading || !userProfile) return;
 
     setIsLoading(true);
     setErrorMessage('');
@@ -103,7 +104,7 @@ const Dashboard: React.FC<DashboardProps> = ({ sessionId }) => {
     setMessages(newMessages);
 
     try {
-      const fullPrompt = getDashboardPrompt(userProfile, input); // userProfile is now guaranteed
+      const fullPrompt = getDashboardPrompt(userProfile, input);
 
       const response = await callOpenRouterApi(input, userProfile, fullPrompt);
       const finalResponse = validateLaTeX(response);
@@ -130,13 +131,6 @@ const Dashboard: React.FC<DashboardProps> = ({ sessionId }) => {
     } finally {
       setInput('');
       setIsLoading(false);
-    }
-  };
-
-  const handleKeyPress = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      handleSubmit();
     }
   };
 
@@ -175,6 +169,20 @@ const Dashboard: React.FC<DashboardProps> = ({ sessionId }) => {
       icon: '🎯',
       description: 'Inclusive learning support for special students',
       color: 'teal'
+    },
+    { 
+      id: 'pro-mentor', 
+      name: 'ProMentor',
+      icon: '💼',
+      description: 'Professional guidance for career growth',
+      color: 'indigo'
+    },
+    { 
+      id: 'bb-preneur', 
+      name: 'BB Preneur',
+      icon: '🚀',
+      description: 'Business coaching for entrepreneurs',
+      color: 'red'
     },
   ];
 
@@ -325,15 +333,19 @@ const Dashboard: React.FC<DashboardProps> = ({ sessionId }) => {
         {!hasUserSentMessage && (
           <div className="chatbot-quick-access">
             <h3 className="quick-access-title">Try out any of our chatbots</h3>
-            <div className="chatbot-cards-row">
+            <div className="chatbot-cards-grid">
               {chatbotTypes.map((chatbot) => (
                 <Link
                   key={chatbot.id}
                   to={`/chat/${chatbot.id}`}
                   className={`chatbot-mini-card ${chatbot.color}`}
                 >
-                  <div className="mini-card-icon">{chatbot.icon}</div>
-                  <div className="mini-card-name">{chatbot.name}</div>
+                 
+                  <div className="mini-card-content">
+                    <div className="mini-card-name">{chatbot.name}</div>
+                    
+
+                  </div>
                 </Link>
               ))}
             </div>
@@ -344,8 +356,7 @@ const Dashboard: React.FC<DashboardProps> = ({ sessionId }) => {
         <div className="chat-messages-container" ref={chatContainerRef}>
           {messages.length === 0 && !hasUserSentMessage ? (
             <div className="welcome-message">
-              <h3>Please Note</h3>
-              <p>Chats on the dashboard won't be saved in History, Use the chatbots up here</p>
+              <p>Chats on the dashboard won't be saved in History. <br /> Use the specific chatbots for persistent conversations.</p>
             </div>
           ) : (
             messages.map((message) => (
@@ -373,27 +384,14 @@ const Dashboard: React.FC<DashboardProps> = ({ sessionId }) => {
           <div ref={messagesEndRef} />
         </div>
 
-        {/* Input section */}
-        <div className="input-section">
-          <div className="input-container">
-            <textarea
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              onKeyPress={handleKeyPress}
-              placeholder="Ask me anything..."
-              disabled={isLoading}
-              className="chat-input"
-              rows={1}
-            />
-            <button
-              onClick={handleSubmit}
-              disabled={isLoading || !input.trim() || !userProfile} // Add null check
-              className="send-button"
-            >
-              {isLoading ? '⏳' : '📤'}
-            </button>
-          </div>
-        </div>
+        {/* Replaced input section with InputField component */}
+        <InputField
+          value={input}
+          onChange={setInput}
+          onSubmit={handleSubmit}
+          loading={isLoading}
+          placeholder="Ask me anything..."
+        />
 
         {/* Quick actions at the bottom - larger buttons */}
         <div className="quick-actions-bottom">

@@ -97,6 +97,10 @@ const History: React.FC = () => {
         return '🔬';
       case 'idd-guide':
         return '🗺️';
+      case 'pro-mentor':
+        return '🎓';
+      case 'bb-preneur':
+        return '💼';
       default:
         return '💬';
     }
@@ -114,6 +118,10 @@ const History: React.FC = () => {
         return 'Adaptive Tutor';
       case 'idd-guide':
         return 'IDD Guide';
+      case 'pro-mentor':
+        return 'Pro Mentor';
+      case 'bb-preneur':
+        return 'BB Preneur';
       default:
         return chatType;
     }
@@ -149,6 +157,8 @@ const History: React.FC = () => {
           <option value="math-explainer">Math Explainer</option>
           <option value="adaptive-tutor">Adaptive Tutor</option>
           <option value="idd-guide">IDD Guide</option>
+          <option value="pro-mentor">Pro Mentor</option>
+          <option value="bb-preneur">BB Preneur</option>
         </select>
       </div>
 
@@ -217,6 +227,8 @@ const History: React.FC = () => {
                 <p>Math Explainer: {sessions.filter(s => s.chat_type === 'math-explainer').length}</p>
                 <p>Adaptive Tutor: {sessions.filter(s => s.chat_type === 'adaptive-tutor').length}</p>
                 <p>IDD Guide: {sessions.filter(s => s.chat_type === 'idd-guide').length}</p>
+                <p>Pro Mentor: {sessions.filter(s => s.chat_type === 'pro-mentor').length}</p>
+                <p>BB Preneur: {sessions.filter(s => s.chat_type === 'bb-preneur').length}</p>
               </div>
             </div>
           )}

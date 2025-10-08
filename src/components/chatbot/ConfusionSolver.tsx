@@ -7,6 +7,7 @@ import ChatMessage from '../common/ChatMessage';
 import { validateLaTeX } from '../../utils/mathUtils';
 import { debounce } from 'lodash';
 import { useTTS } from '../../contexts/TTSContext';
+import InputField from '../common/InputField'; // Import the InputField component
 import '../../styles/components/ConfusionSolver.css';
 
 interface ChatSession {
@@ -485,14 +486,6 @@ Structure your response with:
     }
   };
 
-  // Handle key press
-  const handleKeyPress = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      handleSubmit();
-    }
-  };
-
   // Create new chat session (debounced)
   const createNewChat = useCallback(
     debounce(async () => {
@@ -610,13 +603,23 @@ Structure your response with:
           .sidebar {
             background: rgba(0, 0, 0, 0.5);
           }
-          .theme-toggle {
-            margin-top: 10px;
-            text-align: center;
+          .theme-toggle-sidebar {
+            position: absolute;
+            top: 10px;
+            right: 10px;
           }
-          .theme-toggle button {
+          .theme-toggle-sidebar button {
             padding: 5px 10px;
             cursor: pointer;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 4px;
+            color: inherit;
+          }
+          @media (max-width: 768px) {
+            .chatbot-tagline {
+              display: none;
+            }
           }
         `}
       </style>
@@ -640,6 +643,15 @@ Structure your response with:
             <div className="logo">🧠</div>
             {sidebarOpen && <span className="app-name">Confusion Solver</span>}
           </div>
+          
+          {/* Moved theme toggle to top right inside sidebar */}
+          {sidebarOpen && (
+            <div className="theme-toggle-sidebar">
+              <button onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
+                {theme === 'dark' ? '☀️' : '🌙'}
+              </button>
+            </div>
+          )}
           
           {sidebarOpen && (
             <>
@@ -733,11 +745,6 @@ Structure your response with:
                 )}
               </div>
             </div>
-            <div className="theme-toggle">
-              <button onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
-                {theme === 'dark' ? '☀️' : '🌙'}
-              </button>
-            </div>
           </div>
 
           <div className="chat-messages-container" ref={chatContainerRef}>
@@ -746,15 +753,6 @@ Structure your response with:
                 <div className="welcome-icon">🧠✨</div>
                 <h3>Ready to solve your confusion!</h3>
                 <p>Tell me what concept you're struggling with, and I'll break it down clearly and simply.</p>
-                <div className="example-questions">
-                  <h4>Try asking about:</h4>
-                  <ul>
-                    <li>"How do derivatives work in calculus?"</li>
-                    <li>"Explain photosynthesis step by step"</li>
-                    <li>"What's the difference between correlation and causation?"</li>
-                    <li>"How does machine learning actually work?"</li>
-                  </ul>
-                </div>
               </div>
             ) : (
               messages.map((message) => (
@@ -788,26 +786,14 @@ Structure your response with:
             <div ref={messagesEndRef} />
           </div>
 
-          <div className="input-section">
-            <div className="input-container">
-              <textarea
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyPress={handleKeyPress}
-                placeholder="What concept are you confused about? Be specific for better help..."
-                disabled={isLoading}
-                className="chat-input"
-                rows={1}
-              />
-              <button
-                onClick={handleSubmit}
-                disabled={isLoading || !input.trim()}
-                className="send-button"
-              >
-                {isLoading ? '⏳' : '🚀'}
-              </button>
-            </div>
-          </div>
+          {/* Replaced input section with InputField component */}
+          <InputField
+            value={input}
+            onChange={setInput}
+            onSubmit={handleSubmit}
+            loading={isLoading}
+            placeholder="Tell me what you're struggling to understand..."
+          />
         </div>
       </div>
     </>

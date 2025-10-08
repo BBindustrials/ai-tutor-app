@@ -50,6 +50,163 @@
   position: relative;
 }
 
+/* Enhanced Table Styling */
+.message-bubble table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 12px 0;
+  font-size: 14px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.message-bubble th,
+.message-bubble td {
+  padding: 10px 12px;
+  text-align: left;
+  border: 1px solid;
+  word-break: break-word;
+}
+
+.message-bubble th {
+  font-weight: 600;
+  text-align: center;
+}
+
+.message-bubble thead th {
+  border-bottom-width: 2px;
+}
+
+/* Dark Theme Table Styles */
+.dark .message-bubble table {
+  background: rgba(30, 30, 30, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+.dark .message-bubble th,
+.dark .message-bubble td {
+  border-color: rgba(255, 255, 255, 0.3);
+  color: white;
+}
+
+.dark .message-bubble th {
+  background: rgba(255, 255, 255, 0.1);
+  border-bottom-color: rgba(255, 255, 255, 0.4);
+}
+
+.dark .message-bubble tr:nth-child(even) {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.dark .message-bubble tr:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+/* Light Theme Table Styles */
+.light .message-bubble table {
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(0, 0, 0, 0.2);
+}
+
+.light .message-bubble th,
+.light .message-bubble td {
+  border-color: rgba(0, 0, 0, 0.2);
+  color: #000000;
+}
+
+.light .message-bubble th {
+  background: rgba(0, 0, 0, 0.05);
+  border-bottom-color: rgba(0, 0, 0, 0.3);
+}
+
+.light .message-bubble tr:nth-child(even) {
+  background: rgba(0, 0, 0, 0.02);
+}
+
+.light .message-bubble tr:hover {
+  background: rgba(0, 0, 0, 0.04);
+}
+
+/* Code Block Styling */
+.message-bubble pre {
+  background: rgba(0, 0, 0, 0.05);
+  border-radius: 6px;
+  padding: 12px;
+  margin: 8px 0;
+  overflow-x: auto;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+.dark .message-bubble pre {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.1);
+  color: #e9ecef;
+}
+
+.message-bubble code {
+  background: rgba(0, 0, 0, 0.05);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+  font-size: 0.9em;
+}
+
+.dark .message-bubble code {
+  background: rgba(255, 255, 255, 0.1);
+  color: #f8f9fa;
+}
+
+/* Enhanced Markdown Elements */
+.message-bubble h1,
+.message-bubble h2,
+.message-bubble h3,
+.message-bubble h4,
+.message-bubble h5,
+.message-bubble h6 {
+  margin: 16px 0 8px 0;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.message-bubble h1 { font-size: 1.5em; }
+.message-bubble h2 { font-size: 1.3em; }
+.message-bubble h3 { font-size: 1.2em; }
+.message-bubble h4 { font-size: 1.1em; }
+.message-bubble h5 { font-size: 1em; }
+.message-bubble h6 { font-size: 0.9em; }
+
+.message-bubble p {
+  margin: 8px 0;
+  line-height: 1.5;
+}
+
+.message-bubble ul,
+.message-bubble ol {
+  margin: 8px 0;
+  padding-left: 24px;
+}
+
+.message-bubble li {
+  margin: 4px 0;
+  line-height: 1.4;
+}
+
+.message-bubble blockquote {
+  border-left: 4px solid;
+  margin: 12px 0;
+  padding-left: 16px;
+  font-style: italic;
+}
+
+.dark .message-bubble blockquote {
+  border-left-color: rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.light .message-bubble blockquote {
+  border-left-color: rgba(0, 0, 0, 0.2);
+  background: rgba(0, 0, 0, 0.03);
+}
+
 /* Dark Theme Styles */
 .dark .user-message .message-bubble {
   background: transparent;
@@ -578,8 +735,21 @@
   transition: background-color 0.2s ease;
 }
 
-/* ---------------- Mobile ---------------- */
+/* ---------------- Mobile Responsive Tables ---------------- */
 @media (max-width: 768px) {
+  .message-bubble table {
+    font-size: 12px;
+    display: block;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+  
+  .message-bubble th,
+  .message-bubble td {
+    padding: 6px 8px;
+    min-width: 80px;
+  }
+  
   .message-avatar {
     width: 28px;
     height: 28px;
@@ -618,5 +788,24 @@
 
   .tts-rate-slider {
     width: 100px;
+  }
+}
+
+/* Print Styles for Tables */
+@media print {
+  .message-bubble table {
+    border: 1px solid #000 !important;
+    background: white !important;
+  }
+  
+  .message-bubble th,
+  .message-bubble td {
+    border: 1px solid #000 !important;
+    color: #000 !important;
+    background: white !important;
+  }
+  
+  .message-bubble th {
+    background: #f0f0f0 !important;
   }
 }

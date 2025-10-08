@@ -4,6 +4,7 @@ import { UserProfile, ChatMessage as ChatMessageType } from '../../types';
 import { getAdaptiveTutorPrompt } from '../../utils/prompts';
 import { supabase } from '../../services/supabase';
 import ChatMessage from '../common/ChatMessage';
+import InputField from '../common/InputField'; // Import InputField component
 import { validateLaTeX } from '../../utils/mathUtils';
 import { debounce } from 'lodash';
 import { useTTS } from '../../contexts/TTSContext';
@@ -676,12 +677,26 @@ Always assess understanding and offer to adjust difficulty if needed.`;
             background: rgba(0, 0, 0, 0.5);
           }
           .theme-toggle {
-            margin-top: 10px;
-            text-align: center;
+            position: absolute;
+            top: 10px;
+            right: 10px;
           }
           .theme-toggle button {
             padding: 5px 10px;
             cursor: pointer;
+            background: transparent;
+            border: none;
+            font-size: 1.2rem;
+          }
+          
+          /* Mobile-specific styles */
+          @media (max-width: 768px) {
+            .chatbot-tagline {
+              display: none !important;
+            }
+            .example-questions {
+              display: none !important;
+            }
           }
         `}
       </style>
@@ -705,6 +720,15 @@ Always assess understanding and offer to adjust difficulty if needed.`;
             <div className="logo">🎯</div>
             {sidebarOpen && <span className="app-name">Adaptive Tutor</span>}
           </div>
+          
+          {/* Moved theme toggle to top right inside sidebar */}
+          {sidebarOpen && (
+            <div className="theme-toggle-sidebar">
+              <button onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
+                {theme === 'dark' ? '☀️' : '🌙'}
+              </button>
+            </div>
+          )}
           
           {sidebarOpen && (
             <>
@@ -830,13 +854,6 @@ Always assess understanding and offer to adjust difficulty if needed.`;
                 </button>
               </div>
             </div>
-
-            <div className="theme-toggle">
-              <button
-               onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
-                {theme === 'dark' ? '☀️' : '🌙'}
-              </button>
-            </div>
           </div>
 
           <div className="chat-messages-container" ref={chatContainerRef}>
@@ -864,15 +881,7 @@ Always assess understanding and offer to adjust difficulty if needed.`;
                   </div>
                 </div>
 
-                <div className="example-questions">
-                  <h4>Try asking:</h4>
-                  <ul>
-                    <li>"Explain quantum mechanics at my level"</li>
-                    <li>"Help me understand calculus derivatives"</li>
-                    <li>"What are the basics of machine learning?"</li>
-                    <li>"How does DNA replication work?"</li>
-                  </ul>
-                </div>
+                {/* Example questions removed as requested */}
               </div>
             ) : (
               messages.map((message) => (
@@ -906,26 +915,14 @@ Always assess understanding and offer to adjust difficulty if needed.`;
             <div ref={messagesEndRef} />
           </div>
 
-          <div className="input-section">
-            <div className="input-container">
-              <textarea
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyPress={handleKeyPress}
-                placeholder="What would you like to learn about today? I'll adapt my explanation to your level..."
-                disabled={isLoading}
-                className="chat-input"
-                rows={1}
-              />
-              <button
-                onClick={handleSubmit}
-                disabled={isLoading || !input.trim()}
-                className="send-button"
-              >
-                {isLoading ? '⏳' : '🚀'}
-              </button>
-            </div>
-          </div>
+          {/* Replaced input section with InputField component */}
+          <InputField
+            value={input}
+            onChange={setInput}
+            onSubmit={handleSubmit}
+            loading={isLoading}
+            placeholder="What would you like to learn about today? I'll adapt my explanation to your level..."
+          />
         </div>
       </div>
     </>

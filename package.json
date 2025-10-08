@@ -1,5 +1,7 @@
+
 {
-  "name": "ai-tutor-app",
+  "name": "bb-edtech",
+  "json.schemaDownload.enable": false,
   "version": "0.1.0",
   "private": true,
   "dependencies": {

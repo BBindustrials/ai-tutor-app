@@ -2,51 +2,58 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <link rel="icon" href="%PUBLIC_URL%/favicon.ico" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#000000" />
 
-    <!-- SEO Meta Tags -->
-    <title>BB EDTECH.AI | AI-Powered Academic Assistant</title>
+    <!-- Title & Meta -->
+    <title>BB EdTech AI | Learn the Why. Know the How.</title>
     <meta
       name="description"
-      content="BB EDTECH.AI simplifies learning with AI tutors using cultural analogies and clear explanations for students and educators."
+      content="BB EdTech AI is an AI-powered learning companion for the optimistic, the struggling, and the crazy learners. It simplifies complex ideas through storytelling, cultural analogies, and real-world problem solving—helping learners understand the 'Why' and master the 'How'."
     />
-    <meta
-      name="keywords"
-      content="AI education, math explainer, socratic tutor, adaptive tutor, IDD guide, inclusive education, academic assistant, BB EDTECH.AI"
-    />
-    <meta name="author" content="BB EDTECH.AI" />
+
+    <!-- ✅ FAVICONS & APP ICONS -->
+    <link rel="icon" type="image/png" sizes="16x16" href="%PUBLIC_URL%/favicon-16x16.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="%PUBLIC_URL%/favicon-32x32.png" />
+    <link rel="icon" type="image/x-icon" href="%PUBLIC_URL%/favicon.ico" />
+    <link rel="apple-touch-icon" sizes="180x180" href="%PUBLIC_URL%/apple-touch-icon.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="%PUBLIC_URL%/android-chrome-192x192.png" />
+    <link rel="icon" type="image/png" sizes="512x512" href="%PUBLIC_URL%/android-chrome-512x512.png" />
+
+    <!-- Manifest for PWA support -->
+    <link rel="manifest" href="%PUBLIC_URL%/manifest.json" />
+
+    <!-- Preload the main logo for faster paint -->
+    <link rel="preload" as="image" href="%PUBLIC_URL%/BB-logo.png" />
+
+    <!-- SEO Meta Tags -->
+    <meta name="keywords" content="BB EdTech, AI learning, problem solving, inclusive education, adaptive tutor, socratic tutor, entrepreneurial coach, professional AI tutor" />
+    <meta name="author" content="BB EdTech AI" />
     <meta name="robots" content="index, follow" />
     <link rel="canonical" href="https://bbedtech.com" />
 
-    <!-- Open Graph (SEO + Social Sharing) -->
-    <meta property="og:title" content="BB EDTECH.AI | Learn Smarter with AI Tutors" />
-    <meta
-      property="og:description"
-      content="BB EDTECH.AI simplifies complex concepts with AI tutors, cultural analogies, and storytelling for all academic levels."
-    />
-    <meta property="og:url" content="https://bbedtech.com" />
+    <!-- Open Graph (for social media) -->
+    <meta property="og:title" content="BB EdTech AI | For the Optimistic, Struggling & Crazy Learners" />
+    <meta property="og:description" content="Learn the Why. Know the How. BB EdTech AI transforms confusion into clarity using AI tutors, cultural storytelling, and real-world application for students, teachers, and professionals." />
     <meta property="og:type" content="website" />
-    <meta property="og:image" content="https://bbedtech.com/BB-EDTECH1.png" />
+    <meta property="og:url" content="https://bbedtech.com" />
+    <meta property="og:image" content="https://bbedtech.com/BB-logo.png" />
 
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="BB EDTECH.AI | AI-Powered Learning Platform" />
-    <meta
-      name="twitter:description"
-      content="Simplify learning with AI tutors offering clear, relatable explanations for all levels."
-    />
-    <meta name="twitter:image" content="https://bbedtech.com/BB-EDTECH1.png" />
+    <meta name="twitter:title" content="BB EdTech AI | Learn Smarter with Purpose" />
+    <meta name="twitter:description" content="AI-powered learning for every kind of thinker—optimistic, struggling, or wildly curious. BB EdTech AI helps you Learn the Why and Know the How." />
+    <meta name="twitter:image" content="https://bbedtech.com/BB-logo.png" />
 
-    <!-- Structured Data (JSON-LD) -->
+    <!-- Structured Data -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@type": "Organization",
-        "name": "BB EDTECH.AI",
+        "name": "BB EdTech AI",
         "url": "https://bbedtech.com",
-        "logo": "https://bbedtech.com/BB-EDTECH.png",
-        "description": "BB EDTECH.AI provides AI-powered academic assistants to simplify learning for students and educators.",
+        "logo": "https://bbedtech.com/BB-logo.png",
+        "description": "BB EdTech AI empowers learners, teachers, and professionals through AI-powered tutoring that connects cultural relevance with real-world application. Its mission: help every learner understand the 'Why' and master the 'How'.",
         "sameAs": [
           "https://twitter.com/bbedtech",
           "https://www.linkedin.com/company/bbedtech"
@@ -54,33 +61,26 @@
       }
     </script>
 
-    <!-- Google Tag (gtag.js) -->
+    <!-- Google Tag -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-WBJFWN7VV1"></script>
     <script>
       window.dataLayer = window.dataLayer || [];
-      function gtag() { dataLayer.push(arguments); }
+      function gtag(){dataLayer.push(arguments);}
       gtag('js', new Date());
       gtag('config', 'G-WBJFWN7VV1');
     </script>
 
-    <!-- Cache-Control (Adjusted for Better Performance) -->
+    <!-- Cache Controls -->
     <meta http-equiv="Cache-Control" content="public, max-age=31536000, immutable" />
     <meta http-equiv="Pragma" content="cache" />
     <meta http-equiv="Expires" content="31536000" />
-
-    <!-- PWA + Theme Metadata -->
-    <meta name="theme-color" content="#000000" />
-    <link rel="apple-touch-icon" href="%PUBLIC_URL%/BB-EDTECH.png" />
-    <link rel="manifest" href="%PUBLIC_URL%/manifest.json" />
-
-    <!-- Preload Logo for Faster Paint -->
-    <link rel="preload" as="image" href="%PUBLIC_URL%/BB-EDTECH.png" />
   </head>
+
   <body>
     <noscript>You need to enable JavaScript to run this app.</noscript>
     <div id="root"></div>
 
-    <!-- Cache-Busting + Service Worker Cleanup -->
+    <!-- Cache-Busting & Service Worker Cleanup -->
     <script>
       if (performance && performance.navigation && performance.navigation.type === 2) {
         window.location.reload(true);

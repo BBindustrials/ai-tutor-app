@@ -60,12 +60,13 @@ const ChatMessage: React.FC<ChatMessageProps> = ({
       .replace(/^#{1,6}\s*([^\n]*)$/gm, '$1. ') // Headers (remove #, ##, ###, etc.)
       .replace(/#{1,6}\s*/g, '') // Remove stray or standalone # symbols
       .replace(/\$/g, '') // Remove $ symbols
+      // Fix: Remove markdown formatting without adding extra spaces
       .replace(/\*\*\*(.+?)\*\*\*/g, '$1') // Bold and italic
-      .replace(/\*\*(.+?)\*\*/g, '$1')
-      .replace(/\*(.+?)\*/g, '$1')
-      .replace(/___(.+?)___/g, '$1')
-      .replace(/__(.+?)__/g, '$1')
-      .replace(/_(.+?)_/g, '$1')
+      .replace(/\*\*(.+?)\*\*/g, '$1') // Bold
+      .replace(/\*(.+?)\*/g, '$1') // Italic
+      .replace(/___(.+?)___/g, '$1') // Bold and italic with underscores
+      .replace(/__(.+?)__/g, '$1') // Bold with underscores
+      .replace(/_(.+?)_/g, '$1') // Italic with underscores
       .replace(/```[\s\S]*?```/g, '') // Code blocks
       .replace(/`([^`]+)`/g, '$1') // Inline code
       .replace(/^[\s]*[-*+]\s+/gm, '') // Lists
@@ -80,11 +81,13 @@ const ChatMessage: React.FC<ChatMessageProps> = ({
       .replace(/=/g, ' equals ')
       .replace(/</g, ' less than ')
       .replace(/>/g, ' greater than ')
+      // Remove extra spaces around punctuation and words
+      .replace(/\s+([.,!?])/g, '$1') // Remove space before punctuation
+      .replace(/([.,!?])\s+/g, '$1 ') // Ensure space after punctuation
+      .replace(/\s+/g, ' ') // Collapse multiple spaces
+      .replace(/^\s+|\s+$/g, '') // Trim
       // Final cleanup for natural speech
-      .replace(/\s+/g, ' ')
-      .replace(/^\s+|\s+$/g, '')
       .replace(/([.!?])\s*([.!?])/g, '$1 ')
-      .replace(/\s+([.!?])/g, '$1')
       .replace(/([.!?])\s*$/g, '$1');
 
     return speechText || 'No readable content';

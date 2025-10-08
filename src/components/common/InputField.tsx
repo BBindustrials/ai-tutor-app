@@ -1,5 +1,5 @@
 // src/components/common/InputField.tsx
-import React, { useRef, useState } from 'react';
+import React, {useRef, useState, useEffect, useCallback} from 'react';
 import '../../styles/components/InputField.css';
 
 interface AttachedFile {
@@ -29,48 +29,158 @@ const InputField: React.FC<InputFieldProps> = ({
   onFileProcess
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [attachedFiles, setAttachedFiles] = useState<AttachedFile[]>([]);
   const [processingFiles, setProcessingFiles] = useState(false);
+  const [isListening, setIsListening] = useState(false);
+  const [recognition, setRecognition] = useState<any>(null);
+  const [interimTranscript, setInterimTranscript] = useState('');
 
-  // Function to extract text from images using OCR (Tesseract.js)
+  // Initialize speech recognition
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+      
+      if (SpeechRecognition) {
+        const recognitionInstance = new SpeechRecognition();
+        recognitionInstance.continuous = true;
+        recognitionInstance.interimResults = true;
+        recognitionInstance.lang = 'en-US';
+        recognitionInstance.maxAlternatives = 3;
+
+        let finalTranscript = '';
+
+        recognitionInstance.onstart = () => {
+          setIsListening(true);
+          setInterimTranscript('');
+          finalTranscript = '';
+        };
+
+        recognitionInstance.onresult = (event: any) => {
+          let interim = '';
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            const transcript = event.results[i][0].transcript;
+            if (event.results[i].isFinal) {
+              finalTranscript += transcript + ' ';
+              onChange(value + finalTranscript);
+            } else {
+              interim += transcript;
+            }
+          }
+          
+          setInterimTranscript(interim);
+        };
+
+        recognitionInstance.onerror = (event: any) => {
+          console.error('Speech recognition error:', event.error);
+          setIsListening(false);
+          setInterimTranscript('');
+          
+          if (event.error === 'not-allowed') {
+            alert('Microphone access denied. Please allow microphone permissions to use speech-to-text.');
+          } else if (event.error === 'audio-capture') {
+            alert('No microphone found. Please ensure a microphone is connected and try again.');
+          }
+        };
+
+        recognitionInstance.onend = () => {
+          setIsListening(false);
+          setInterimTranscript('');
+        };
+
+        setRecognition(recognitionInstance);
+      }
+    }
+
+    return () => {
+      if (recognition) {
+        recognition.stop();
+      }
+    };
+  }, [onChange, value]);
+
+  // Auto-resize textarea with much smaller max height
+  useEffect(() => {
+    if (textareaRef.current) {
+      textareaRef.current.style.height = 'auto';
+      // Reduced max height to 60px (about 2-3 lines of text)
+      textareaRef.current.style.height = Math.min(textareaRef.current.scrollHeight, 60) + 'px';
+    }
+  }, [value, interimTranscript]);
+
+  const toggleSpeechToText = useCallback(() => {
+    if (!recognition) {
+      alert('Speech recognition is not supported in your browser. Please use Chrome, Edge, or Safari.');
+      return;
+    }
+
+    try {
+      if (isListening) {
+        recognition.stop();
+        setIsListening(false);
+        setInterimTranscript('');
+      } else {
+        setTimeout(() => {
+          recognition.start();
+        }, 100);
+      }
+    } catch (error) {
+      console.error('Error toggling speech recognition:', error);
+      setIsListening(false);
+      setInterimTranscript('');
+    }
+  }, [recognition, isListening]);
+
   const extractTextFromImage = async (file: File): Promise<string> => {
     try {
-      // In a real implementation, you'd use Tesseract.js or similar
-      // For now, returning a placeholder
-      return new Promise((resolve) => {
-        const reader = new FileReader();
-        reader.onload = async () => {
-          // Simulated OCR processing
-          setTimeout(() => {
-            resolve(`[Extracted text from ${file.name}]`);
-          }, 1000);
-        };
-        reader.readAsDataURL(file);
-      });
+      if (typeof window !== 'undefined' && (window as any).Tesseract) {
+        const Tesseract = (window as any).Tesseract;
+        const result = await Tesseract.recognize(file);
+        return result.data.text || `[No text found in ${file.name}]`;
+      } else {
+        return new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onload = async () => {
+            setTimeout(() => {
+              resolve(`[Simulated extracted text from ${file.name}]`);
+            }, 1000);
+          };
+          reader.readAsDataURL(file);
+        });
+      }
     } catch (error) {
       console.error('Error extracting text from image:', error);
-      return '';
+      return `[Error processing image: ${file.name}]`;
     }
   };
 
-  // Function to read text from various file types
   const extractTextFromDocument = async (file: File): Promise<string> => {
     const fileType = file.type;
     
     try {
-      if (fileType === 'text/plain') {
+      if (fileType === 'text/plain' || fileType.includes('text/')) {
         return await file.text();
       } else if (fileType === 'application/json') {
         const text = await file.text();
         return JSON.stringify(JSON.parse(text), null, 2);
-      } else if (fileType.includes('text/')) {
-        return await file.text();
+      } else if (fileType === 'application/pdf') {
+        if (typeof window !== 'undefined' && (window as any).pdfjsLib) {
+          const pdfjsLib = (window as any).pdfjsLib;
+          const arrayBuffer = await file.arrayBuffer();
+          const pdf = await pdfjsLib.getDocument(arrayBuffer).promise;
+          let fullText = '';
+          
+          for (let i = 1; i <= pdf.numPages; i++) {
+            const page = await pdf.getPage(i);
+            const textContent = await page.getTextContent();
+            const pageText = textContent.items.map((item: any) => item.str).join(' ');
+            fullText += pageText + '\n';
+          }
+          
+          return fullText || `[No extractable text from PDF: ${file.name}]`;
+        }
+        return `[PDF content from ${file.name}]`;
       }
-      
-      // For other file types, you might want to use libraries like:
-      // - mammoth for .docx files
-      // - pdf-parse for PDF files
-      // - xlsx for Excel files
       
       return `[Content from ${file.name} - ${fileType}]`;
     } catch (error) {
@@ -108,35 +218,46 @@ const InputField: React.FC<InputFieldProps> = ({
       newAttachedFiles.push(attachedFile);
     }
 
-    setAttachedFiles(prev => [...prev, ...newAttachedFiles]);
+    setAttachedFiles((prev) => [...prev, ...newAttachedFiles]);
     setProcessingFiles(false);
     
-    // Clear the input
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
 
-    // Notify parent component
     if (onFileProcess) {
       onFileProcess([...attachedFiles, ...newAttachedFiles]);
     }
   };
 
   const removeAttachedFile = (id: string) => {
-    setAttachedFiles(prev => prev.filter(file => file.id !== id));
+    setAttachedFiles((prev) => prev.filter((file) => file.id !== id));
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if ((value.trim() || attachedFiles.length > 0) && !disabled) {
+    if ((value.trim() || attachedFiles.length > 0) && !disabled && !isListening) {
       onSubmit(attachedFiles.length > 0 ? attachedFiles : undefined);
-      setAttachedFiles([]); // Clear attachments after sending
+      onChange('');
+      setAttachedFiles([]);
+      if (textareaRef.current) {
+        textareaRef.current.style.height = 'auto';
+      }
     }
   };
 
   const handleAttachmentClick = () => {
     fileInputRef.current?.click();
   };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      handleSubmit(e);
+    }
+  };
+
+  const displayValue = value + (interimTranscript ? interimTranscript : '');
 
   return (
     <div className="input-field-container">
@@ -167,26 +288,81 @@ const InputField: React.FC<InputFieldProps> = ({
         </div>
       )}
 
+      {/* Speech recognition indicator */}
+      {isListening && (
+        <div className="speech-indicator">
+          <div className="speech-pulse"></div>
+          <span className="speech-text">
+            Listening... {interimTranscript && `"${interimTranscript}"`}
+            <button 
+              type="button" 
+              onClick={toggleSpeechToText}
+              className="stop-recording-button"
+            >
+              Stop
+            </button>
+          </span>
+        </div>
+      )}
+
       <form onSubmit={handleSubmit} className="input-field-form">
-        <div className="input-container">
-          <input
-            type="text"
-            value={value}
-            onChange={(e) => onChange(e.target.value)}
-            placeholder={placeholder}
-            disabled={disabled}
-            className="input-field"
-          />
-          
-          <button
-            type="button"
-            onClick={handleAttachmentClick}
-            disabled={disabled || processingFiles}
-            className="attachment-button"
-            title="Attach file"
-          >
-            {processingFiles ? '⏳' : '📎'}
-          </button>
+        <div className="input-wrapper">
+          <div className="input-main-container">
+            <textarea
+              ref={textareaRef}
+              value={displayValue}
+              onChange={(e) => onChange(e.target.value)}
+              onKeyDown={handleKeyDown}
+              placeholder={placeholder}
+              disabled={disabled || isListening}
+              className="input-textarea"
+              rows={1}
+            />
+            
+            <div className="input-controls">
+              <button
+                type="button"
+                onClick={handleAttachmentClick}
+                disabled={disabled || processingFiles || isListening}
+                className="control-button attachment-button"
+                title="Attach file"
+              >
+                {processingFiles ? (
+                  <span className="processing-indicator">⏳</span>
+                ) : (
+                  <span className="attachment-icon">📎</span>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={toggleSpeechToText}
+                disabled={disabled || !recognition}
+                className={`control-button speech-button ${isListening ? 'listening' : ''}`}
+                title={isListening ? 'Stop listening' : 'Start speech to text'}
+              >
+                {isListening ? (
+                  <span className="recording-indicator">🔴</span>
+                ) : (
+                  <span className="mic-icon">🎤</span>
+                )}
+              </button>
+
+              <button 
+                type="submit" 
+                disabled={disabled || (!value.trim() && attachedFiles.length === 0) || loading || isListening}
+                className="submit-button control-button"
+              >
+                {loading ? (
+                  <span className="loading-indicator">
+                    <span className="spinner"></span>
+                  </span>
+                ) : (
+                  <span className="send-icon">🚀</span>
+                )}
+              </button>
+            </div>
+          </div>
         </div>
 
         <input
@@ -195,16 +371,8 @@ const InputField: React.FC<InputFieldProps> = ({
           onChange={handleFileSelect}
           multiple
           accept="image/*,.txt,.json,.csv,.md,.doc,.docx,.pdf"
-          style={{ display: 'none' }}
+          style={{display: 'none'}}
         />
-
-        <button 
-          type="submit" 
-          disabled={disabled || (!value.trim() && attachedFiles.length === 0) || loading}
-          className="submit-button"
-        >
-          {loading ? 'Thinking...' : 'Send'}
-        </button>
       </form>
     </div>
   );

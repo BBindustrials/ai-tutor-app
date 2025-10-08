@@ -1,24 +1,39 @@
 {
   "short_name": "BB EdTech",
-  "name": "BB EDTECH.AI - AI-Powered Education Assistant",
-  "description": "BB EDTECH.AI simplifies learning with AI explanations, cultural analogies, and clear step-by-step storytelling for students at all levels.",
+  "name": "BB EdTech AI — Learn the Why. Know the How.",
+  "description": "BB EdTech AI is an AI-powered learning companion for the optimistic, the struggling, and the crazy learners. It simplifies complex ideas through storytelling, cultural analogies, and real-world problem solving — helping learners understand the 'Why' and master the 'How'.",
   "icons": [
     {
-      "src": "BB-EDTECH.webp",
-      "sizes": "64x64 32x32 24x24 16x16",
-      "type": "image/webp"
+      "src": "/favicon-16x16.png",
+      "sizes": "16x16",
+      "type": "image/png"
     },
     {
-      "src": "BB-EDTECH.webp",
+      "src": "/favicon-32x32.png",
+      "sizes": "32x32",
+      "type": "image/png"
+    },
+    {
+      "src": "/android-chrome-192x192.png",
       "sizes": "192x192",
-      "type": "image/webp",
+      "type": "image/png",
       "purpose": "any maskable"
     },
     {
-      "src": "BB-EDTECH.webp",
+      "src": "/android-chrome-512x512.png",
       "sizes": "512x512",
-      "type": "image/webp",
+      "type": "image/png",
       "purpose": "any maskable"
+    },
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "/favicon.ico",
+      "sizes": "48x48",
+      "type": "image/x-icon"
     }
   ],
   "start_url": "/",
@@ -26,5 +41,7 @@
   "display": "standalone",
   "orientation": "portrait",
   "theme_color": "#000000",
-  "background_color": "#ffffff"
+  "background_color": "#ffffff",
+  "lang": "en",
+  "dir": "ltr"
 }

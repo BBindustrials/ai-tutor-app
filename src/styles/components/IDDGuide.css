@@ -198,21 +198,25 @@
 .sidebar-toggle {
   position: absolute;
   top: 10px;
-  right: 10px;
+  left: 10px;
   z-index: 100;
   background: linear-gradient(135deg, #121520 0%, #431c68 100%);
   color: white;
   border: none;
   border-radius: 50%;
-  width: 5px;
-  height: 5px;
-  font-size: 8px;
+  width: 40px;
+  height: 40px;
+  font-size: 14px;
   cursor: pointer;
   transition: all 0.3s ease;
-  box-shadow: 0 1px 4px rgba(67, 28, 104, 0.3);
+  box-shadow: 0 2px 8px rgba(67, 28, 104, 0.3);
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.sidebar-toggle:hover {
+  transform: scale(1.1);
 }
 
 .dark .sidebar-toggle {
@@ -225,23 +229,52 @@
   color: #333;
 }
 
-.sidebar-toggle:hover {
-  background: rgba(0, 0, 0, 0.8);
-}
-
-.dark .sidebar-toggle:hover {
-  background: rgba(0, 0, 0, 0.9);
-}
-
-.light .sidebar-toggle:hover {
-  background: rgba(255, 255, 255, 0.9);
-}
-
 /* Show sidebar toggle on top of sidebar when open */
 .sidebar.open + .main-content .sidebar-toggle {
-  right: auto;
   left: 330px;
   top: 10px;
+}
+
+/* Theme Toggle - Updated for sidebar positioning */
+.theme-toggle {
+  position: absolute;
+  top: 15px;
+  right: 15px;
+  z-index: 10;
+}
+
+.theme-toggle button {
+  all: unset;
+  cursor: pointer;
+  font-size: 1.4rem;
+  line-height: 1;
+  padding: 8px;
+  margin: 0;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(10px);
+  transition: all 0.3s ease;
+}
+
+.theme-toggle button:hover {
+  transform: scale(1.1);
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.dark .theme-toggle button {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+.light .theme-toggle button {
+  background: rgba(0, 0, 0, 0.1);
+  border-color: rgba(0, 0, 0, 0.2);
 }
 
 /* Simplified Header - Professional and minimal */
@@ -293,49 +326,7 @@
   top: 1px;
 }
 
-.theme-toggle {
-  position: absolute;
-  top: 15px;
-  left: 50px;
-  background: rgba(255, 255, 255, 0.2);
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  border-radius: 50%;
-  width: 5px;
-  height: 5px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  font-size: 1.1rem;
-  backdrop-filter: blur(10px);
-}
-
-.theme-toggle {
-  margin-top: -200px;   /* up */
-  margin-left: -8px;  /* left */
-}
-
-.dark .theme-toggle {
-  background: rgba(255, 255, 255, 0.1);
-  border-color: rgba(255, 255, 255, 0.2);
-}
-
-.theme-toggle:hover {
-  background: rgba(255, 255, 255, 0.3);
-  transform: scale(1.1);
-}
-
-.light .theme-toggle {
-  background: rgba(0, 0, 0, 0.1);
-  border-color: rgba(0, 0, 0, 0.2);
-}
-
-.light .theme-toggle:hover {
-  background: rgba(0, 0, 0, 0.2);
-}
-
-/* Form Styling */
+/* Form Styling with Improved Theme Support */
 .student-profile-form {
   padding: 20px;
   max-width: 800px;
@@ -373,79 +364,131 @@
   color: #1e3a8a;
 }
 
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 15px;
+}
+
 .form-group {
   margin-bottom: 15px;
 }
 
+.form-group.full-width {
+  grid-column: 1 / -1;
+}
+
 .form-group label {
   display: block;
-  margin-bottom: 5px;
+  margin-bottom: 8px;
   font-weight: 500;
+  font-size: 14px;
 }
 
-.form-group input,
-.form-group select,
-.form-group textarea {
+.dark .form-group label {
+  color: #ffffff;
+}
+
+.light .form-group label {
+  color: #333333;
+}
+
+.form-input,
+.form-select,
+.form-textarea {
   width: 100%;
-  padding: 10px 14px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 6px;
-  background: rgba(0, 0, 0, 0.2);
-  color: inherit;
+  padding: 12px 14px;
+  border: 1px solid;
+  border-radius: 8px;
   font-size: 14px;
   font-family: 'Times New Roman', Times, serif;
+  transition: all 0.3s ease;
 }
 
-.dark .form-group input,
-.dark .form-group select,
-.dark .form-group textarea {
+/* Dark theme form inputs */
+.dark .form-input,
+.dark .form-select,
+.dark .form-textarea {
   background: rgba(255, 255, 255, 0.1);
-  border-color: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.3);
+  color: #ffffff;
 }
 
-.light .form-group input,
-.light .form-group select,
-.light .form-group textarea {
-  background: rgba(255, 255, 255, 0.9);
-  border-color: rgba(0, 0, 0, 0.1);
-  color: #333;
+.dark .form-input::placeholder,
+.dark .form-select::placeholder,
+.dark .form-textarea::placeholder {
+  color: rgba(255, 255, 255, 0.6);
 }
 
-.form-group input:focus,
-.form-group select:focus,
-.form-group textarea:focus {
-  outline: none;
-  border-color: rgba(255, 255, 255, 0.4);
-}
-
-.dark .form-group input:focus,
-.dark .form-group select:focus,
-.dark .form-group textarea:focus {
-  border-color: rgba(255, 255, 255, 0.4);
-}
-
-.light .form-group input:focus,
-.light .form-group select:focus,
-.light .form-group textarea:focus {
+/* Light theme form inputs */
+.light .form-input,
+.light .form-select,
+.light .form-textarea {
+  background: rgba(255, 255, 255, 0.95);
   border-color: rgba(0, 0, 0, 0.2);
+  color: #333333;
 }
 
-.submit-btn {
-  width: 100%;
-  padding: 12px;
+.light .form-input::placeholder,
+.light .form-select::placeholder,
+.light .form-textarea::placeholder {
+  color: rgba(0, 0, 0, 0.5);
+}
+
+/* Focus states for both themes */
+.form-input:focus,
+.form-select:focus,
+.form-textarea:focus {
+  outline: none;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.dark .form-input:focus,
+.dark .form-select:focus,
+.dark .form-textarea:focus {
+  border-color: rgba(255, 255, 255, 0.6);
+  box-shadow: 0 4px 12px rgba(255, 255, 255, 0.1);
+}
+
+.light .form-input:focus,
+.light .form-select:focus,
+.light .form-textarea:focus {
+  border-color: #1e3a8a;
+  box-shadow: 0 4px 12px rgba(30, 58, 138, 0.2);
+}
+
+.form-textarea {
+  resize: vertical;
+  min-height: 80px;
+}
+
+.form-actions {
+  grid-column: 1 / -1;
+  text-align: center;
+  margin-top: 20px;
+}
+
+.submit-button {
+  padding: 12px 30px;
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   border: none;
-  border-radius: 6px;
+  border-radius: 8px;
   color: white;
   font-size: 16px;
   font-weight: 600;
   cursor: pointer;
-  transition: transform 0.2s, box-shadow 0.2s;
+  transition: all 0.3s ease;
+  min-width: 200px;
 }
 
-.submit-btn:hover {
-  transform: scale(1.02);
-  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+.submit-button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+}
+
+.submit-button:active {
+  transform: translateY(0);
 }
 
 /* Features List */
@@ -626,104 +669,9 @@
   opacity: 0.8;
 }
 
-/* Input Section */
+/* Input Section - Removed since we're using InputField component */
 .input-section {
-  padding: 15px;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
-  background: transparent;
-  backdrop-filter: blur(10px);
-}
-
-.dark .input-section {
-  border-top-color: rgba(255, 255, 255, 0.1);
-}
-
-.light .input-section {
-  border-top-color: rgba(0, 0, 0, 0.1);
-}
-
-.input-container {
-  display: flex;
-  gap: 10px;
-  max-width: 800px;
-  margin: 0 auto;
-}
-
-.chat-input {
-  flex: 1;
-  padding: 10px 14px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 20px;
-  background: rgba(0, 0, 0, 0.2);
-  color: inherit;
-  font-size: 14px;
-  resize: none;
-  min-height: 40px;
-  max-height: 100px;
-  overflow-y: auto;
-}
-
-.d dark .chat-input {
-  background: rgba(255, 255, 255, 0.1);
-  border-color: rgba(255, 255, 255, 0.2);
-}
-
-.light .chat-input {
-  background: rgba(255, 255, 255, 0.9);
-  border-color: rgba(0, 0, 0, 0.1);
-  color: #333;
-}
-
-.chat-input:focus {
-  outline: none;
-  border-color: rgba(255, 255, 255, 0.4);
-}
-
-.dark .chat-input:focus {
-  border-color: rgba(255, 255, 255, 0.4);
-}
-
-.light .chat-input:focus {
-  border-color: rgba(0, 0, 0, 0.2);
-}
-
-.chat-input::placeholder {
-  color: rgba(255, 255, 255, 0.5);
-}
-
-.dark .chat-input::placeholder {
-  color: rgba(255, 255, 255, 0.5);
-}
-
-.light .chat-input::placeholder {
-  color: rgba(0, 0, 0, 0.4);
-}
-
-.send-button {
-  padding: 10px 16px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  border: none;
-  border-radius: 20px;
-  color: white;
-  font-size: 14px;
-  cursor: pointer;
-  transition: transform 0.2s, box-shadow 0.2s;
-  min-width: 50px;
-  height: 40px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.send-button:hover:not(:disabled) {
-  transform: scale(1.05);
-  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
-}
-
-.send-button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-  transform: none;
+  display: none;
 }
 
 /* Error Message */
@@ -741,108 +689,66 @@
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
 }
 
-/* Study Focus Controls */
-.study-focus-header {
+/* Student Profile Header */
+.student-profile-header {
   display: flex;
   align-items: center;
-  gap: 2px;
-  margin-top: 0;
-  margin-bottom: 2px;
-  padding: 4px 0;
+  justify-content: space-between;
+  padding: 10px 0;
 }
 
-.study-focus-label {
-  font-weight: 500;
-  font-size: 11px;
-  white-space: nowrap;
+.profile-summary h3 {
+  margin: 0 0 5px 0;
+  font-size: 16px;
 }
 
-.dark .study-focus-label {
-  color: #ffffff;
+.profile-summary p {
+  margin: 0 0 10px 0;
+  font-size: 14px;
+  opacity: 0.8;
 }
 
-.light .study-focus-label {
-  color: #070000;
-}
-
-.study-focus-controls {
+.profile-tags {
   display: flex;
-  align-items: center;
-  gap: 4px;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
-.study-focus-select,
-.other-area-input {
+.tag {
   padding: 4px 8px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 4px;
-  background: rgba(0, 0, 0, 0.2);
-  color: inherit;
-  font-size: 11px;
-  height: 24px;
-  min-width: 120px;
-}
-
-.other-area-input {
-  min-width: 100px;
-}
-
-.dark .study-focus-select,
-.dark .other-area-input {
   background: rgba(255, 255, 255, 0.1);
-  border-color: rgba(255, 255, 255, 0.2);
+  border-radius: 12px;
+  font-size: 12px;
+}
+
+.dark .tag {
+  background: rgba(255, 255, 255, 0.1);
   color: #ffffff;
 }
 
-.light .study-focus-select,
-.light .other-area-input {
-  background: rgba(255, 255, 255, 0.9);
-  border-color: rgba(0, 0, 0, 0.1);
-  color: #070000;
+.light .tag {
+  background: rgba(0, 0, 0, 0.1);
+  color: #333333;
 }
 
-.study-focus-select:focus,
-.other-area-input:focus {
-  outline: none;
-  border-color: rgba(255, 255, 255, 0.4);
-}
-
-.dark .study-focus-select:focus,
-.dark .other-area-input:focus {
-  border-color: rgba(255, 255, 255, 0.4);
-}
-
-.light .study-focus-select:focus,
-.light .other-area-input:focus {
-  border-color: rgba(0, 0, 0, 0.2);
-}
-
-/* Fix Theme Toggle (no awkward backdrop or margins) */
-.theme-toggle {
-  position: absolute;
-  top: 12px;
-  left: 12px;
-  background: transparent; /* remove unwanted background */
-  border: none; /* no border */
-  border-radius: 50%;
-  width: 32px;
-  height: 32px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.edit-profile-button {
+  padding: 8px 16px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 6px;
+  color: inherit;
   cursor: pointer;
-  transition: transform 0.3s ease;
-  font-size: 1.3rem;
+  transition: all 0.3s ease;
 }
 
-.theme-toggle:hover {
-  transform: scale(1.15);
+.edit-profile-button:hover {
+  background: rgba(255, 255, 255, 0.2);
 }
 
 /* Responsive */
 @media (max-width: 768px) {
   .idd-guide-wrapper {
-    flex-direction: column; /* stack sidebar and main */
+    flex-direction: column;
   }
 
   .sidebar {
@@ -861,7 +767,7 @@
 
   .main-content {
     flex: 1;
-    margin-left: 0; /* don’t reserve space for sidebar */
+    margin-left: 0;
   }
 
   .sidebar-toggle {
@@ -887,35 +793,59 @@
     gap: 10px;
   }
 
-  .input-container {
-    flex-direction: column;
-    gap: 8px;
+  .form-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
   }
 
-  .send-button {
-    width: 100%;
-  }
-
-  .student-profile-form,
-  .features-list {
+  .student-profile-form {
     padding: 12px;
   }
 
-  .study-focus-header {
+  .student-profile-header {
     flex-direction: column;
-    gap: 6px;
+    gap: 10px;
     align-items: flex-start;
   }
 
-  .study-focus-controls {
-    width: 100%;
-    gap: 6px;
-    flex-wrap: wrap;
+  .profile-tags {
+    justify-content: flex-start;
   }
 
-  .study-focus-select,
-  .other-area-input {
-    flex: 1;
-    min-width: 120px;
+  /* Mobile-specific theme toggle adjustments */
+  .theme-toggle {
+    top: 12px;
+    right: 12px;
+  }
+
+  .theme-toggle button {
+    width: 36px;
+    height: 36px;
+    font-size: 1.2rem;
+  }
+}
+
+/* Extra small devices */
+@media (max-width: 480px) {
+  .student-profile-form h2 {
+    font-size: 1.3rem;
+  }
+
+  .form-input,
+  .form-select,
+  .form-textarea {
+    padding: 10px 12px;
+    font-size: 13px;
+  }
+
+  .submit-button {
+    width: 100%;
+    min-width: auto;
+  }
+
+  .theme-toggle button {
+    width: 32px;
+    height: 32px;
+    font-size: 1.1rem;
   }
 }

@@ -4,6 +4,7 @@ import { UserProfile, ChatMessage as ChatMessageType } from '../../types';
 import { getMathExplainerPrompt } from '../../utils/prompts';
 import { supabase } from '../../services/supabase';
 import ChatMessage from '../common/ChatMessage';
+import InputField from '../common/InputField'; // Import InputField component
 import { containsLaTeX, minimalLaTeXValidation } from '../../utils/mathUtils';
 import { debounce } from 'lodash';
 import { useTTS } from '../../contexts/TTSContext';
@@ -392,20 +393,8 @@ const MathExplainer: React.FC<MathExplainerProps> = ({ userProfile, sessionId })
     try {
       const effectiveAreaOfStudy = getEffectiveAreaOfStudy();
       const fullPrompt = getMathExplainerPrompt(userProfile, problem, attempt, effectiveAreaOfStudy);
-      
-      const systemMessage = `You are a Math Explainer AI.
-- Use clear step-by-step explanations
-- Include real-world applications from ${userProfile.country}, ${userProfile.state}
-- Provide a practice problem at the end
-- Use tables for comparisons when helpful
 
-Structure your response with:
-1. Step-by-step solution
-2. Real-world application example
-3. Common mistakes to avoid
-4. A practice problem for the student to solve`;
-
-      const response = await callOpenRouterApi(fullPrompt, userProfile, systemMessage);
+      const response = await callOpenRouterApi(fullPrompt, userProfile);
       const finalResponse = containsLaTeX(response) 
         ? minimalLaTeXValidation(response) 
         : response;
@@ -617,20 +606,7 @@ Structure your response with:
       const effectiveAreaOfStudy = getEffectiveAreaOfStudy();
       const fullPrompt = getMathExplainerPrompt(userProfile, input, solutionAttempt, effectiveAreaOfStudy);
 
-      const systemMessage = `You are a Math Explainer AI.
-- Use clear step-by-step explanations
-- Use LaTeX (wrapped in $) for mathematical expressions
-- Include real-world applications from ${userProfile.country}, ${userProfile.state}
-- Provide a practice problem at the end
-- Use tables for comparisons when helpful
-
-Structure your response with:
-1. Step-by-step solution
-2. Real-world application example
-3. Common mistakes to avoid
-4. A practice problem for the student to solve`;
-
-      const response = await callOpenRouterApi(fullPrompt, userProfile, systemMessage);
+      const response = await callOpenRouterApi(fullPrompt, userProfile);
       const finalResponse = containsLaTeX(response) 
         ? minimalLaTeXValidation(response) 
         : response;
@@ -694,14 +670,6 @@ Structure your response with:
       setSolutionAttempt('');
       setShowSolutionInput(false);
       setIsLoading(false);
-    }
-  };
-
-  // Handle key press
-  const handleKeyPress = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      handleSubmit();
     }
   };
 
@@ -817,7 +785,7 @@ Structure your response with:
           .chatbot-header {
             background: transparent !important;
             text-align: center;
-            padding: 10px 0;
+            padding: 5px 0;
           }
           .main-content {
             background: transparent;
@@ -826,12 +794,26 @@ Structure your response with:
             background: rgba(0, 0, 0, 0.5);
           }
           .theme-toggle {
-            margin-top: 10px;
-            text-align: center;
+            position: absolute;
+            top: 10px;
+            right: 10px;
           }
           .theme-toggle button {
             padding: 5px 10px;
             cursor: pointer;
+            background: transparent;
+            border: none;
+            font-size: 1.2rem;
+          }
+          
+          /* Mobile-specific styles */
+          @media (max-width: 768px) {
+            .chatbot-tagline {
+              display: none !important;
+            }
+            .features-list {
+              display: none !important;
+            }
           }
         `}
       </style>
@@ -900,6 +882,16 @@ Structure your response with:
             <div className="logo">∫</div>
             {sidebarOpen && <span className="app-name">Math Explainer</span>}
           </div>
+
+          {/* Moved theme toggle to top right inside sidebar */}
+          {sidebarOpen && (
+            <div className="theme-toggle-sidebar">
+              <button onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
+                {theme === 'dark' ? '☀️' : '🌙'}
+              </button>
+            </div>
+          )}
+          
           {sidebarOpen && (
             <>
               <button className="new-chat-btn" onClick={createNewChat}>
@@ -944,13 +936,14 @@ Structure your response with:
         </div>
 
         <div className="main-content">
+          <button
+            className="sidebar-toggle"
+            onClick={() => setSidebarOpen(!sidebarOpen)}
+          >
+            {sidebarOpen ? '◀' : '▶'}
+          </button>
+
           <div className="chatbot-header">
-            <button
-              className="sidebar-toggle"
-              onClick={() => setSidebarOpen(!sidebarOpen)}
-            >
-              {sidebarOpen ? '◀' : '▶'}
-            </button>
             <div className="header-content">
               <div className="header-title-container">
                 <h1 className="chatbot-title">MATH EXPLAINER</h1>
@@ -992,11 +985,6 @@ Structure your response with:
                 </div>
               </div>
             </div>
-            <div className="theme-toggle">
-              <button onClick={toggleTheme}>
-                {theme === 'light' ? '🌙' : '☀️'}
-              </button>
-            </div>
           </div>
 
           <div className="chat-messages-container" ref={chatContainerRef}>
@@ -1005,17 +993,8 @@ Structure your response with:
                 <div className="welcome-icon">∫✨</div>
                 <h3>Welcome to Math Explainer!</h3>
                 <p>I'm here to help you understand mathematics through step-by-step explanations, real-world applications, and interactive practice.</p>
-                <div className="features-list">
-                  <h4>What I can help with:</h4>
-                  <ul>
-                    <li>Step-by-step problem solving</li>
-                    <li>Real-world applications of math concepts</li>
-                    <li>Common mistake identification</li>
-                    <li>Practice problems with solutions</li>
-                    <li>Math symbols input panel (click the ∑ button)</li>
-                  </ul>
-                </div>
-                <p>Enter a math problem below to get started!</p>
+                
+                {/* Features list removed as requested */}
               </div>
             ) : (
               messages.map(message => (
@@ -1051,67 +1030,44 @@ Structure your response with:
             <div ref={messagesEndRef} />
           </div>
 
-          <div className="input-section">
-            {!showSolutionInput ? (
+          {/* Solution attempt section */}
+          {!showSolutionInput ? (
+            <button
+              onClick={() => setShowSolutionInput(true)}
+              disabled={isLoading}
+              className="toggle-solution-btn"
+            >
+              + Add my solution attempt
+            </button>
+          ) : (
+            <div className="solution-input-section">
+              <label className="solution-label">Your Solution Attempt (optional):</label>
+              <textarea
+                value={solutionAttempt}
+                onChange={e => setSolutionAttempt(e.target.value)}
+                placeholder="Show your work or where you're stuck..."
+                disabled={isLoading}
+                rows={3}
+                className="solution-textarea"
+              />
               <button
-                onClick={() => setShowSolutionInput(true)}
+                onClick={() => setShowSolutionInput(false)}
                 disabled={isLoading}
                 className="toggle-solution-btn"
               >
-                + Add my solution attempt
-              </button>
-            ) : (
-              <div className="solution-input-section">
-                <label className="solution-label">Your Solution Attempt (optional):</label>
-                <textarea
-                  value={solutionAttempt}
-                  onChange={e => setSolutionAttempt(e.target.value)}
-                  placeholder="Show your work or where you're stuck..."
-                  disabled={isLoading}
-                  rows={3}
-                  className="solution-textarea"
-                />
-                <button
-                  onClick={() => setShowSolutionInput(false)}
-                  disabled={isLoading}
-                  className="toggle-solution-btn"
-                >
-                  − Remove attempt
-                </button>
-              </div>
-            )}
-            
-            <div className="input-container">
-              <div className="input-toolbar">
-                <button
-                  className="symbol-panel-btn"
-                  onClick={() => setShowSymbolsPanel(!showSymbolsPanel)}
-                  title="Math Symbols Panel"
-                  disabled={isLoading}
-                >
-                  ∑
-                </button>
-              </div>
-              
-              <textarea
-                ref={inputRef}
-                value={input}
-                onChange={e => setInput(e.target.value)}
-                onKeyPress={handleKeyPress}
-                placeholder="Enter your math problem or equation..."
-                disabled={isLoading}
-                className="chat-input"
-                rows={1}
-              />
-              <button
-                onClick={handleSubmit}
-                disabled={isLoading || !input.trim()}
-                className="send-button"
-              >
-                {isLoading ? '⏳' : '🚀'}
+                − Remove attempt
               </button>
             </div>
-          </div>
+          )}
+
+          {/* Replaced input section with InputField component */}
+          <InputField
+            value={input}
+            onChange={setInput}
+            onSubmit={handleSubmit}
+            loading={isLoading}
+            placeholder="Enter your math problem or equation..."
+          />
         </div>
       </div>
     </>
