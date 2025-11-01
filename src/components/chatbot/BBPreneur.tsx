@@ -12,18 +12,21 @@ interface ChatSession {
   title: string;
   timestamp: Date;
   messages: ChatMessageType[];
+  business_profile?: BusinessProfile;
 }
 
 interface BusinessProfile {
   businessIdea: string;
   currentStage: string;
   industryFocus: string;
+  industrySubFocus: string;
   targetAudience: string;
-  uniqueValue?: string;
+  businessLocation: string;
+  deploymentType: string[];
   budgetRange?: string;
   teamSize?: string;
   experienceLevel?: string;
-  goals?: string;
+  assistanceType: string;
   mode: string;
 }
 
@@ -69,17 +72,25 @@ export const experienceLevelOptions = [
   'Other (Specify)'
 ];
 
-export const modeOptions = [
+export const assistanceTypeOptions = [
   'Idea Validation',
   'Strategy & Decision Design',
   'Marketing Strategy & Deployment Plan',
   'Product or Service Definition',
-  'Daily Tasks & Automation',
+  'Task Automation',
   'Creative Support & Copywriting Edge',
   'Analytical & Insight Metrics',
   'Mentorship & Personal Growth',
   'Innovation & Early Adoption',
-  'Organization, Productivity & Scaling Up'
+  'Organization, Productivity & Scaling',
+  'Other (Specify)'
+];
+
+export const deploymentTypeOptions = [
+  'Physical',
+  'Digital',
+  'Online',
+  'Onsite'
 ];
 
 export const teamSizeOptions = [
@@ -90,7 +101,7 @@ export const teamSizeOptions = [
 ];
 
 export const budgetRangeOptions = [
-  'Under $1,000',
+  '$50 - $1,000',
   '$1,000 - $5,000',
   '$5,000 - $20,000',
   '$20,000 - $100,000',
@@ -108,18 +119,21 @@ const BBPreneur: React.FC<BBPreneurProps> = ({userProfile, sessionId}) => {
     businessIdea: '',
     currentStage: '',
     industryFocus: '',
+    industrySubFocus: '',
     targetAudience: '',
-    uniqueValue: '',
+    businessLocation: '',
+    deploymentType: [],
     budgetRange: '',
     teamSize: '',
     experienceLevel: '',
-    goals: '',
+    assistanceType: 'Idea Validation',
     mode: 'Idea Validation'
   });
   const [sidebarOpen, setSidebarOpen] = useState(window.innerWidth > 768);
   const [searchQuery, setSearchQuery] = useState('');
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [errorMessage, setErrorMessage] = useState('');
+  const [showOtherPopup, setShowOtherPopup] = useState({field: '', show: false, value: ''});
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const chatContainerRef = useRef<HTMLDivElement>(null);
@@ -173,6 +187,7 @@ const BBPreneur: React.FC<BBPreneurProps> = ({userProfile, sessionId}) => {
                 title: session.title,
                 timestamp: new Date(session.created_at),
                 messages,
+                business_profile: session.business_profile || undefined
               };
             })
           );
@@ -187,11 +202,6 @@ const BBPreneur: React.FC<BBPreneurProps> = ({userProfile, sessionId}) => {
 
     loadSessions();
   }, []);
-
-  // Toggle theme
-  const toggleTheme = () => {
-    setTheme((prevTheme) => prevTheme === 'light' ? 'dark' : 'light');
-  };
 
   // Generate chat title from first message
   const generateChatTitle = (firstMessage: string): string => {
@@ -224,14 +234,48 @@ const BBPreneur: React.FC<BBPreneurProps> = ({userProfile, sessionId}) => {
   };
 
   // Handle business profile changes
-  const handleBusinessProfileChange = (field: keyof BusinessProfile, value: string) => {
+  const handleBusinessProfileChange = (field: keyof BusinessProfile, value: string | string[]) => {
     setBusinessProfile((prev) => ({
       ...prev,
       [field]: value,
     }));
   };
 
-  // Handle business profile submission
+  // Handle deployment type checkbox changes
+  const handleDeploymentTypeChange = (type: string) => {
+    setBusinessProfile(prev => {
+      const currentTypes = [...prev.deploymentType];
+      if (currentTypes.includes(type)) {
+        return {
+          ...prev,
+          deploymentType: currentTypes.filter(t => t !== type)
+        };
+      } else {
+        return {
+          ...prev,
+          deploymentType: [...currentTypes, type]
+        };
+      }
+    });
+  };
+
+  // Handle "Other" option selection - FIXED VERSION
+  const handleOtherOption = (field: string, currentValue?: string) => {
+    setShowOtherPopup({field, show: true, value: currentValue ?? ''});
+  };
+
+  // Handle custom "Other" input - FIXED VERSION
+  const handleOtherInput = (value: string) => {
+    if (showOtherPopup.field && value.trim()) {
+      setBusinessProfile(prev => ({
+        ...prev,
+        [showOtherPopup.field]: value.trim()
+      }));
+    }
+    setShowOtherPopup({field: '', show: false, value: ''});
+  };
+
+  // Handle business profile submission - FIXED VERSION
   const handleSubmitBusinessProfile = async () => {
     if (!businessProfile.businessIdea.trim() || !businessProfile.currentStage.trim() || !businessProfile.industryFocus.trim()) {
       setErrorMessage('Please fill in at least Business Idea, Current Stage, and Industry Focus fields.');
@@ -245,23 +289,29 @@ const BBPreneur: React.FC<BBPreneurProps> = ({userProfile, sessionId}) => {
       const {data: {user}} = await supabase.auth.getUser();
       if (!user) {
         setErrorMessage('User not authenticated');
+        setShowBusinessForm(true);
         return;
       }
 
       const sessionTitle = `BB Preneur - ${businessProfile.businessIdea.substring(0, 30)}...`;
       
-      // Insert and get the returned session ID
+      // Insert with business_profile data
       const {data: newSession, error: sessionError} = await supabase
         .from('chat_sessions')
         .insert({
           user_id: user.id,
           title: sessionTitle,
           chat_type: 'bb-preneur',
+          business_profile: businessProfile
         })
         .select()
         .single();
 
-      if (sessionError) throw sessionError;
+      if (sessionError) {
+        console.error('Session creation error:', sessionError);
+        throw sessionError;
+      }
+      
       if (!newSession) throw new Error('Failed to create session');
 
       // Use the database-generated session ID
@@ -271,7 +321,7 @@ const BBPreneur: React.FC<BBPreneurProps> = ({userProfile, sessionId}) => {
       const welcomeMessage: ChatMessageType = {
         id: Date.now().toString(),
         role: 'assistant',
-        content: `Welcome to BB Preneur! I'm excited to help you with "${businessProfile.businessIdea}". As your visionary mentor and creative strategist, I'll guide you through ${businessProfile.mode}. Let's transform your idea into a thriving business! What specific challenge would you like to tackle first?`,
+        content: `I'm excited to help you with "${businessProfile.businessIdea}". As your visionary mentor and creative strategist, I'll guide you through ${businessProfile.assistanceType}. Let's transform your idea into a thriving business! What specific challenge would you like to tackle first?`,
         timestamp: new Date(),
         chat_type: 'bb-preneur',
       };
@@ -288,7 +338,10 @@ const BBPreneur: React.FC<BBPreneurProps> = ({userProfile, sessionId}) => {
           created_at: new Date().toISOString(),
         });
 
-      if (messageError) throw messageError;
+      if (messageError) {
+        console.error('Message save error:', messageError);
+        throw messageError;
+      }
 
       // Update local sessions state
       setSessions((prev) => [
@@ -297,12 +350,14 @@ const BBPreneur: React.FC<BBPreneurProps> = ({userProfile, sessionId}) => {
           title: sessionTitle,
           timestamp: new Date(),
           messages: [welcomeMessage],
+          business_profile: businessProfile
         },
         ...prev,
       ]);
     } catch (error) {
       console.error('Error creating chat session:', error);
       setErrorMessage('Error creating chat session. Please try again.');
+      setShowBusinessForm(true);
     }
   };
 
@@ -395,25 +450,47 @@ const BBPreneur: React.FC<BBPreneurProps> = ({userProfile, sessionId}) => {
       businessIdea: '',
       currentStage: '',
       industryFocus: '',
+      industrySubFocus: '',
       targetAudience: '',
-      uniqueValue: '',
+      businessLocation: '',
+      deploymentType: [],
       budgetRange: '',
       teamSize: '',
       experienceLevel: '',
-      goals: '',
+      assistanceType: 'Idea Validation',
       mode: 'Idea Validation'
     });
     setErrorMessage('');
   };
 
-  // Switch chat session
-  const switchToSession = (sessionId: string) => {
+  // Switch chat session - FIXED VERSION
+  const switchToSession = async (sessionId: string) => {
     const session = sessions.find((s) => s.id === sessionId);
     if (session) {
       setCurrentSessionId(sessionId);
       setMessages(session.messages);
       setShowBusinessForm(false);
       setErrorMessage('');
+      
+      // Load business profile from session data
+      if (session.business_profile) {
+        setBusinessProfile(session.business_profile);
+      } else {
+        // Fallback: try to load from database
+        try {
+          const { data: sessionData, error } = await supabase
+            .from('chat_sessions')
+            .select('business_profile')
+            .eq('id', sessionId)
+            .single();
+
+          if (!error && sessionData?.business_profile) {
+            setBusinessProfile(sessionData.business_profile);
+          }
+        } catch (error) {
+          console.error('Error loading business profile:', error);
+        }
+      }
     }
   };
 
@@ -506,6 +583,48 @@ const BBPreneur: React.FC<BBPreneurProps> = ({userProfile, sessionId}) => {
             border: none;
             font-size: 1.2rem;
           }
+          .other-popup {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+          }
+          .other-popup-content {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 400px;
+          }
+          .other-popup-content input {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+          }
+          .other-popup-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+          }
+          .checkbox-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 5px;
+          }
+          .checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+          }
           
           @media (max-width: 768px) {
             .chatbot-tagline {
@@ -514,6 +633,32 @@ const BBPreneur: React.FC<BBPreneurProps> = ({userProfile, sessionId}) => {
           }
         `}
       </style>
+      
+      {/* Other Input Popup */}
+      {showOtherPopup.show && (
+        <div className="other-popup">
+          <div className="other-popup-content">
+            <h3>Specify {showOtherPopup.field}</h3>
+            <input
+              type="text"
+              value={showOtherPopup.value}
+              onChange={(e) => setShowOtherPopup(prev => ({...prev, value: e.target.value}))}
+              placeholder={`Enter your ${showOtherPopup.field.toLowerCase()}`}
+              autoFocus
+              onKeyPress={(e) => {
+                if (e.key === 'Enter') {
+                  handleOtherInput(showOtherPopup.value);
+                }
+              }}
+            />
+            <div className="other-popup-buttons">
+              <button onClick={() => setShowOtherPopup({field: '', show: false, value: ''})}>Cancel</button>
+              <button onClick={() => handleOtherInput(showOtherPopup.value)}>Save</button>
+            </div>
+          </div>
+        </div>
+      )}
+      
       <div className={`bb-preneur-wrapper ${theme}`}>
         <div className="background-container">
           {theme === 'light' ? (
@@ -611,11 +756,11 @@ const BBPreneur: React.FC<BBPreneurProps> = ({userProfile, sessionId}) => {
                   <div className="business-profile-header">
                     <div className="profile-summary">
                       <h3>Venture: {businessProfile.businessIdea}</h3>
-                      <p>{businessProfile.industryFocus} • {businessProfile.currentStage} • {businessProfile.mode}</p>
+                      <p>{businessProfile.industryFocus} • {businessProfile.currentStage} • {businessProfile.assistanceType}</p>
                       <div className="profile-tags">
-                        <span className="tag">Team: {businessProfile.teamSize || 'Not specified'}</span>
+                        <span className="tag">Location: {businessProfile.businessLocation || 'Not specified'}</span>
+                        <span className="tag">Deployment: {businessProfile.deploymentType.join(', ') || 'Not specified'}</span>
                         <span className="tag">Budget: {businessProfile.budgetRange || 'Not specified'}</span>
-                        <span className="tag">Experience: {businessProfile.experienceLevel || 'Not specified'}</span>
                       </div>
                     </div>
                     <button onClick={handleEditBusinessProfile} className="edit-profile-button">
@@ -643,11 +788,18 @@ const BBPreneur: React.FC<BBPreneurProps> = ({userProfile, sessionId}) => {
                         className="form-textarea"
                       />
                     </div>
+                    
                     <div className="form-group">
                       <label>Current Stage *</label>
                       <select
                         value={businessProfile.currentStage}
-                        onChange={(e) => handleBusinessProfileChange('currentStage', e.target.value)}
+                        onChange={(e) => {
+                          if (e.target.value === 'Other (Specify)') {
+                            handleOtherOption('currentStage', businessProfile.currentStage);
+                          } else {
+                            handleBusinessProfileChange('currentStage', e.target.value);
+                          }
+                        }}
                         className="form-select"
                       >
                         <option value="">Select current stage</option>
@@ -656,11 +808,18 @@ const BBPreneur: React.FC<BBPreneurProps> = ({userProfile, sessionId}) => {
                         ))}
                       </select>
                     </div>
+                    
                     <div className="form-group">
                       <label>Industry Focus *</label>
                       <select
                         value={businessProfile.industryFocus}
-                        onChange={(e) => handleBusinessProfileChange('industryFocus', e.target.value)}
+                        onChange={(e) => {
+                          if (e.target.value === 'Other (Specify)') {
+                            handleOtherOption('industryFocus', businessProfile.industryFocus);
+                          } else {
+                            handleBusinessProfileChange('industryFocus', e.target.value);
+                          }
+                        }}
                         className="form-select"
                       >
                         <option value="">Select industry</option>
@@ -669,6 +828,18 @@ const BBPreneur: React.FC<BBPreneurProps> = ({userProfile, sessionId}) => {
                         ))}
                       </select>
                     </div>
+                    
+                    <div className="form-group">
+                      <label>Industry Sub-Focus / Niche</label>
+                      <input
+                        type="text"
+                        value={businessProfile.industrySubFocus}
+                        onChange={(e) => handleBusinessProfileChange('industrySubFocus', e.target.value)}
+                        placeholder="e.g., Music Production, Fashion Design, SaaS for Healthcare..."
+                        className="form-input"
+                      />
+                    </div>
+                    
                     <div className="form-group full-width">
                       <label>Target Audience</label>
                       <input
@@ -679,18 +850,55 @@ const BBPreneur: React.FC<BBPreneurProps> = ({userProfile, sessionId}) => {
                         className="form-input"
                       />
                     </div>
+                    
+                    <div className="form-group full-width">
+                      <label>Business Location</label>
+                      <input
+                        type="text"
+                        value={businessProfile.businessLocation}
+                        onChange={(e) => handleBusinessProfileChange('businessLocation', e.target.value)}
+                        placeholder="City, State, Country - helps understand local market context"
+                        className="form-input"
+                      />
+                    </div>
+                    
+                    <div className="form-group full-width">
+                      <label>Deployment Type</label>
+                      <div className="checkbox-group">
+                        {deploymentTypeOptions.map((option) => (
+                          <div key={option} className="checkbox-item">
+                            <input
+                              type="checkbox"
+                              id={`deployment-${option}`}
+                              checked={businessProfile.deploymentType.includes(option)}
+                              onChange={() => handleDeploymentTypeChange(option)}
+                            />
+                            <label htmlFor={`deployment-${option}`}>{option}</label>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                    
                     <div className="form-group">
-                      <label>Focus Mode</label>
+                      <label>What Do You Want Me to Do? *</label>
                       <select
-                        value={businessProfile.mode}
-                        onChange={(e) => handleBusinessProfileChange('mode', e.target.value)}
+                        value={businessProfile.assistanceType}
+                        onChange={(e) => {
+                          if (e.target.value === 'Other (Specify)') {
+                            handleOtherOption('assistanceType', businessProfile.assistanceType);
+                          } else {
+                            handleBusinessProfileChange('assistanceType', e.target.value);
+                          }
+                        }}
                         className="form-select"
                       >
-                        {modeOptions.map((option) => (
+                        <option value="">Select focus area</option>
+                        {assistanceTypeOptions.map((option) => (
                           <option key={option} value={option}>{option}</option>
                         ))}
                       </select>
                     </div>
+                    
                     <div className="form-group">
                       <label>Team Size</label>
                       <select
@@ -704,6 +912,7 @@ const BBPreneur: React.FC<BBPreneurProps> = ({userProfile, sessionId}) => {
                         ))}
                       </select>
                     </div>
+                    
                     <div className="form-group">
                       <label>Budget Range</label>
                       <select
@@ -717,11 +926,18 @@ const BBPreneur: React.FC<BBPreneurProps> = ({userProfile, sessionId}) => {
                         ))}
                       </select>
                     </div>
+                    
                     <div className="form-group">
                       <label>Experience Level</label>
                       <select
                         value={businessProfile.experienceLevel}
-                        onChange={(e) => handleBusinessProfileChange('experienceLevel', e.target.value)}
+                        onChange={(e) => {
+                          if (e.target.value === 'Other (Specify)') {
+                            handleOtherOption('experienceLevel', businessProfile.experienceLevel);
+                          } else {
+                            handleBusinessProfileChange('experienceLevel', e.target.value);
+                          }
+                        }}
                         className="form-select"
                       >
                         <option value="">Select experience level</option>
@@ -730,30 +946,10 @@ const BBPreneur: React.FC<BBPreneurProps> = ({userProfile, sessionId}) => {
                         ))}
                       </select>
                     </div>
-                    <div className="form-group full-width">
-                      <label>Unique Value Proposition</label>
-                      <textarea
-                        value={businessProfile.uniqueValue}
-                        onChange={(e) => handleBusinessProfileChange('uniqueValue', e.target.value)}
-                        placeholder="What makes your business different? Why should customers choose you?"
-                        rows={2}
-                        className="form-textarea"
-                      />
-                    </div>
-                    <div className="form-group full-width">
-                      <label>Business Goals & Objectives</label>
-                      <textarea
-                        value={businessProfile.goals}
-                        onChange={(e) => handleBusinessProfileChange('goals', e.target.value)}
-                        placeholder="What do you want to achieve in the next 3-6 months?"
-                        rows={3}
-                        className="form-textarea"
-                      />
-                    </div>
                   </div>
                   <div className="form-actions">
                     <button onClick={handleSubmitBusinessProfile} className="submit-button">
-                      Launch Venture
+                      🚀 Launch Venture
                     </button>
                   </div>
                 </div>
@@ -762,9 +958,9 @@ const BBPreneur: React.FC<BBPreneurProps> = ({userProfile, sessionId}) => {
                   {messages.length === 0 ? (
                     <div className="welcome-message">
                       <div className="welcome-icon">🚀🌟</div>
-                      <h3>Welcome to BB Preneur!</h3>
-                      <p>I'm here to help you transform "{businessProfile.businessIdea}" into a thriving business.</p>
-                      <p>As your visionary mentor and creative strategist, I'll guide you through {businessProfile.mode}.</p>
+                      <h3>Ready to transform your venture!</h3>
+                      <p>I'm excited to help you with "{businessProfile.businessIdea}".</p>
+                      <p>As your visionary mentor and creative strategist, I'll guide you through {businessProfile.assistanceType}.</p>
                       <p>What specific challenge would you like to tackle first?</p>
                     </div>
                   ) : (

@@ -13,6 +13,7 @@ interface ChatSession {
   title: string;
   timestamp: Date;
   messages: ChatMessageType[];
+  professional_profile?: ProfessionalProfile;
 }
 
 interface ProfessionalProfile {
@@ -23,7 +24,6 @@ interface ProfessionalProfile {
   position: string;
   professionalBody: string;
   mode: string;
-  problem: string;
   careerGoals?: string;
   strengths?: string;
   developmentAreas?: string;
@@ -49,7 +49,6 @@ const ProMentor: React.FC<ProMentorProps> = ({userProfile, sessionId}) => {
     position: '',
     professionalBody: '',
     mode: '',
-    problem: '',
     careerGoals: '',
     strengths: '',
     developmentAreas: '',
@@ -124,6 +123,7 @@ const ProMentor: React.FC<ProMentorProps> = ({userProfile, sessionId}) => {
                 title: session.title,
                 timestamp: new Date(session.created_at),
                 messages,
+                professional_profile: session.professional_profile || undefined
               };
             })
           );
@@ -138,11 +138,6 @@ const ProMentor: React.FC<ProMentorProps> = ({userProfile, sessionId}) => {
 
     loadSessions();
   }, []);
-
-  // Toggle theme
-  const toggleTheme = () => {
-    setTheme((prevTheme) => prevTheme === 'light' ? 'dark' : 'light');
-  };
 
   // Generate chat title from first message
   const generateChatTitle = (firstMessage: string): string => {
@@ -182,10 +177,10 @@ const ProMentor: React.FC<ProMentorProps> = ({userProfile, sessionId}) => {
     }));
   };
 
-  // Handle professional profile submission
+  // Handle professional profile submission - FIXED VERSION
   const handleSubmitProfessionalProfile = async () => {
-    if (!professionalProfile.name.trim() || !professionalProfile.workplace.trim() || !professionalProfile.mode.trim() || !professionalProfile.problem.trim()) {
-      setErrorMessage('Please fill in at least name, workplace, mode, and problem fields.');
+    if (!professionalProfile.name.trim() || !professionalProfile.workplace.trim() || !professionalProfile.mode.trim()) {
+      setErrorMessage('Please fill in at least name, workplace, and focus mode fields.');
       return;
     }
     setErrorMessage('');
@@ -196,23 +191,29 @@ const ProMentor: React.FC<ProMentorProps> = ({userProfile, sessionId}) => {
       const {data: {user}} = await supabase.auth.getUser();
       if (!user) {
         setErrorMessage('User not authenticated');
+        setShowProfileForm(true);
         return;
       }
 
       const sessionTitle = `Pro Mentor - ${professionalProfile.name}`;
       
-      // Insert and get the returned session ID
+      // Insert with professional_profile data
       const {data: newSession, error: sessionError} = await supabase
         .from('chat_sessions')
         .insert({
           user_id: user.id,
           title: sessionTitle,
           chat_type: 'pro-mentor',
+          professional_profile: professionalProfile
         })
         .select()
         .single();
 
-      if (sessionError) throw sessionError;
+      if (sessionError) {
+        console.error('Session creation error:', sessionError);
+        throw sessionError;
+      }
+      
       if (!newSession) throw new Error('Failed to create session');
 
       // Use the database-generated session ID
@@ -222,7 +223,9 @@ const ProMentor: React.FC<ProMentorProps> = ({userProfile, sessionId}) => {
       const welcomeMessage: ChatMessageType = {
         id: Date.now().toString(),
         role: 'assistant',
-        content: `Thank you for sharing your professional profile, ${professionalProfile.name}. I'm ready to help you with **${professionalProfile.mode}**. Let's work on: "${professionalProfile.problem}"`,
+        content: `Thank you for sharing your professional profile, ${professionalProfile.name}. I'm ready to help you with **${professionalProfile.mode}**. 
+
+To get started, could you tell me about a specific challenge or goal you'd like to focus on today?`,
         timestamp: new Date(),
         chat_type: 'pro-mentor',
       };
@@ -239,7 +242,10 @@ const ProMentor: React.FC<ProMentorProps> = ({userProfile, sessionId}) => {
           created_at: new Date().toISOString(),
         });
 
-      if (messageError) throw messageError;
+      if (messageError) {
+        console.error('Message save error:', messageError);
+        throw messageError;
+      }
 
       // Update local sessions state
       setSessions((prev) => [
@@ -248,12 +254,14 @@ const ProMentor: React.FC<ProMentorProps> = ({userProfile, sessionId}) => {
           title: sessionTitle,
           timestamp: new Date(),
           messages: [welcomeMessage],
+          professional_profile: professionalProfile
         },
         ...prev,
       ]);
     } catch (error) {
       console.error('Error creating chat session:', error);
       setErrorMessage('Error creating chat session. Please try again.');
+      setShowProfileForm(true);
     }
   };
 
@@ -351,7 +359,6 @@ const ProMentor: React.FC<ProMentorProps> = ({userProfile, sessionId}) => {
       position: '',
       professionalBody: '',
       mode: '',
-      problem: '',
       careerGoals: '',
       strengths: '',
       developmentAreas: '',
@@ -359,14 +366,34 @@ const ProMentor: React.FC<ProMentorProps> = ({userProfile, sessionId}) => {
     setErrorMessage('');
   };
 
-  // Switch chat session
-  const switchToSession = (sessionId: string) => {
+  // Switch chat session - FIXED VERSION
+  const switchToSession = async (sessionId: string) => {
     const session = sessions.find((s) => s.id === sessionId);
     if (session) {
       setCurrentSessionId(sessionId);
       setMessages(session.messages);
       setShowProfileForm(false);
       setErrorMessage('');
+      
+      // Load professional profile from session data
+      if (session.professional_profile) {
+        setProfessionalProfile(session.professional_profile);
+      } else {
+        // Fallback: try to load from database
+        try {
+          const { data: sessionData, error } = await supabase
+            .from('chat_sessions')
+            .select('professional_profile')
+            .eq('id', sessionId)
+            .single();
+
+          if (!error && sessionData?.professional_profile) {
+            setProfessionalProfile(sessionData.professional_profile);
+          }
+        } catch (error) {
+          console.error('Error loading professional profile:', error);
+        }
+      }
     }
   };
 
@@ -503,12 +530,12 @@ const ProMentor: React.FC<ProMentorProps> = ({userProfile, sessionId}) => {
             {sidebarOpen && (
               <>
                 <button className="new-chat-btn" onClick={createNewChat}>
-                  ➕ New Chat
+                  ➕ New Session
                 </button>
                 <div className="search-container">
                   <input
                     type="text"
-                    placeholder="Search chats..."
+                    placeholder="Search sessions..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     className="search-input"
@@ -566,9 +593,11 @@ const ProMentor: React.FC<ProMentorProps> = ({userProfile, sessionId}) => {
                       <h3>{professionalProfile.name}</h3>
                       <p>{professionalProfile.position} • {professionalProfile.department} • {professionalProfile.workplace}</p>
                       <div className="profile-tags">
-                        <span className="tag">Mode: {professionalProfile.mode}</span>
+                        <span className="tag">Focus: {professionalProfile.mode}</span>
                         <span className="tag">Background: {professionalProfile.background}</span>
-                        <span className="tag">Body: {professionalProfile.professionalBody}</span>
+                        {professionalProfile.professionalBody && (
+                          <span className="tag">Body: {professionalProfile.professionalBody}</span>
+                        )}
                       </div>
                     </div>
                     <button onClick={handleEditProfessionalProfile} className="edit-profile-button">
@@ -661,18 +690,6 @@ const ProMentor: React.FC<ProMentorProps> = ({userProfile, sessionId}) => {
                       </select>
                     </div>
                     
-                    {/* Enhanced Problem Description */}
-                    <div className="form-group full-width">
-                      <label>Tell me the Problem/Challenge *</label>
-                      <textarea
-                        value={professionalProfile.problem}
-                        onChange={(e) => handleProfessionalProfileChange('problem', e.target.value)}
-                        placeholder="Describe your professional challenge, goal, or area where you need guidance..."
-                        rows={3}
-                        className="form-textarea"
-                      />
-                    </div>
-                    
                     {/* Optional Enhanced Fields */}
                     <div className="form-group full-width">
                       <label>Career Goals & Aspirations (Optional)</label>
@@ -720,8 +737,7 @@ const ProMentor: React.FC<ProMentorProps> = ({userProfile, sessionId}) => {
                       <div className="welcome-icon">💼✨</div>
                       <h3>Welcome to Pro Mentor!</h3>
                       <p>I'm here to help you with <strong>{professionalProfile.mode}</strong>.</p>
-                      <p>Let's work on: "{professionalProfile.problem}"</p>
-                      <p>What specific aspect would you like to explore first?</p>
+                      <p>To get started, could you tell me about a specific challenge or goal you'd like to focus on today?</p>
                     </div>
                   ) : (
                     messages.map((message) => (
@@ -752,7 +768,7 @@ const ProMentor: React.FC<ProMentorProps> = ({userProfile, sessionId}) => {
                 onChange={setInput}
                 onSubmit={handleSubmit}
                 loading={isLoading}
-                placeholder={`Ask about ${professionalProfile.mode} or elaborate on your challenge...`}
+                placeholder={`Tell me about your professional challenge or goal...`}
               />
             )}
           </div>

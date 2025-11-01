@@ -40,7 +40,6 @@ export interface ChatSession {
   chat_type: string;
   created_at: Date;
 }
-
 export interface ProfessionalProfile {
   name: string;
   workplace: string;
@@ -49,9 +48,7 @@ export interface ProfessionalProfile {
   position: string;
   professionalBody: string;
   mode: string;
-  problem: string;
   careerGoals?: string;        // Optional: Specific career aspirations
-  challenges?: string;         // Optional: Current workplace challenges
   strengths?: string;          // Optional: Professional strengths
   developmentAreas?: string;   // Optional: Areas for improvement
 }
@@ -60,17 +57,33 @@ export interface MentorChatMessage extends ChatMessage {
   chat_type: 'pro-mentor';
 }
 
+// Mode options for dropdown
+export const modeOptions = [
+  'Exam Prep',
+  'Career Growth',
+  'How to Go About It',
+  'Improve My Office',
+  'Leadership Reinvention',
+  'Innovation Lab',
+  'Digital Transformation',
+  'Emotional Intelligence',
+  'Sustainability & Organizational Impact'
+];
+
+
 export interface BusinessProfile {
   businessIdea: string;
   currentStage: string;
   industryFocus: string;
+  industrySubFocus: string;
   targetAudience: string;
-  uniqueValue?: string;        // Optional: Unique value proposition
-  budgetRange?: string;        // Optional: Estimated budget range
-  teamSize?: string;           // Optional: Current team size
-  experienceLevel?: string;    // Optional: Entrepreneur experience level
-  goals?: string;              // Optional: Business goals and objectives
-  mode: string;                // Focus mode from the 10 modes
+  businessLocation: string;
+  deploymentType: string[];
+  budgetRange?: string;
+  teamSize?: string;
+  experienceLevel?: string;
+  assistanceType: string;
+  mode: string;
 }
 
 export interface PreneurChatMessage extends ChatMessage {
@@ -114,17 +127,25 @@ export const experienceLevelOptions = [
   'Other (Specify)'
 ];
 
-export const modeOptions = [
+export const assistanceTypeOptions = [
   'Idea Validation',
   'Strategy & Decision Design',
   'Marketing Strategy & Deployment Plan',
   'Product or Service Definition',
-  'Daily Tasks & Automation',
+  'Task Automation',
   'Creative Support & Copywriting Edge',
   'Analytical & Insight Metrics',
   'Mentorship & Personal Growth',
   'Innovation & Early Adoption',
-  'Organization, Productivity & Scaling Up'
+  'Organization, Productivity & Scaling',
+  'Other (Specify)'
+];
+
+export const deploymentTypeOptions = [
+  'Physical',
+  'Digital',
+  'Online',
+  'Onsite'
 ];
 
 export const teamSizeOptions = [
@@ -135,7 +156,7 @@ export const teamSizeOptions = [
 ];
 
 export const budgetRangeOptions = [
-  'Under $1,000',
+  '$50 - $1,000',
   '$1,000 - $5,000',
   '$5,000 - $20,000',
   '$20,000 - $100,000',

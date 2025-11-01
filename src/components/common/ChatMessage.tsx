@@ -1,7 +1,7 @@
-import React, { useState, useRef } from 'react';
-import { ChatMessage as ChatMessageType } from '../../types';
+import React, {useState, useRef} from 'react';
+import {ChatMessage as ChatMessageType} from '../../types';
 import MarkdownRenderer from './MarkdownRenderer';
-import { latexToSpeechText } from '../../utils/mathUtils';
+import {latexToSpeechText} from '../../utils/mathUtils';
 import '../../styles/components/ChatMessage.css';
 
 interface ChatMessageProps {
@@ -95,7 +95,7 @@ const ChatMessage: React.FC<ChatMessageProps> = ({
 
   // Split text into words for highlighting
   const getWords = (text: string): string[] => {
-    return text.split(/(\s+|[.,!?])/).filter(word => word.trim().length > 0);
+    return text.split(/(\s+|[.,!?])/).filter((word) => word.trim().length > 0);
   };
 
   // Handle TTS play, pause, and stop
@@ -158,14 +158,13 @@ const ChatMessage: React.FC<ChatMessageProps> = ({
       utterance.rate = newRate;
       utteranceRef.current = utterance;
 
-      const words = getWords(speechText);
       let currentWordIndex = 0;
 
       utterance.onboundary = (event) => {
         if (event.name === 'word') {
           setHighlightedWordIndex(currentWordIndex);
           currentWordIndex++;
-          if (currentWordIndex >= words.length) {
+          if (currentWordIndex >= getWords(speechText).length) {
             currentWordIndex = 0;
           }
         }
@@ -250,22 +249,22 @@ const ChatMessage: React.FC<ChatMessageProps> = ({
       return <MarkdownRenderer content={message.content} />;
     }
 
-    const speechText = convertToSpeechText(message.content);
-    const words = getWords(speechText);
-
     // Split markdown content into words for highlighting
-    const renderedContent = message.content.split(/(\s+|[.,!?])/).filter(word => word.trim().length > 0).map((word, index) => {
-      const isHighlighted = index === highlightedWordIndex;
-      return (
-        <span
-          key={index}
-          className={isHighlighted ? 'tts-highlight' : ''}
-          style={{ display: 'inline' }}
-        >
-          {word}
-        </span>
-      );
-    });
+    const renderedContent = message.content
+      .split(/(\s+|[.,!?])/)
+      .filter((word) => word.trim().length > 0)
+      .map((word, index) => {
+        const isHighlighted = index === highlightedWordIndex;
+        return (
+          <span
+            key={index}
+            className={isHighlighted ? 'tts-highlight' : ''}
+            style={{display: 'inline'}}
+          >
+            {word}
+          </span>
+        );
+      });
 
     return <div ref={contentRef}>{renderedContent}</div>;
   };
@@ -330,7 +329,7 @@ const ChatMessage: React.FC<ChatMessageProps> = ({
         <div className="message-footer">
           <div className="message-info">
             <span className="message-timestamp">
-              {message.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+              {message.timestamp.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})}
             </span>
             {(editCount > 0 || regenerateCount > 0) && (
               <span className="version-info">

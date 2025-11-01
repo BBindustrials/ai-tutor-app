@@ -32,9 +32,18 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
     }
   };
 
-  // Minimal preprocessing to avoid interfering with LaTeX
+  // Enhanced preprocessing to handle **text** bold and *text* italics syntax
   const preprocessContent = (content: string): string => {
     let processed = content;
+    
+    // Convert **text** pattern to Markdown bold syntax
+    // This handles various spacing patterns: **text**, ** text **, **text **, ** text**
+    processed = processed.replace(/\*\*(\s*)([^*]+?)(\s*)\*\*/g, '**$2**');
+    
+    // Convert *text* pattern to Markdown italics syntax
+    // This handles various spacing patterns: *text*, * text *, *text *, * text*
+    // The regex avoids converting standalone asterisks or mathematical usage
+    processed = processed.replace(/(?<!\w)\*(\s*)([^*\n]+?)(\s*)\*(?!\*|\w)/g, '*$2*');
     
     // Ensure proper LaTeX delimiters - convert common variations
     processed = processed.replace(/\\\[/g, '$$');
@@ -211,11 +220,14 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
 
   // Chart rendering effect
   useEffect(() => {
+    // Capture the ref value at the start of the effect so cleanup uses the same snapshot
+    const currentChartRefs = chartRefs.current;
+
     const timeoutId = setTimeout(() => {
-      chartRefs.current.forEach((canvas, chartId) => {
+      currentChartRefs.forEach((canvas, chartId) => {
         const chartMatches = content.match(/```chart\n([\s\S]*?)\n```/g);
         if (chartMatches && chartMatches.length > 0) {
-          const chartIndex = Array.from(chartRefs.current.keys()).indexOf(chartId);
+          const chartIndex = Array.from(currentChartRefs.keys()).indexOf(chartId);
           const currentChartMatch = chartMatches[chartIndex];
           
           if (currentChartMatch && canvas) {
@@ -293,7 +305,8 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
 
     return () => {
       clearTimeout(timeoutId);
-      chartRefs.current.forEach((canvas) => {
+      // Use the captured ref snapshot in cleanup
+      currentChartRefs.forEach((canvas) => {
         const chart = Chart.getChart(canvas);
         if (chart) {
           chart.destroy();

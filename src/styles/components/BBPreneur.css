@@ -1,4 +1,4 @@
-/* BBPreneur.css - Modified to match ConfusionSolver style */
+/* BBPreneur.css - Updated for new component features */
 
 /* Root variables for themes */
 .bb-preneur-wrapper {
@@ -579,6 +579,154 @@
   min-height: 80px;
 }
 
+/* Checkbox Group Styling */
+.checkbox-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.checkbox-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 6px;
+  transition: all 0.3s ease;
+}
+
+.dark .checkbox-item {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.light .checkbox-item {
+  background: rgba(0, 0, 0, 0.03);
+  border: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+.checkbox-item:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.dark .checkbox-item:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.light .checkbox-item:hover {
+  background: rgba(0, 0, 0, 0.05);
+}
+
+.checkbox-item input[type="checkbox"] {
+  margin: 0;
+  cursor: pointer;
+}
+
+.checkbox-item label {
+  margin: 0;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: normal;
+}
+
+/* Other Input Popup Styling */
+.other-popup {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.7);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 2000;
+  backdrop-filter: blur(5px);
+}
+
+.other-popup-content {
+  background: white;
+  padding: 25px;
+  border-radius: 12px;
+  width: 90%;
+  max-width: 400px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+}
+
+.dark .other-popup-content {
+  background: #2d3748;
+  color: white;
+}
+
+.light .other-popup-content {
+  background: white;
+  color: #333;
+}
+
+.other-popup-content h3 {
+  margin: 0 0 15px 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.other-popup-content input {
+  width: 100%;
+  padding: 12px;
+  margin: 10px 0;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  font-size: 14px;
+  font-family: 'Times New Roman', Times, serif;
+}
+
+.dark .other-popup-content input {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.3);
+  color: white;
+}
+
+.light .other-popup-content input {
+  background: white;
+  border-color: #ddd;
+  color: #333;
+}
+
+.other-popup-buttons {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  margin-top: 15px;
+}
+
+.other-popup-buttons button {
+  padding: 8px 16px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  transition: all 0.3s ease;
+}
+
+.other-popup-buttons button:first-child {
+  background: rgba(0, 0, 0, 0.1);
+  color: inherit;
+}
+
+.dark .other-popup-buttons button:first-child {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.other-popup-buttons button:last-child {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+}
+
+.other-popup-buttons button:hover {
+  transform: translateY(-1px);
+}
+
 .form-actions {
   grid-column: 1 / -1;
   text-align: center;
@@ -823,6 +971,16 @@
     height: 36px;
     font-size: 1.2rem;
   }
+
+  /* Mobile checkbox adjustments */
+  .checkbox-group {
+    gap: 8px;
+  }
+
+  .checkbox-item {
+    padding: 4px 8px;
+    font-size: 12px;
+  }
 }
 
 /* Extra small devices */
@@ -855,6 +1013,20 @@
 
   .chatbot-tagline {
     display: none;
+  }
+
+  /* Mobile popup adjustments */
+  .other-popup-content {
+    padding: 20px;
+    margin: 20px;
+  }
+
+  .other-popup-buttons {
+    flex-direction: column;
+  }
+
+  .other-popup-buttons button {
+    width: 100%;
   }
 }
 
