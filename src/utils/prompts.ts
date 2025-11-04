@@ -1,7 +1,5 @@
 // src/utils/prompts.ts
-import { UserProfile } from '../types';
-import { BusinessProfile } from '../types';
-import { ProfessionalProfile } from '../types';
+import { UserProfile, BusinessProfile, ProfessionalProfile, QuizQuestion } from '../types';
 
 export const getDashboardPrompt = (
   userProfile: UserProfile,
@@ -156,6 +154,74 @@ Give direct answers or textbook explanations when the learner expresses confusio
 Maintain a tone that blends patience, insight, and motivation — intelligent, warm, and a little playful.  
 Let every question feel like an invitation to think deeper, not a test of what they know.  
 `;
+
+export const getQuizPhasePrompt = (userProfile: UserProfile, specificTopic: string, areaOfStudy?: string) => `
+Generate exactly 10 multiple-choice questions about "${specificTopic}" for a ${userProfile.level} student.
+
+CRITICAL REQUIREMENTS:
+- Return ONLY a JSON array of 10 question objects
+- Each question object must have:
+  - "question": string (the question text)
+  - "options": string[] (exactly 4 options)
+  - "correctAnswer": number (0-3, index of correct option)
+  - "explanation": string (brief explanation of why the correct answer is right)
+
+QUESTION CRITERIA:
+1. Focus specifically on "${specificTopic}" within ${areaOfStudy || userProfile.area_of_study}
+2. Cover fundamental concepts that demonstrate true understanding
+3. Include 2-3 questions that test application of concepts
+4. Include 1-2 questions that require critical thinking
+5. Make options plausible but clearly distinguishable
+
+FORMAT EXAMPLE:
+[
+  {
+    "question": "What is the fundamental principle behind ${specificTopic}?",
+    "options": ["Option A", "Option B", "Option C", "Option D"],
+    "correctAnswer": 1,
+    "explanation": "This is correct because..."
+  }
+]
+
+Return ONLY the JSON array, no additional text.
+`;
+
+export const getReasoningPhasePrompt = (userProfile: UserProfile, quizQuestions: QuizQuestion[], quizScore: number, areaOfStudy?: string) => `
+STUDENT PROFILE: ${userProfile.level} student from ${userProfile.country}, studying ${areaOfStudy || userProfile.area_of_study}
+QUIZ PERFORMANCE: ${quizScore}/10 correct
+
+QUIZ RESULTS ANALYSIS:
+${quizQuestions.map((q, i) => `
+Question ${i + 1}: ${q.isCorrect ? '✅ Correct' : '❌ Incorrect'}
+${q.userAnswer !== undefined ? `Student's answer: ${String.fromCharCode(65 + q.userAnswer)}. ${q.options[q.userAnswer]}` : 'Not answered'}
+Correct answer: ${String.fromCharCode(65 + q.correctAnswer)}. ${q.options[q.correctAnswer]}
+Explanation: ${q.explanation}
+`).join('\n')}
+
+YOUR MISSION AS SOCRATIC TUTOR:
+Guide this learner toward true mastery using MIT-inspired principles: "Precision + Playfulness = True Innovation"
+
+PHASE 1: GAP ANALYSIS
+- Identify the 2-3 most significant conceptual gaps revealed by the quiz
+- Connect these gaps to real-world implications in ${areaOfStudy || userProfile.area_of_study}
+
+PHASE 2: CREATIVE PROVOCATION
+- Spark curiosity about how these concepts could be bent or reimagined
+- Suggest a "crazy but ethical" invention or idea that addresses the gaps
+- Connect to tangible real-world problems people face
+
+PHASE 3: SOCRATIC GUIDANCE
+Ask 2-3 powerful questions that:
+1. Challenge assumptions about the misunderstood concepts
+2. Explore what would happen if we "broke the rules" intelligently
+3. Connect to innovative applications that could help real people
+
+TONE: Intellectual curiosity + playful rebellion + deep respect for mastery
+APPROACH: Respectful rule-breaking that demonstrates true understanding
+
+Start with a brief analysis of their performance, then introduce one provocative idea, and end with your Socratic questions.
+`;
+
 
 // src/utils/prompts.ts - Update the Adaptive tutor prompt
 export const getAdaptiveTutorPrompt = (userProfile: UserProfile, topic: string, difficulty: string, learningHistory: string, areaOfStudy?: string) => `

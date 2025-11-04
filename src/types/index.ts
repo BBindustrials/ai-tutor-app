@@ -70,6 +70,16 @@ export const modeOptions = [
   'Sustainability & Organizational Impact'
 ];
 
+// Add this to your types.ts file
+export interface QuizQuestion {
+  id: string;
+  question: string;
+  options: string[];
+  correctAnswer: number;
+  explanation: string;
+  userAnswer?: number;
+  isCorrect?: boolean;
+}
 
 export interface BusinessProfile {
   businessIdea: string;

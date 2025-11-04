@@ -1,10 +1,10 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { callOpenRouterApi } from '../../services/openrouterApi';
 import { UserProfile, ChatMessage as ChatMessageType } from '../../types';
-import { getSocraticTutorPrompt } from '../../utils/prompts';
+import { getSocraticTutorPrompt, getQuizPhasePrompt, getReasoningPhasePrompt } from '../../utils/prompts';
 import { supabase } from '../../services/supabase';
 import ChatMessage from '../common/ChatMessage';
-import InputField from '../common/InputField'; // Import InputField component
+import InputField from '../common/InputField';
 import { validateLaTeX } from '../../utils/mathUtils';
 import { debounce } from 'lodash';
 import { useTTS } from '../../contexts/TTSContext';
@@ -18,10 +18,22 @@ interface ChatSession {
   isTemporary?: boolean;
 }
 
+interface QuizQuestion {
+  id: string;
+  question: string;
+  options: string[];
+  correctAnswer: number;
+  explanation: string;
+  userAnswer?: number;
+  isCorrect?: boolean;
+}
+
 interface SocraticTutorProps {
   userProfile: UserProfile;
   sessionId?: string;
 }
+
+type TutorMode = 'quiz' | 'reasoning';
 
 const SocraticTutor: React.FC<SocraticTutorProps> = ({ userProfile, sessionId }) => {
   const [sessions, setSessions] = useState<ChatSession[]>([]);
@@ -35,6 +47,13 @@ const SocraticTutor: React.FC<SocraticTutorProps> = ({ userProfile, sessionId })
   const [searchQuery, setSearchQuery] = useState('');
   const [errorMessage, setErrorMessage] = useState<string>('');
   const [theme, setTheme] = useState<'light' | 'dark'>('dark');
+  const [tutorMode, setTutorMode] = useState<TutorMode>('reasoning');
+  const [quizQuestions, setQuizQuestions] = useState<QuizQuestion[]>([]);
+  const [currentQuizIndex, setCurrentQuizIndex] = useState<number>(0);
+  const [quizCompleted, setQuizCompleted] = useState<boolean>(false);
+  const [quizScore, setQuizScore] = useState<number>(0);
+  const [quizTopic, setQuizTopic] = useState<string>('');
+  const [isAnalyzingQuiz, setIsAnalyzingQuiz] = useState<boolean>(false);
 
   const { speak, isMessageSpeaking } = useTTS();
 
@@ -384,6 +403,214 @@ Remember to ONLY ask thought-provoking questions, never give direct answers. Use
     }
   };
 
+  // Generate quiz questions based on specific topic
+  const generateQuizQuestions = async () => {
+    if (!quizTopic.trim()) {
+      setErrorMessage('Please enter a specific topic for the quiz.');
+      return;
+    }
+
+    setIsLoading(true);
+    setErrorMessage('');
+
+    try {
+      const effectiveAreaOfStudy = getEffectiveAreaOfStudy();
+      const prompt = getQuizPhasePrompt(userProfile, quizTopic, effectiveAreaOfStudy);
+      
+      const systemMessage = `You are a Socratic Tutor AI in Quiz Mode. Generate exactly 10 multiple-choice questions in JSON format about the specific topic provided.`;
+
+      const response = await callOpenRouterApi(prompt, userProfile, systemMessage);
+      
+      // Parse the JSON response to extract questions
+      try {
+        const parsedResponse = JSON.parse(response);
+        const questions: QuizQuestion[] = parsedResponse.questions || parsedResponse;
+        
+        if (questions.length > 0) {
+          setQuizQuestions(questions);
+          setCurrentQuizIndex(0);
+          setQuizCompleted(false);
+          setQuizScore(0);
+          
+          // Save quiz session
+          await saveQuizSession(quizTopic);
+        } else {
+          throw new Error('No questions generated');
+        }
+      } catch (parseError) {
+        console.error('Error parsing quiz questions:', parseError);
+        setErrorMessage('Failed to generate quiz questions. Please try again.');
+      }
+    } catch (error) {
+      console.error('Error generating quiz:', error);
+      setErrorMessage('Failed to generate quiz. Please try again.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Save quiz session to chat history
+  const saveQuizSession = async (topic: string) => {
+    const quizTitle = `Quiz: ${topic}`;
+    
+    // Create a temporary session for the quiz
+    const tempSession: ChatSession = {
+      id: `quiz-${Date.now()}`,
+      title: quizTitle,
+      timestamp: new Date(),
+      messages: [],
+      isTemporary: true,
+    };
+
+    // Save the session
+    const savedSession = await saveChatSession(tempSession);
+    if (savedSession) {
+      setSessions(prev => [savedSession, ...prev]);
+      setCurrentSessionId(savedSession.id);
+      setMessages([]);
+    }
+  };
+
+  // Handle quiz answer submission
+  const handleQuizAnswer = (selectedOption: number) => {
+    if (quizCompleted || !quizQuestions[currentQuizIndex]) return;
+
+    const updatedQuestions = [...quizQuestions];
+    const currentQuestion = updatedQuestions[currentQuizIndex];
+    
+    currentQuestion.userAnswer = selectedOption;
+    currentQuestion.isCorrect = selectedOption === currentQuestion.correctAnswer;
+    
+    if (currentQuestion.isCorrect) {
+      setQuizScore(prev => prev + 1);
+    }
+
+    setQuizQuestions(updatedQuestions);
+
+    // Move to next question or complete quiz
+    if (currentQuizIndex < quizQuestions.length - 1) {
+      setCurrentQuizIndex(prev => prev + 1);
+    } else {
+      setQuizCompleted(true);
+      // Generate AI-powered analysis
+      generateQuizAnalysis();
+    }
+  };
+
+  // Generate AI-powered quiz analysis
+  const generateQuizAnalysis = async () => {
+    setIsAnalyzingQuiz(true);
+    setErrorMessage('');
+
+    try {
+      const effectiveAreaOfStudy = getEffectiveAreaOfStudy();
+      const prompt = getReasoningPhasePrompt(userProfile, quizQuestions, quizScore, effectiveAreaOfStudy);
+      
+      const systemMessage = `You are a Socratic Tutor AI analyzing quiz results. Provide deep insights and creative guidance following the MIT-inspired principles.`;
+
+      const response = await callOpenRouterApi(prompt, userProfile, systemMessage);
+      const finalResponse = validateLaTeX(response);
+
+      // Create user message about quiz completion
+      const userMessage: ChatMessageType = {
+        id: Date.now().toString(),
+        role: 'user',
+        content: `I completed the quiz on "${quizTopic}" and scored ${quizScore}/10`,
+        timestamp: new Date(),
+        chat_type: 'socratic-tutor',
+      };
+
+      // Create AI analysis message
+      const analysisMessage: ChatMessageType = {
+        id: (Date.now() + 1).toString(),
+        role: 'assistant',
+        content: finalResponse,
+        timestamp: new Date(),
+        chat_type: 'socratic-tutor',
+      };
+
+      const newMessages = [...messages, userMessage, analysisMessage];
+      setMessages(newMessages);
+
+      // Save to session
+      setSessions(prev => prev.map(session => 
+        session.id === currentSessionId 
+          ? { ...session, messages: newMessages }
+          : session
+      ));
+
+      // Save to database if not temporary session
+      if (!currentSessionId.startsWith('temp-') && !currentSessionId.startsWith('quiz-')) {
+        await saveChatMessage(currentSessionId, 'user', userMessage.content);
+        await saveChatMessage(currentSessionId, 'assistant', finalResponse);
+      }
+    } catch (error) {
+      console.error('Error generating analysis:', error);
+      setErrorMessage('Failed to generate AI analysis. Please try again.');
+      
+      // Fallback to basic analysis
+      const fallbackAnalysis = getBasicQuizAnalysis();
+      const userMessage: ChatMessageType = {
+        id: Date.now().toString(),
+        role: 'user',
+        content: `I completed the quiz on "${quizTopic}" and scored ${quizScore}/10`,
+        timestamp: new Date(),
+        chat_type: 'socratic-tutor',
+      };
+
+      const fallbackMessage: ChatMessageType = {
+        id: (Date.now() + 1).toString(),
+        role: 'assistant',
+        content: fallbackAnalysis,
+        timestamp: new Date(),
+        chat_type: 'socratic-tutor',
+      };
+
+      const newMessages = [...messages, userMessage, fallbackMessage];
+      setMessages(newMessages);
+    } finally {
+      setIsAnalyzingQuiz(false);
+    }
+  };
+
+  // Basic fallback analysis
+  const getBasicQuizAnalysis = () => {
+    const incorrectQuestions = quizQuestions.filter(q => !q.isCorrect);
+    let analysis = `🎯 Quiz Completed!\n\n**Score:** ${quizScore}/10\n**Topic:** ${quizTopic}\n\n`;
+    
+    if (quizScore >= 8) {
+      analysis += "🎉 **Excellent!** You have a strong understanding of this topic.\n\n";
+    } else if (quizScore >= 6) {
+      analysis += "👍 **Good job!** You understand the main concepts well.\n\n";
+    } else {
+      analysis += "💡 **Let's focus on improvement.** There are some key areas that need more practice.\n\n";
+    }
+
+    if (incorrectQuestions.length > 0) {
+      analysis += "**Areas to focus on:**\n\n";
+      incorrectQuestions.forEach((q, index) => {
+        analysis += `**${index + 1}. ${q.question}**\n`;
+        analysis += `   Your answer: ${q.userAnswer !== undefined ? q.options[q.userAnswer] : 'Not answered'}\n`;
+        analysis += `   Correct answer: ${q.options[q.correctAnswer]}\n`;
+        analysis += `   Explanation: ${q.explanation}\n\n`;
+      });
+    }
+
+    analysis += "**Next Steps:**\n- Review the concepts you missed\n- Try the quiz again to reinforce learning\n- Ask me questions about any confusing topics";
+    
+    return analysis;
+  };
+
+  // Reset quiz for new topic
+  const resetQuiz = useCallback(() => {
+    setQuizQuestions([]);
+    setQuizCompleted(false);
+    setQuizScore(0);
+    setCurrentQuizIndex(0);
+    setQuizTopic('');
+    setIsAnalyzingQuiz(false);
+  }, []);
+
   // Handle message submission
   const handleSubmit = async () => {
     if (!input.trim() || isLoading) return;
@@ -517,25 +744,32 @@ Remember to ONLY ask thought-provoking questions, never give direct answers. Use
   };
 
   // Create new chat session (debounced)
-  const createNewChat = useCallback(
-    debounce(async () => {
-      const tempSession: ChatSession = {
-        id: `temp-${Date.now()}`,
-        title: 'New Socratic Tutor Chat',
-        timestamp: new Date(),
-        messages: [],
-        isTemporary: true,
-      };
+  const createNewChat = useMemo(() => debounce(() => {
+    const tempSession: ChatSession = {
+      id: `temp-${Date.now()}`,
+      title: 'New Socratic Tutor Chat',
+      timestamp: new Date(),
+      messages: [],
+      isTemporary: true,
+    };
 
-      setSessions(prev => [tempSession, ...prev]);
-      setCurrentSessionId(tempSession.id);
-      setMessages([]);
-      setCustomAreaOfStudy('');
-      setOtherAreaOfStudy('');
-      setErrorMessage('');
-    }, 300),
-    []
-  );
+    setSessions(prev => [tempSession, ...prev]);
+    setCurrentSessionId(tempSession.id);
+    setMessages([]);
+    setCustomAreaOfStudy('');
+    setOtherAreaOfStudy('');
+    setErrorMessage('');
+    setTutorMode('reasoning');
+    resetQuiz();
+  }, 300), [resetQuiz]);
+
+  // cleanup debounced function on unmount
+  useEffect(() => {
+    return () => {
+      // lodash debounce exposes .cancel()
+      (createNewChat as any).cancel?.();
+    };
+  }, [createNewChat]);
 
   // Switch chat session
   const switchToSession = (sessionId: string) => {
@@ -544,6 +778,8 @@ Remember to ONLY ask thought-provoking questions, never give direct answers. Use
       setCurrentSessionId(sessionId);
       setMessages(session.messages);
       setErrorMessage('');
+      setTutorMode('reasoning');
+      resetQuiz();
     }
   };
 
@@ -591,71 +827,175 @@ Remember to ONLY ask thought-provoking questions, never give direct answers. Use
     session.title.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
+  // Render quiz interface
+  const renderQuizInterface = () => {
+    if (quizQuestions.length === 0) {
+      return (
+        <div className="quiz-start-container">
+          <div className="quiz-welcome">
+            <h3>🧠 Knowledge Check: Quiz Mode</h3>
+            <p>Test your understanding with 10 questions on a specific topic.</p>
+            
+            <div className="quiz-topic-input">
+              <input
+                type="text"
+                placeholder="Enter specific topic for quiz (e.g., 'Quantum Mechanics', 'Calculus Derivatives', 'French Revolution')"
+                value={quizTopic}
+                onChange={(e) => setQuizTopic(e.target.value)}
+                disabled={isLoading}
+                className="topic-input"
+              />
+              <button 
+                className="generate-quiz-btn"
+                onClick={generateQuizQuestions}
+                disabled={isLoading || !quizTopic.trim()}
+              >
+                {isLoading ? 'Generating Questions...' : 'Start Quiz'}
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    if (quizCompleted) {
+      // Check if we have AI analysis in messages
+      const hasAnalysis = messages.some(msg => 
+        msg.role === 'assistant' && msg.content.includes('Quiz Completed')
+      );
+
+      return (
+        <div className="quiz-completed-container">
+          <h3>🎉 Quiz Completed!</h3>
+          <div className="quiz-score">
+            Your Score: {quizScore} / {quizQuestions.length}
+          </div>
+          
+          {isAnalyzingQuiz ? (
+            <div className="quiz-analysis-loading">
+              <div className="typing-indicator">
+                <div className="typing-dots">
+                  <span></span>
+                  <span></span>
+                  <span></span>
+                </div>
+                <span className="typing-text">Analyzing your results and preparing creative insights...</span>
+              </div>
+            </div>
+          ) : hasAnalysis ? (
+            // Show the AI analysis from chat messages
+            <div className="quiz-analysis-messages">
+              {messages
+                .filter(msg => msg.role === 'assistant' && msg.content.includes('Quiz Completed'))
+                .map(message => (
+                  <div key={message.id} className="message-wrapper">
+                    <ChatMessage 
+                      message={message}
+                      onSpeak={(text) => speak(text, message.id)}
+                      isSpeaking={isMessageSpeaking(message.id)}
+                      onTryAgain={handleTryAgain}
+                      onLike={handleLike}
+                      onDislike={handleDislike}
+                      onShare={handleShare}
+                      onExportPDF={handleExportPDF}
+                    />
+                  </div>
+                ))
+              }
+            </div>
+          ) : (
+            // Fallback basic analysis
+            <div className="quiz-analysis">
+              {getBasicQuizAnalysis().split('\n').map((line, index) => (
+                <p key={index}>{line}</p>
+              ))}
+            </div>
+          )}
+          
+          <div className="quiz-actions">
+            <button 
+              className="new-quiz-btn"
+              onClick={resetQuiz}
+              disabled={isAnalyzingQuiz}
+            >
+              🆕 New Quiz on Different Topic
+            </button>
+            <button 
+              className="retry-quiz-btn"
+              onClick={() => {
+                setCurrentQuizIndex(0);
+                setQuizCompleted(false);
+                setQuizScore(0);
+                setQuizQuestions(quizQuestions.map(q => ({
+                  ...q,
+                  userAnswer: undefined,
+                  isCorrect: undefined
+                })));
+              }}
+              disabled={isAnalyzingQuiz}
+            >
+              🔄 Retry Same Quiz
+            </button>
+            <button 
+              className="switch-mode-btn"
+              onClick={() => setTutorMode('reasoning')}
+              disabled={isAnalyzingQuiz}
+            >
+              💡 Continue in Reasoning Mode
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    const currentQuestion = quizQuestions[currentQuizIndex];
+    if (!currentQuestion) return null;
+
+    return (
+      <div className="quiz-question-container">
+        <div className="quiz-header">
+          <div className="quiz-progress">
+            Question {currentQuizIndex + 1} of {quizQuestions.length}
+          </div>
+          <div className="quiz-topic">Topic: {quizTopic}</div>
+        </div>
+        <div className="quiz-question">
+          <h4>{currentQuestion.question}</h4>
+          <div className="quiz-options">
+            {currentQuestion.options.map((option, index) => (
+              <button
+                key={index}
+                className={`quiz-option ${currentQuestion.userAnswer === index ? 'selected' : ''}`}
+                onClick={() => handleQuizAnswer(index)}
+                disabled={currentQuestion.userAnswer !== undefined}
+              >
+                <span className="option-letter">{String.fromCharCode(65 + index)}</span>
+                <span className="option-text">{option}</span>
+              </button>
+            ))}
+          </div>
+          {currentQuestion.userAnswer !== undefined && (
+            <div className={`quiz-feedback ${currentQuestion.isCorrect ? 'correct' : 'incorrect'}`}>
+              {currentQuestion.isCorrect ? '✅ Correct! ' : '❌ Incorrect. '}
+              {currentQuestion.explanation}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  };
+
   return (
     <>
       <style>
         {`
-          .socratic-tutor-wrapper {
-            position: relative;
-            overflow: hidden;
-          }
-          .background-container {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            overflow: hidden;
-            z-index: -1;
-          }
-          .morning-sky {
-            width: 100%;
-            height: 100%;
-            background: linear-gradient(to bottom, #87CEEB, #E0F6FF);
-          }
-          .night-sky {
-            width: 100%;
-            height: 100%;
-            background: linear-gradient(to bottom, #001f3f, #000);
-          }
-          .socratic-tutor-wrapper.light {
-            color: black;
-          }
-          .socratic-tutor-wrapper.dark {
-            color: white;
-          }
-          .chatbot-header {
-            background: transparent !important;
+          .quiz-analysis-loading {
             text-align: center;
-            padding: 10px 0;
+            padding: 20px;
+            margin: 20px 0;
           }
-          .main-content {
-            background: transparent;
-          }
-          .sidebar {
-            background: rgba(0, 0, 0, 0.5);
-          }
-          .theme-toggle {
-            position: absolute;
-            top: 10px;
-            right: 10px;
-          }
-          .theme-toggle button {
-            padding: 5px 10px;
-            cursor: pointer;
-            background: transparent;
-            border: none;
-            font-size: 1.2rem;
-          }
-          
-          /* Mobile-specific styles */
-          @media (max-width: 768px) {
-            .chatbot-tagline {
-              display: none !important;
-            }
-            .example-questions {
-              display: none !important;
-            }
+          .quiz-analysis-messages {
+            width: 100%;
           }
         `}
       </style>
@@ -746,6 +1086,22 @@ Remember to ONLY ask thought-provoking questions, never give direct answers. Use
               <em>Guiding your learning through thoughtful questions and discovery</em>
             </p>
             
+            {/* Mode Switch */}
+            <div className="mode-switch-container">
+              <button
+                className={`mode-switch-btn ${tutorMode === 'quiz' ? 'active' : ''}`}
+                onClick={() => setTutorMode('quiz')}
+              >
+                🧠 Quiz Me
+              </button>
+              <button
+                className={`mode-switch-btn ${tutorMode === 'reasoning' ? 'active' : ''}`}
+                onClick={() => setTutorMode('reasoning')}
+              >
+                💡 Test My Reasoning
+              </button>
+            </div>
+            
             <div className="study-focus-header">
               <label className="study-focus-label">Area of Study:</label>
               <div className="study-focus-controls">
@@ -785,53 +1141,63 @@ Remember to ONLY ask thought-provoking questions, never give direct answers. Use
           </div>
 
           <div className="chat-messages-container" ref={chatContainerRef}>
-            {messages.length === 0 ? (
-              <div className="welcome-message">
-                <div className="welcome-icon">🏛️✨</div>
-                <h3>Welcome to Socratic Tutor!</h3>
-                <p>I'm here to guide your learning through thoughtful questions rather than giving direct answers.</p>
-                {/* Example questions removed as requested */}
-              </div>
+            {tutorMode === 'quiz' ? (
+              renderQuizInterface()
             ) : (
-              messages.map((message) => (
-                <div key={message.id} className="message-wrapper">
-                  <ChatMessage 
-                    message={message}
-                    onSpeak={(text) => speak(text, message.id)}
-                    isSpeaking={isMessageSpeaking(message.id)}
-                    onEdit={message.role === 'user' ? handleEditMessage : undefined}
-                    onTryAgain={message.role === 'assistant' ? handleTryAgain : undefined}
-                    onLike={message.role === 'assistant' ? handleLike : undefined}
-                    onDislike={message.role === 'assistant' ? handleDislike : undefined}
-                    onShare={handleShare}
-                    onExportPDF={handleExportPDF}
-                  />
-                </div>
-              ))
+              <>
+                {messages.length === 0 ? (
+                  <div className="welcome-message">
+                    <div className="welcome-icon">🏛️✨</div>
+                    <h3>Welcome to Socratic Tutor!</h3>
+                    <p>I'm here to guide your learning through thoughtful questions rather than giving direct answers.</p>
+                  </div>
+                ) : (
+                  messages.map((message) => (
+                    <div key={message.id} className="message-wrapper">
+                      <ChatMessage 
+                        message={message}
+                        onSpeak={(text) => speak(text, message.id)}
+                        isSpeaking={isMessageSpeaking(message.id)}
+                        onEdit={message.role === 'user' ? handleEditMessage : undefined}
+                        onTryAgain={message.role === 'assistant' ? handleTryAgain : undefined}
+                        onLike={message.role === 'assistant' ? handleLike : undefined}
+                        onDislike={message.role === 'assistant' ? handleDislike : undefined}
+                        onShare={handleShare}
+                        onExportPDF={handleExportPDF}
+                      />
+                    </div>
+                  ))
+                )}
+              </>
             )}
             
-            {isLoading && (
+            {(isLoading || isAnalyzingQuiz) && (
               <div className="typing-indicator">
                 <div className="typing-dots">
                   <span></span>
                   <span></span>
                   <span></span>
                 </div>
-                <span className="typing-text">Thinking of a question...</span>
+                <span className="typing-text">
+                  {isAnalyzingQuiz ? 'Analyzing your quiz results...' : 
+                   tutorMode === 'quiz' ? 'Generating quiz questions...' : 'Thinking of a question...'}
+                </span>
               </div>
             )}
             
             <div ref={messagesEndRef} />
           </div>
 
-          {/* Replaced input section with InputField component */}
-          <InputField
-            value={input}
-            onChange={setInput}
-            onSubmit={handleSubmit}
-            loading={isLoading}
-            placeholder="What would you like to explore or understand better? Ask me about any topic..."
-          />
+          {/* Only show input field in reasoning mode */}
+          {tutorMode === 'reasoning' && (
+            <InputField
+              value={input}
+              onChange={setInput}
+              onSubmit={handleSubmit}
+              loading={isLoading}
+              placeholder="What would you like to explore or understand better? Ask me about any topic..."
+            />
+          )}
         </div>
       </div>
     </>
