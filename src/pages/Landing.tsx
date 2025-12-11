@@ -1,169 +1,212 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { motion } from "framer-motion";
+import { useState, useEffect } from "react";
 import './Landing.css';
 
-const Landing: React.FC = () => {
-  const navigate = useNavigate();
-  const [isVisible, setIsVisible] = useState(false);
+export default function Landing() {
+    const [isVisible, setIsVisible] = useState(false);
+    
+    useEffect(() => {
+        setIsVisible(true);
+    }, []);
 
-  useEffect(() => {
-    setIsVisible(true);
-  }, []);
+    const handleNavigation = () => {
+        window.location.href = "/login";
+    };
 
-  const handleNavigation = () => {
-    navigate('/login');
-  };
+    // AI Tutor icons data
+    const tutorIcons = [
+        { name: "Confusion Solver", icon: "🤔", desc: "Breaks down difficult concepts into simple, everyday explanations you can immediately understand." },
+        { name: "Socratic Tutor", icon: "🧠", desc: "Asks guiding questions that help you develop strong reasoning and critical thinking skills." },
+        { name: "Adaptive Tutor", icon: "🔄", desc: "Adjusts explanations to your level — beginner, intermediate or advanced." },
+        { name: "Math Explainer", icon: "📐", desc: "Transforms complex mathematics into relatable, spoken, step-by-step local examples." },
+        { name: "IDD Guide", icon: "💙", desc: "Supports special learners including autism spectrum, helping them understand in a calm, structured way." },
+        { name: "Pro Mentor", icon: "💼", desc: "Helps professionals connect theory to workplace tasks, policies and productivity." },
+        { name: "BB Preneur", icon: "⭐", desc: "Your entrepreneurial strategist—validate ideas, design business models, plan marketing, and automate daily workflows." }
+    ];
 
-  const tutors = [
-    {
-      title: "Confusion Solver",
-      description:
-        "When concepts feel impossible, this tutor turns confusion into clarity using local analogies and clear storytelling.",
-      icon: "🧩",
-    },
-    {
-      title: "Socratic Tutor",
-      description:
-        "The art of learning through deep questions. It helps you reason, reflect, and discover answers that stick for life.",
-      icon: "💭",
-    },
-    {
-      title: "Adaptive Tutor",
-      description:
-        "A flexible guide that designs lessons at your pace and depth—perfect for teachers, students, and lifelong learners.",
-      icon: "⚡",
-    },
-    {
-      title: "Math Explainer",
-      description:
-        "From fractions to functions, it breaks equations into simple, step-by-step stories using clean LaTeX visuals.",
-      icon: "📊",
-    },
-    {
-      title: "Pro Mentor",
-      description:
-        "A career-minded coach for Government workers, officers, professionals, learners preping for professional exams.",
-      icon: "🎓",
-    },
-    {
-      title: "BB Preneur",
-      description:
-        "Your entrepreneurial strategist—validate ideas, design business models, plan marketing, and automate daily workflows.",
-      icon: "🚀",
-    },
-  ];
+    return (
+        <div className="landing-container">
 
-  const features = [
-    {
-      title: "For the Curious & the Bold",
-      description:
-        "Built for problem solvers, answer seekers, professionals, and entrepreneurs who want to think deeper and create impact.",
-    },
-    {
-      title: "Learn the Why. Know the How.",
-      description:
-        "We don’t just deliver answers—we help you understand why things work and how to apply them in the real world.",
-    },
-    {
-      title: "AI That Teaches Like a Human",
-      description:
-        "Our tutors use empathy, humor, and cultural relevance to explain, not overwhelm. Every chat feels like a conversation, not a lecture.",
-    },
-    {
-      title: "Real-World Problem Solving",
-      description:
-        "We bridge learning with innovation—turning classroom curiosity into professional, entrepreneurial, and life solutions.",
-    },
-  ];
+            {/* HERO SECTION with Logo */}
+            <section className="hero-section">
+                <div className={`hero-content ${isVisible ? 'fade-in' : ''}`}>
+                    {/* Logo Section */}
+                    <img src="/BB-logo.png" alt="BB-logo" className="hero-logo" />
+                    
+                    {/* Hero Title */}
+                    <div className={`hero-title ${isVisible ? 'fade-in' : ''}`}>
+                        <h1 className="main-title">
+                            <motion.span 
+                                initial={{opacity: 0, y: 40}}
+                                animate={{opacity: 1, y: 0}}
+                                transition={{duration: 0.6}}
+                                className="brand-name"
+                            >
+                                BB EDTECH AI
+                            </motion.span>
+                        </h1>
+                    </div>
 
-  return (
-    <div className="landing-container">
-      {/* Hero Section */}
-      <section className="hero-section">
-        <div className={`hero-content ${isVisible ? 'fade-in' : ''}`}>
-          <img src="/BB-logo.png" alt="BB-logo" className="hero-logo" />
-          <div className={`hero-title ${isVisible ? 'fade-in' : ''}`}>
-            <h1 className="main-title">
-              <span className="brand-name">BB EDTECH AI</span>
-            </h1>
-            <p className="hero-subtitle">
-              For the <strong>Optimistic</strong>, the <strong>Struggling</strong>, and the <strong>Crazy Learners</strong>.
-              <br />
-              <em>Learn the Why, Know the How.</em>
-            </p>
-          </div>
+                    <motion.p
+                        initial={{opacity: 0, y: 40}}
+                        animate={{opacity: 1, y: 0}}
+                        transition={{duration: 0.7}}
+                        className="hero-subtitle"
+                    >
+                        Your personal AI tutor that connects <span className="highlight-text">classroom knowledge</span> to <span className="highlight-text">real life</span>.
+                    </motion.p>
 
-          <div className={`hero-description ${isVisible ? 'slide-up' : ''}`}>
-            <p className="mission-text">
-              BB EdTech AI is your intelligent learning and innovation companion. 
-              Whether you’re mastering a subject, improving your teaching, growing your career, 
-              or building a business—our AI tutors guide you from <em>confusion to creation</em>.
-            </p>
-          </div>
+                    <motion.p
+                        initial={{opacity: 0, y: 40}}
+                        animate={{opacity: 1, y: 0}}
+                        transition={{duration: 0.8}}
+                        className="mission-text"
+                    >
+                        BB EdTech AI is your personalized AI home-lesson tutor that helps you understand complex ideas, think critically, and apply the acquired knowledge directly to your <span className="highlight-text">immediate environment</span>.
+                    </motion.p>
 
-          <button className="cta-button pulse" onClick={handleNavigation}>
-            Start Your Journey
-            <span className="button-arrow">→</span>
-          </button>
+                    {/* GET STARTED BUTTON */}
+                    <motion.button
+                        initial={{opacity: 0, y: 40}}
+                        animate={{opacity: 1, y: 0}}
+                        transition={{duration: 0.9}}
+                        onClick={handleNavigation}
+                        className="cta-button"
+                    >
+                        Get Started
+                    </motion.button>
+                </div>
+            </section>
+
+
+            {/* WHO IS IT FOR */}
+            <section className="who-section">
+                <div className="section-header">
+                    <h2 className="section-title">Who Is It For?</h2>
+                </div>
+
+                <div className="who-grid">
+                    <motion.div
+                        initial={{opacity: 0, y: 40}}
+                        whileInView={{opacity: 1, y: 0}}
+                        viewport={{once: true}}
+                        transition={{duration: 0.5}}
+                        className="who-card"
+                    >
+                        <h3>Students</h3>
+                        <p>
+                            Designed for college learners, undergraduates, postgraduates and special students who need clarity, practical understanding and stronger critical thinking.
+                        </p>
+                    </motion.div>
+
+                    <motion.div
+                        initial={{opacity: 0, y: 40}}
+                        whileInView={{opacity: 1, y: 0}}
+                        viewport={{once: true}}
+                        transition={{duration: 0.55}}
+                        className="who-card"
+                    >
+                        <h3>Office Professionals</h3>
+                        <p>
+                            Government staff, teachers and working professionals who want quick, personalized explanations and real-world application of concepts.
+                        </p>
+                    </motion.div>
+
+                    <motion.div
+                        initial={{opacity: 0, y: 40}}
+                        whileInView={{opacity: 1, y: 0}}
+                        viewport={{once: true}}
+                        transition={{duration: 0.6}}
+                        className="who-card"
+                    >
+                        <h3>Entrepreneurs</h3>
+                        <p>
+                            Business owners and startup founders who need practical guidance that connects theories and strategies to everyday African business reality.
+                        </p>
+                    </motion.div>
+                </div>
+            </section>
+
+
+            {/* HOW IT WORKS */}
+            <section className="how-it-works-section">
+                <div className="section-header">
+                    <h2 className="section-title">How It Works</h2>
+                </div>
+                <div className="how-it-works-content">
+                    <p>
+                        BB EDTECH AI explains concepts with <strong>you at the centre</strong>.
+                        It brings your environment, background and everyday experiences into the explanation — then shows you exactly how to apply that same knowledge back into your immediate world.
+                    </p>
+                </div>
+            </section>
+
+
+            {/* MEET THE TUTORS */}
+            <section className="tutors-section">
+                <div className="section-header">
+                    <h2 className="section-title">Meet Our 7 AI Tutors</h2>
+                </div>
+
+                <div className="tutors-grid">
+                    {/* First Row - 3 Tutors */}
+                    <div className="tutors-row first-row">
+                        {tutorIcons.slice(0, 3).map((tutor, index) => (
+                            <TutorCard 
+                                key={tutor.name}
+                                name={tutor.name}
+                                icon={tutor.icon}
+                                desc={tutor.desc}
+                                index={index}
+                            />
+                        ))}
+                    </div>
+                    
+                    {/* Second Row - 4 Tutors */}
+                    <div className="tutors-row second-row">
+                        {tutorIcons.slice(3, 7).map((tutor, index) => (
+                            <TutorCard 
+                                key={tutor.name}
+                                name={tutor.name}
+                                icon={tutor.icon}
+                                desc={tutor.desc}
+                                index={index + 3}
+                            />
+                        ))}
+                    </div>
+                </div>
+            </section>
+
+
+            {/* SIMPLE FOOTER */}
+            <footer className="simple-footer">
+                <div className="footer-content">
+                    <p className="footer-copyright">© {new Date().getFullYear()} BB EDTECH AI. All rights reserved.</p>
+                    <button
+                        onClick={handleNavigation}
+                        className="footer-login-button"
+                    >
+                        Login
+                    </button>
+                </div>
+            </footer>
         </div>
-      </section>
+    );
+}
 
-      {/* Features Section */}
-      <section className="features-section">
-        <div className="section-header">
-          <h2 className="section-title">
-            <span className="star-emoji">🌍</span> What Makes BB EdTech Different
-          </h2>
-        </div>
-
-        <div className="features-grid">
-          {features.map((feature, index) => (
-            <div
-              key={index}
-              className={`feature-card slide-in-${index % 2 === 0 ? 'left' : 'right'}`}
-            >
-              <h3 className="feature-title">{feature.title}</h3>
-              <p className="feature-description">{feature.description}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Tutors Section */}
-      <section className="tutors-section">
-        <div className="section-header">
-          <h2 className="section-title">
-            <span className="robot-emoji">🤖</span> Meet the BB EdTech Tutors
-          </h2>
-        </div>
-
-        <div className="tutors-grid">
-          {tutors.map((tutor, index) => (
-            <div key={index} className="tutor-card hover-lift">
-              <div className="tutor-icon">{tutor.icon}</div>
-              <h3 className="tutor-title">{tutor.title}</h3>
-              <p className="tutor-description">{tutor.description}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* CTA Section */}
-      <section className="final-cta-section">
-        <div className="cta-content">
-          <h2 className="cta-title">
-            <span className="rocket-emoji">🚀</span> Ready to Build, Learn & Innovate?
-          </h2>
-          <p className="cta-tagline">
-            Join thousands of learners and creators turning knowledge into power with BB EDTECH AI.
-          </p>
-          <button className="final-cta-button glow" onClick={handleNavigation}>
-            Login to Begin
-          </button>
-        </div>
-      </section>
-    </div>
-  );
-};
-
-export default Landing;
+// Updated Tutor Card Component
+function TutorCard({ name, icon, desc, index }: { name: string; icon: string; desc: string; index: number }) {
+    return (
+        <motion.div
+            initial={{ opacity: 0, y: 40 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.55, delay: index * 0.1 }}
+            className="tutor-card"
+        >
+            <div className="tutor-icon">{icon}</div>
+            <h3 className="tutor-title">{name}</h3>
+            <p className="tutor-description">{desc}</p>
+        </motion.div>
+    );
+}

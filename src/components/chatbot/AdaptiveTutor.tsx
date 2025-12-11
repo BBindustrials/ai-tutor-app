@@ -1,14 +1,26 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { callOpenRouterApi } from '../../services/openrouterApi';
-import { UserProfile, ChatMessage as ChatMessageType } from '../../types';
-import { getAdaptiveTutorPrompt } from '../../utils/prompts';
-import { supabase } from '../../services/supabase';
+import React, {useState, useEffect, useRef, useCallback} from 'react';
+import {callOpenRouterApi} from '../../services/openrouterApi';
+import {UserProfile, ChatMessage as ChatMessageType} from '../../types';
+import {getAdaptiveTutorQuizPrompt, getAdaptiveTutorLessonPrompt} from '../../utils/prompts';
+import {supabase} from '../../services/supabase';
 import ChatMessage from '../common/ChatMessage';
-import InputField from '../common/InputField'; // Import InputField component
-import { validateLaTeX } from '../../utils/mathUtils';
-import { debounce } from 'lodash';
-import { useTTS } from '../../contexts/TTSContext';
+import InputField from '../common/InputField';
+import {validateLaTeX} from '../../utils/mathUtils';
+import {useTTS} from '../../contexts/TTSContext';
 import '../../styles/components/AdaptiveTutor.css';
+
+interface QuizQuestion {
+  question: string;
+  options: string[];
+  correctAnswer: number;
+}
+
+interface QuizState {
+  questions: QuizQuestion[];
+  currentQuestion: number;
+  answers: number[];
+  isComplete: boolean;
+}
 
 interface ChatSession {
   id: string;
@@ -17,6 +29,8 @@ interface ChatSession {
   messages: ChatMessageType[];
   difficulty: 'beginner' | 'intermediate' | 'advanced';
   isTemporary?: boolean;
+  quiz_completed?: boolean;
+  quiz_results?: string;
 }
 
 interface AdaptiveTutorProps {
@@ -24,49 +38,52 @@ interface AdaptiveTutorProps {
   sessionId?: string;
 }
 
-const AdaptiveTutor: React.FC<AdaptiveTutorProps> = ({ userProfile, sessionId }) => {
+const AdaptiveTutor: React.FC<AdaptiveTutorProps> = ({userProfile, sessionId}) => {
   const [sessions, setSessions] = useState<ChatSession[]>([]);
   const [currentSessionId, setCurrentSessionId] = useState<string>('');
   const [messages, setMessages] = useState<ChatMessageType[]>([]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [customAreaOfStudy, setCustomAreaOfStudy] = useState('');
-  const [otherAreaOfStudy, setOtherAreaOfStudy] = useState('');
+  const [customAreaOfStudy] = useState('');
+  const [otherAreaOfStudy] = useState('');
   const [difficulty, setDifficulty] = useState<'beginner' | 'intermediate' | 'advanced'>('intermediate');
   const [sidebarOpen, setSidebarOpen] = useState(window.innerWidth > 768);
   const [searchQuery, setSearchQuery] = useState('');
   const [errorMessage, setErrorMessage] = useState<string>('');
   const [theme, setTheme] = useState<'light' | 'dark'>('dark');
+  
+  // Quiz-specific states
+  const [quizState, setQuizState] = useState<QuizState | null>(null);
+  const [isGeneratingQuiz, setIsGeneratingQuiz] = useState(false);
+  const [topicForQuiz, setTopicForQuiz] = useState('');
+  const [quizStarted, setQuizStarted] = useState(false);
 
-  const { speak, isMessageSpeaking } = useTTS();
-
+  const {speak, isMessageSpeaking} = useTTS();
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const chatContainerRef = useRef<HTMLDivElement>(null);
 
-  // Auto-scroll to latest message
   const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    messagesEndRef.current?.scrollIntoView({behavior: 'smooth'});
   };
 
   useEffect(() => {
     scrollToBottom();
-  }, [messages]);
+  }, [messages, quizState]);
 
-  // Load chat sessions from database on mount
   useEffect(() => {
     const loadSessions = async () => {
-      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      const {data: {user}, error: authError} = await supabase.auth.getUser();
       if (authError || !user) {
         setErrorMessage('Failed to authenticate user. Please log in again.');
         return;
       }
 
-      const { data, error } = await supabase
+      const {data, error} = await supabase
         .from('chat_sessions')
         .select('*')
         .eq('user_id', user.id)
         .eq('chat_type', 'adaptive-tutor')
-        .order('created_at', { ascending: false });
+        .order('created_at', {ascending: false});
 
       if (error) {
         setErrorMessage('Error loading sessions: ' + error.message);
@@ -76,11 +93,11 @@ const AdaptiveTutor: React.FC<AdaptiveTutorProps> = ({ userProfile, sessionId })
 
       const loadedSessions: ChatSession[] = await Promise.all(
         data.map(async (session) => {
-          const { data: msgs, error: msgError } = await supabase
+          const {data: msgs, error: msgError} = await supabase
             .from('chat_messages')
             .select('*')
             .eq('session_id', session.id)
-            .order('created_at', { ascending: true });
+            .order('created_at', {ascending: true});
 
           if (msgError) {
             setErrorMessage('Error loading messages for session ' + session.id + ': ' + msgError.message);
@@ -100,6 +117,8 @@ const AdaptiveTutor: React.FC<AdaptiveTutorProps> = ({ userProfile, sessionId })
             })) || [],
             difficulty: session.difficulty || 'intermediate',
             isTemporary: false,
+            quiz_completed: session.quiz_completed || false,
+            quiz_results: session.quiz_results,
           };
         })
       );
@@ -113,14 +132,18 @@ const AdaptiveTutor: React.FC<AdaptiveTutorProps> = ({ userProfile, sessionId })
         setCurrentSessionId(initialSession.id);
         setMessages(initialSession.messages);
         setDifficulty(initialSession.difficulty);
+        if (initialSession.quiz_completed) {
+          setQuizStarted(true);
+        }
       } else {
         const tempSession: ChatSession = {
           id: `temp-${Date.now()}`,
-          title: 'New Adaptive Tutor Chat',
+          title: 'New Adaptive Tutor Session',
           timestamp: new Date(),
           messages: [],
           difficulty: 'intermediate',
           isTemporary: true,
+          quiz_completed: false,
         };
         setSessions([tempSession]);
         setCurrentSessionId(tempSession.id);
@@ -132,21 +155,19 @@ const AdaptiveTutor: React.FC<AdaptiveTutorProps> = ({ userProfile, sessionId })
     loadSessions();
   }, [sessionId]);
 
-  // Generate chat title from first message
   const generateChatTitle = (firstMessage: string): string => {
     const words = firstMessage.trim().split(' ').slice(0, 6);
     return words.join(' ') + (words.length < firstMessage.split(' ').length ? '...' : '');
   };
 
-  // Save chat session to database
   const saveChatSession = async (session: ChatSession) => {
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    const {data: {user}, error: authError} = await supabase.auth.getUser();
     if (authError || !user) {
       setErrorMessage('Failed to authenticate user. Please log in again.');
       return null;
     }
 
-    const { data, error } = await supabase
+    const {data, error} = await supabase
       .from('chat_sessions')
       .insert({
         user_id: user.id,
@@ -154,6 +175,8 @@ const AdaptiveTutor: React.FC<AdaptiveTutorProps> = ({ userProfile, sessionId })
         chat_type: 'adaptive-tutor',
         created_at: session.timestamp.toISOString(),
         difficulty: session.difficulty,
+        quiz_completed: session.quiz_completed || false,
+        quiz_results: session.quiz_results,
       })
       .select()
       .single();
@@ -164,17 +187,16 @@ const AdaptiveTutor: React.FC<AdaptiveTutorProps> = ({ userProfile, sessionId })
       return null;
     }
 
-    return { ...session, id: data.id, isTemporary: false };
+    return {...session, id: data.id, isTemporary: false};
   };
 
-  // Save chat message to database
   const saveChatMessage = async (sessionId: string, role: 'user' | 'assistant', content: string) => {
     if (!sessionId) {
       setErrorMessage('No active session. Please start a new chat.');
       return null;
     }
 
-    const { data, error } = await supabase
+    const {data, error} = await supabase
       .from('chat_messages')
       .insert({
         session_id: sessionId,
@@ -194,13 +216,12 @@ const AdaptiveTutor: React.FC<AdaptiveTutorProps> = ({ userProfile, sessionId })
     return data;
   };
 
-  // Update chat title in database and local state
   const updateChatTitle = async (sessionId: string, newTitle: string) => {
     if (!sessionId) return;
 
-    const { error } = await supabase
+    const {error} = await supabase
       .from('chat_sessions')
-      .update({ title: newTitle })
+      .update({title: newTitle})
       .eq('id', sessionId);
 
     if (error) {
@@ -211,12 +232,28 @@ const AdaptiveTutor: React.FC<AdaptiveTutorProps> = ({ userProfile, sessionId })
 
     setSessions(prev => prev.map(session => 
       session.id === sessionId 
-        ? { ...session, title: newTitle }
+        ? {...session, title: newTitle}
         : session
     ));
   };
 
-  // Get effective area of study
+  const updateQuizCompletion = async (sessionId: string, quizResults: string) => {
+    if (!sessionId || sessionId.startsWith('temp-')) return;
+
+    const {error} = await supabase
+      .from('chat_sessions')
+      .update({
+        quiz_completed: true,
+        quiz_results: quizResults,
+      })
+      .eq('id', sessionId);
+
+    if (error) {
+      setErrorMessage('Error updating quiz completion: ' + error.message);
+      console.error('Error updating quiz completion:', error);
+    }
+  };
+
   const getEffectiveAreaOfStudy = () => {
     if (customAreaOfStudy === 'Other' && otherAreaOfStudy.trim()) {
       return otherAreaOfStudy.trim();
@@ -224,210 +261,228 @@ const AdaptiveTutor: React.FC<AdaptiveTutorProps> = ({ userProfile, sessionId })
     return customAreaOfStudy || userProfile.area_of_study;
   };
 
-  // Get learning history
-  const getLearningHistory = () => {
-    const recentMessages = messages.slice(-10);
-    return recentMessages.map(msg => `${msg.role}: ${msg.content.substring(0, 100)}...`).join('\n');
-  };
+  const handleStartQuiz = async () => {
+    if (!input.trim() || isLoading) return;
 
-  // Handle difficulty change
-  const handleDifficultyChange = async (newDifficulty: 'beginner' | 'intermediate' | 'advanced') => {
-    setDifficulty(newDifficulty);
-
-    const session = sessions.find(s => s.id === currentSessionId);
-    if (session && !session.isTemporary) {
-      const { error } = await supabase
-        .from('chat_sessions')
-        .update({ difficulty: newDifficulty })
-        .eq('id', currentSessionId);
-
-      if (error) {
-        setErrorMessage('Error updating difficulty: ' + error.message);
-        console.error('Error updating difficulty:', error);
-        return;
-      }
-    }
-
-    setSessions(prev => prev.map(session => 
-      session.id === currentSessionId 
-        ? { ...session, difficulty: newDifficulty }
-        : session
-    ));
-
-    if (messages.length > 0) {
-      const difficultyMessage: ChatMessageType = {
-        id: Date.now().toString(),
-        role: 'assistant',
-        content: `**Difficulty level adjusted to ${newDifficulty}.** I'll adapt my explanations to match this level moving forward.`,
-        timestamp: new Date(),
-        chat_type: 'adaptive-tutor',
-      };
-
-      setMessages(prev => [...prev, difficultyMessage]);
-      if (!session?.isTemporary) {
-        await saveChatMessage(currentSessionId, 'assistant', difficultyMessage.content);
-      }
-    }
-  };
-
-  // Handle edit message
-  const handleEditMessage = async (messageId: string, newContent: string) => {
-    const { error } = await supabase
-      .from('chat_messages')
-      .update({ content: newContent })
-      .eq('id', messageId);
-
-    if (error) {
-      setErrorMessage('Error updating message: ' + error.message);
-      console.error('Error updating message:', error);
-      return;
-    }
-
-    setMessages(prev => prev.map(msg => 
-      msg.id === messageId ? { ...msg, content: newContent } : msg
-    ));
-
-    setSessions(prev => prev.map(session => 
-      session.id === currentSessionId 
-        ? { ...session, messages: session.messages.map(msg => 
-            msg.id === messageId ? { ...msg, content: newContent } : msg
-          ) }
-        : session
-    ));
-  };
-
-  // Handle try again
-  const handleTryAgain = async (messageId: string) => {
-    const messageToRetry = messages.find(msg => msg.id === messageId);
-    if (!messageToRetry || messageToRetry.role !== 'assistant') return;
-
-    const userMessage = messages[messages.indexOf(messageToRetry) - 1];
-    if (!userMessage) return;
-
+    const topic = input.trim();
+    setTopicForQuiz(topic);
+    setIsGeneratingQuiz(true);
     setIsLoading(true);
     setErrorMessage('');
 
+    let newSessionId = currentSessionId;
+    let isNewSession = messages.length === 0 && sessions.find(s => s.id === currentSessionId)?.isTemporary;
+
+    if (isNewSession) {
+      const tempSession = sessions.find(s => s.id === currentSessionId);
+      if (tempSession) {
+        const title = `Quiz: ${generateChatTitle(topic)}`;
+        const sessionToSave = {...tempSession, title};
+        const savedSession = await saveChatSession(sessionToSave);
+        if (!savedSession) {
+          setIsLoading(false);
+          setIsGeneratingQuiz(false);
+          return;
+        }
+        newSessionId = savedSession.id;
+        setSessions(prev => prev.map(s => s.id === currentSessionId ? savedSession : s));
+        setCurrentSessionId(newSessionId);
+      }
+    } else {
+      const title = `Quiz: ${generateChatTitle(topic)}`;
+      await updateChatTitle(newSessionId, title);
+    }
+
+    const userMessage: ChatMessageType = {
+      id: Date.now().toString(),
+      role: 'user',
+      content: `I want to learn about: ${topic}`,
+      timestamp: new Date(),
+      chat_type: 'adaptive-tutor',
+    };
+
+    const newMessages = [...messages, userMessage];
+    setMessages(newMessages);
+    await saveChatMessage(newSessionId, 'user', userMessage.content);
+
     try {
       const effectiveAreaOfStudy = getEffectiveAreaOfStudy();
-      const learningHistory = getLearningHistory();
-      const fullPrompt = getAdaptiveTutorPrompt(userProfile, userMessage.content, difficulty, learningHistory, effectiveAreaOfStudy);
+      const quizPrompt = getAdaptiveTutorQuizPrompt(userProfile, topic, effectiveAreaOfStudy);
 
-      const systemMessage = `You are an Adaptive Tutor AI.
-- Use headings for main sections
-- Use bullet points for key concepts
-- Use code blocks for programming examples
-- Use LaTeX  for mathematical expressions
-- Use tables for comparative information
+      const systemMessage = `You are a quiz generator for BB EdTech's Adaptive Tutor. Generate EXACTLY 10 multiple-choice questions to assess the learner's understanding of the given topic.
 
-Adapt your teaching style to the student's level (${difficulty}):
-- Beginner: Simple language, basic concepts, many examples, encouraging tone
-- Intermediate: More detail, some technical terms, practical applications
-- Advanced: Technical depth, theoretical foundations, critical analysis
+CRITICAL: Respond ONLY with valid JSON. No preamble, no markdown, no backticks. Just the JSON object.
 
-Always assess understanding and offer to adjust difficulty if needed.`;
+Format:
+{
+  "questions": [
+    {
+      "question": "Question text here?",
+      "options": ["Option 1", "Option 2", "Option 3", "Option 4", "I don't know / I need to learn this"],
+      "correctAnswer": 0
+    }
+  ]
+}
 
-      const response = await callOpenRouterApi(fullPrompt, userProfile, systemMessage);
-      const finalResponse = validateLaTeX(response);
+Rules:
+- Exactly 10 questions
+- Each question has exactly 5 options
+- The 5th option MUST always be "I don't know / I need to learn this"
+- Options 0-3 should be plausible but with only ONE correct answer
+- Make some options confusing but clearly wrong for those who understand
+- correctAnswer is the index (0-3) of the correct option
+- Questions should progressively test deeper understanding`;
 
-      const newAssistantMessage: ChatMessageType = {
+      const response = await callOpenRouterApi(quizPrompt, userProfile, systemMessage);
+      
+      let cleanResponse = response.trim();
+      cleanResponse = cleanResponse.replace(/```json\n?/g, '').replace(/```\n?/g, '');
+      
+      const quizData = JSON.parse(cleanResponse);
+
+      if (!quizData.questions || quizData.questions.length !== 10) {
+        throw new Error('Invalid quiz format: must have exactly 10 questions');
+      }
+
+      setQuizState({
+        questions: quizData.questions,
+        currentQuestion: 0,
+        answers: [],
+        isComplete: false,
+      });
+
+      setQuizStarted(true);
+      setInput('');
+
+      const assistantMessage: ChatMessageType = {
         id: (Date.now() + 1).toString(),
         role: 'assistant',
-        content: finalResponse,
+        content: `Great! I've prepared a 10-question quiz to assess your current understanding of **${topic}**. This will help me identify any gaps and create a personalized lesson just for you.\n\n**Instructions:**\n- Answer each question honestly\n- If you're unsure, select "I don't know / I need to learn this"\n- There's no penalty for not knowing—this helps me teach you better!\n\nLet's begin! 🎯`,
         timestamp: new Date(),
         chat_type: 'adaptive-tutor',
       };
 
-      const updatedMessages = [...messages.filter(msg => msg.id !== messageId), newAssistantMessage]
-        .sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
+      const updatedMessages = [...newMessages, assistantMessage];
       setMessages(updatedMessages);
+      await saveChatMessage(newSessionId, 'assistant', assistantMessage.content);
 
-      setSessions(prev => prev.map(session => 
-        session.id === currentSessionId 
-          ? { ...session, messages: updatedMessages }
-          : session
-      ));
-
-      if (!currentSessionId.startsWith('temp-')) {
-        await supabase
-          .from('chat_messages')
-          .delete()
-          .eq('id', messageId);
-
-        await saveChatMessage(currentSessionId, 'assistant', finalResponse);
-      }
     } catch (error) {
-      console.error('Error retrying message:', error);
-      setErrorMessage('Failed to regenerate response. Please try again.');
+      console.error('Error generating quiz:', error);
+      setErrorMessage('Failed to generate quiz. Please try again with a different topic.');
+      
+      const errorMsg: ChatMessageType = {
+        id: (Date.now() + 1).toString(),
+        role: 'assistant',
+        content: 'Sorry, I encountered an error while generating the quiz. Please try again with a clearer or simpler topic.',
+        timestamp: new Date(),
+        chat_type: 'adaptive-tutor',
+      };
+      
+      const updatedMessages = [...newMessages, errorMsg];
+      setMessages(updatedMessages);
+      await saveChatMessage(newSessionId, 'assistant', errorMsg.content);
     } finally {
       setIsLoading(false);
+      setIsGeneratingQuiz(false);
     }
   };
 
-  // Handle like/dislike
-  const handleLike = async (messageId: string) => {
-    console.log(`Liked message ${messageId}`);
-    // Add logic to store like status if needed
-  };
+  const handleQuizAnswer = async (answerIndex: number) => {
+    if (!quizState || isLoading) return;
 
-  const handleDislike = async (messageId: string) => {
-    console.log(`Disliked message ${messageId}`);
-    // Add logic to store dislike status if needed
-  };
+    const newAnswers = [...quizState.answers, answerIndex];
+    const nextQuestion = quizState.currentQuestion + 1;
 
-  // Handle share
-  const handleShare = async (messageId: string) => {
-    try {
-      const shareUrl = `${window.location.origin}/message/${messageId}`;
-      await navigator.clipboard.writeText(shareUrl);
-      console.log('Share link copied to clipboard');
-    } catch (err) {
-      console.error('Failed to copy share link:', err);
-      setErrorMessage('Failed to copy share link.');
+    if (nextQuestion < quizState.questions.length) {
+      setQuizState({
+        ...quizState,
+        currentQuestion: nextQuestion,
+        answers: newAnswers,
+      });
+    } else {
+      setQuizState({
+        ...quizState,
+        answers: newAnswers,
+        isComplete: true,
+      });
+
+      setIsLoading(true);
+
+      const correctCount = newAnswers.filter((ans, idx) => 
+        ans === quizState.questions[idx].correctAnswer
+      ).length;
+
+      const iDontKnowCount = newAnswers.filter(ans => ans === 4).length;
+      const incorrectCount = 10 - correctCount - iDontKnowCount;
+
+      const gapAnalysis = quizState.questions.map((q, idx) => ({
+        question: q.question,
+        userAnswer: q.options[newAnswers[idx]],
+        correctAnswer: q.options[q.correctAnswer],
+        isCorrect: newAnswers[idx] === q.correctAnswer,
+        admitted: newAnswers[idx] === 4,
+      }));
+
+      const quizResultsSummary = `Score: ${correctCount}/10 correct | ${iDontKnowCount} admitted gaps | ${incorrectCount} misconceptions`;
+      await updateQuizCompletion(currentSessionId, quizResultsSummary);
+
+      const resultsMessage: ChatMessageType = {
+        id: Date.now().toString(),
+        role: 'assistant',
+        content: `**Quiz Complete!** 🎉\n\n**Results:**\n- ✅ Correct: ${correctCount}/10\n- 🤔 "I don't know": ${iDontKnowCount}\n- ❌ Incorrect: ${incorrectCount}\n\nNow analyzing your responses to identify knowledge gaps and craft a personalized lesson...`,
+        timestamp: new Date(),
+        chat_type: 'adaptive-tutor',
+      };
+
+      setMessages(prev => [...prev, resultsMessage]);
+      await saveChatMessage(currentSessionId, 'assistant', resultsMessage.content);
+
+      try {
+        const effectiveAreaOfStudy = getEffectiveAreaOfStudy();
+        const lessonPrompt = getAdaptiveTutorLessonPrompt(
+          userProfile,
+          topicForQuiz,
+          difficulty,
+          gapAnalysis,
+          effectiveAreaOfStudy
+        );
+
+        const systemMessage = `You are BB EdTech's Adaptive Tutor. Based on the quiz analysis, create a comprehensive, personalized lesson that:
+
+1. Highlights the specific gaps in understanding
+2. Addresses misconceptions revealed by incorrect answers
+3. Builds from what the learner already knows
+4. Uses culturally relevant examples from ${userProfile.country}, ${userProfile.state}
+5. Matches the ${difficulty} difficulty level
+
+Structure the lesson professionally with clear headings, explanations, examples, and practice opportunities.
+Use LaTeX for math expressions and markdown for formatting.`;
+
+        const lessonResponse = await callOpenRouterApi(lessonPrompt, userProfile, systemMessage);
+        const finalLesson = validateLaTeX(lessonResponse);
+
+        const lessonMessage: ChatMessageType = {
+          id: (Date.now() + 1).toString(),
+          role: 'assistant',
+          content: finalLesson,
+          timestamp: new Date(),
+          chat_type: 'adaptive-tutor',
+        };
+
+        setMessages(prev => [...prev, lessonMessage]);
+        await saveChatMessage(currentSessionId, 'assistant', finalLesson);
+
+      } catch (error) {
+        console.error('Error generating lesson:', error);
+        setErrorMessage('Failed to generate personalized lesson.');
+      } finally {
+        setIsLoading(false);
+        setQuizState(null);
+      }
     }
   };
 
-  // Handle export PDF
-  const handleExportPDF = async (messageId: string) => {
-    const message = messages.find(msg => msg.id === messageId);
-    if (!message) return;
-
-    const printWindow = window.open('', '_blank');
-    if (printWindow) {
-      const cleanContent = message.content
-        .replace(/\$\$([^$]+)\$\$/g, '$1')
-        .replace(/\$([^$]+)\$/g, '$1')
-        .replace(/\\frac\{([^}]+)\}\{([^}]+)\}/g, '$1 divided by $2')
-        .replace(/\\sqrt\{([^}]+)\}/g, 'square root of $1')
-        .replace(/\*\*(.+?)\*\*/g, '$1')
-        .replace(/\*(.+?)\*/g, '$1')
-        .replace(/`(.+?)`/g, '$1')
-        .replace(/#{1,6}\s*(.+)/g, '$1')
-        .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
-
-      printWindow.document.write(`
-        <html>
-          <head>
-            <title>Message Export</title>
-            <style>
-              body { font-family: Arial, sans-serif; max-width: 800px; margin: 20px auto; padding: 20px; }
-              .message { background: #f8f9fa; padding: 15px; border-radius: 8px; }
-              .timestamp { color: #666; font-size: 12px; }
-            </style>
-          </head>
-          <body>
-            <h3>${message.role === 'user' ? 'User Message' : 'AI Response'}</h3>
-            <div class="message">${cleanContent}</div>
-            <p class="timestamp">Generated on: ${message.timestamp.toLocaleString()}</p>
-          </body>
-        </html>
-      `);
-      printWindow.document.close();
-      printWindow.print();
-    }
-  };
-
-  // Handle message submission
-  const handleSubmit = async () => {
+  const handleRegularChat = async () => {
     if (!input.trim() || isLoading) return;
 
     setIsLoading(true);
@@ -441,65 +496,16 @@ Always assess understanding and offer to adjust difficulty if needed.`;
       chat_type: 'adaptive-tutor',
     };
 
-    let newSessionId = currentSessionId;
-    let isNewSession = messages.length === 0 && sessions.find(s => s.id === currentSessionId)?.isTemporary;
-
-    if (isNewSession) {
-      const tempSession = sessions.find(s => s.id === currentSessionId);
-      if (tempSession) {
-        const savedSession = await saveChatSession(tempSession);
-        if (!savedSession) {
-          setMessages(messages);
-          setIsLoading(false);
-          return;
-        }
-        newSessionId = savedSession.id;
-        setSessions(prev => prev.map(s => s.id === currentSessionId ? savedSession : s));
-        setCurrentSessionId(newSessionId);
-      }
-    }
-
     const newMessages = [...messages, userMessage];
     setMessages(newMessages);
-
-    if (messages.length === 0) {
-      const title = generateChatTitle(input);
-      await updateChatTitle(newSessionId, title);
-    }
-
-    setSessions(prev => prev.map(session => 
-      session.id === currentSessionId 
-        ? { ...session, messages: newMessages }
-        : session
-    ));
-
-    const savedMessage = await saveChatMessage(newSessionId, 'user', input);
-    if (!savedMessage) {
-      setMessages(messages);
-      setIsLoading(false);
-      return;
-    }
+    await saveChatMessage(currentSessionId, 'user', input);
+    setInput('');
 
     try {
       const effectiveAreaOfStudy = getEffectiveAreaOfStudy();
-      const learningHistory = getLearningHistory();
-      const fullPrompt = getAdaptiveTutorPrompt(userProfile, input, difficulty, learningHistory, effectiveAreaOfStudy);
-
-      const systemMessage = `You are an Adaptive Tutor AI.
-- Use headings for main sections
-- Use bullet points for key concepts
-- Use code blocks for programming examples
-- Use LaTeX  for mathematical expressions
-- Use tables for comparative information
-
-Adapt your teaching style to the student's level (${difficulty}):
-- Beginner: Simple language, basic concepts, many examples, encouraging tone
-- Intermediate: More detail, some technical terms, practical applications
-- Advanced: Technical depth, theoretical foundations, critical analysis
-
-Always assess understanding and offer to adjust difficulty if needed.`;
-
-      const response = await callOpenRouterApi(fullPrompt, userProfile, systemMessage);
+      const systemMessage = `You are BB EdTech's Adaptive Tutor specializing in ${effectiveAreaOfStudy}. Answer questions and provide explanations at the ${difficulty} level.`;
+      
+      const response = await callOpenRouterApi(input, userProfile, systemMessage);
       const finalResponse = validateLaTeX(response);
 
       const assistantMessage: ChatMessageType = {
@@ -510,74 +516,47 @@ Always assess understanding and offer to adjust difficulty if needed.`;
         chat_type: 'adaptive-tutor',
       };
 
-      const updatedMessages = [...newMessages, assistantMessage];
-      setMessages(updatedMessages);
+      setMessages(prev => [...prev, assistantMessage]);
+      await saveChatMessage(currentSessionId, 'assistant', finalResponse);
 
-      setSessions(prev => prev.map(session => 
-        session.id === newSessionId 
-          ? { ...session, messages: updatedMessages }
-          : session
-      ));
-
-      const savedAssistantMessage = await saveChatMessage(newSessionId, 'assistant', finalResponse);
-      if (!savedAssistantMessage) {
-        setMessages(newMessages);
-      }
     } catch (error) {
       console.error('Error:', error);
-      const errorMessage: ChatMessageType = {
-        id: (Date.now() + 1).toString(),
-        role: 'assistant',
-        content: 'Sorry, I encountered an error while processing your request. Please try again in a moment. If this persists, check your API key configuration.',
-        timestamp: new Date(),
-        chat_type: 'adaptive-tutor',
-      };
-      const updatedMessages = [...newMessages, errorMessage];
-      setMessages(updatedMessages);
-
-      setSessions(prev => prev.map(session => 
-        session.id === newSessionId 
-          ? { ...session, messages: updatedMessages }
-          : session
-      ));
-
-      await saveChatMessage(newSessionId, 'assistant', errorMessage.content);
+      setErrorMessage('Failed to get response. Please try again.');
     } finally {
-      setInput('');
       setIsLoading(false);
     }
   };
 
-  // Handle key press
-  const handleKeyPress = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      handleSubmit();
+  const handleSubmit = () => {
+    const session = sessions.find(s => s.id === currentSessionId);
+    if (!session?.quiz_completed && !quizStarted) {
+      handleStartQuiz();
+    } else {
+      handleRegularChat();
     }
   };
 
-  // Create new chat session (debounced)
-  const createNewChat = useCallback(
-    debounce(async () => {
-      const tempSession: ChatSession = {
-        id: `temp-${Date.now()}`,
-        title: 'New Adaptive Tutor Chat',
-        timestamp: new Date(),
-        messages: [],
-        difficulty: 'intermediate',
-        isTemporary: true,
-      };
+  const createNewChat = useCallback(() => {
+    const tempSession: ChatSession = {
+      id: `temp-${Date.now()}`,
+      title: 'New Adaptive Tutor Session',
+      timestamp: new Date(),
+      messages: [],
+      difficulty: 'intermediate',
+      isTemporary: true,
+      quiz_completed: false,
+    };
 
-      setSessions(prev => [tempSession, ...prev]);
-      setCurrentSessionId(tempSession.id);
-      setMessages([]);
-      setDifficulty('intermediate');
-      setErrorMessage('');
-    }, 300),
-    []
-  );
+    setSessions(prev => [tempSession, ...prev]);
+    setCurrentSessionId(tempSession.id);
+    setMessages([]);
+    setDifficulty('intermediate');
+    setErrorMessage('');
+    setQuizState(null);
+    setQuizStarted(false);
+    setTopicForQuiz('');
+  }, []);
 
-  // Switch chat session
   const switchToSession = (sessionId: string) => {
     const session = sessions.find(s => s.id === sessionId);
     if (session) {
@@ -585,35 +564,18 @@ Always assess understanding and offer to adjust difficulty if needed.`;
       setMessages(session.messages);
       setDifficulty(session.difficulty);
       setErrorMessage('');
+      setQuizState(null);
+      setQuizStarted(session.quiz_completed || false);
     }
   };
 
-  // Delete chat session
   const deleteSession = async (sessionId: string) => {
     const session = sessions.find(s => s.id === sessionId);
     if (session?.isTemporary) {
       setSessions(prev => prev.filter(s => s.id !== sessionId));
     } else {
-      const { error: msgError } = await supabase
-        .from('chat_messages')
-        .delete()
-        .eq('session_id', sessionId);
-
-      if (msgError) {
-        setErrorMessage('Error deleting messages: ' + msgError.message);
-        console.error('Error deleting messages:', msgError);
-      }
-
-      const { error } = await supabase
-        .from('chat_sessions')
-        .delete()
-        .eq('id', sessionId);
-
-      if (error) {
-        setErrorMessage('Error deleting session: ' + error.message);
-        console.error('Error deleting session:', error);
-      }
-
+      await supabase.from('chat_messages').delete().eq('session_id', sessionId);
+      await supabase.from('chat_sessions').delete().eq('id', sessionId);
       setSessions(prev => prev.filter(s => s.id !== sessionId));
     }
 
@@ -627,119 +589,139 @@ Always assess understanding and offer to adjust difficulty if needed.`;
     }
   };
 
-  // Filter sessions based on search
+  const handleEditMessage = async (messageId: string, newContent: string) => {
+    await supabase.from('chat_messages').update({content: newContent}).eq('id', messageId);
+    setMessages(prev => prev.map(msg => 
+      msg.id === messageId ? {...msg, content: newContent} : msg
+    ));
+  };
+
+  const handleTryAgain = async (messageId: string) => {
+    console.log('Try again:', messageId);
+  };
+
+  const handleLike = async (messageId: string) => {
+    console.log('Liked:', messageId);
+  };
+
+  const handleDislike = async (messageId: string) => {
+    console.log('Disliked:', messageId);
+  };
+
+  const handleShare = async (messageId: string) => {
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}/message/${messageId}`);
+    } catch (err) {
+      console.error('Failed to copy:', err);
+    }
+  };
+
+  const handleExportPDF = async (messageId: string) => {
+    const message = messages.find(msg => msg.id === messageId);
+    if (!message) return;
+    
+    const printWindow = window.open('', '_blank');
+    if (printWindow) {
+      printWindow.document.write(`<html><head><title>Export</title></head><body><pre>${message.content}</pre></body></html>`);
+      printWindow.document.close();
+      printWindow.print();
+    }
+  };
+
   const filteredSessions = sessions.filter(session =>
     session.title.toLowerCase().includes(searchQuery.toLowerCase())
   );
+
+  const currentSession = sessions.find(s => s.id === currentSessionId);
+  const showQuizInterface = quizState && !quizState.isComplete;
 
   return (
     <>
       <style>
         {`
-          .adaptive-tutor-wrapper {
-            position: relative;
-            overflow: hidden;
+          .quiz-container {
+            max-width: 800px;
+            margin: 20px auto;
+            padding: 30px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
           }
-          .background-container {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            overflow: hidden;
-            z-index: -1;
-          }
-          .morning-sky {
-            width: 100%;
-            height: 100%;
-            background: linear-gradient(to bottom, #87CEEB, #E0F6FF);
-          }
-          .night-sky {
-            width: 100%;
-            height: 100%;
-            background: linear-gradient(to bottom, #001f3f, #000);
-          }
-          .adaptive-tutor-wrapper.light {
-            color: black;
-          }
-          .adaptive-tutor-wrapper.dark {
-            color: white;
-          }
-          .chatbot-header {
-            background: transparent !important;
+          .quiz-progress {
             text-align: center;
-            padding: 10px 0;
+            margin-bottom: 20px;
+            font-size: 14px;
+            color: #888;
           }
-          .main-content {
-            background: transparent;
+          .quiz-question {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 24px;
+            line-height: 1.6;
           }
-          .sidebar {
-            background: rgba(0, 0, 0, 0.5);
+          .quiz-options {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
           }
-          .theme-toggle {
-            position: absolute;
-            top: 10px;
-            right: 10px;
-          }
-          .theme-toggle button {
-            padding: 5px 10px;
+          .quiz-option {
+            padding: 16px 20px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
             cursor: pointer;
-            background: transparent;
-            border: none;
-            font-size: 1.2rem;
+            transition: all 0.2s;
+            text-align: left;
           }
-          
-          /* Mobile-specific styles */
-          @media (max-width: 768px) {
-            .chatbot-tagline {
-              display: none !important;
-            }
-            .example-questions {
-              display: none !important;
-            }
+          .quiz-option:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(59, 130, 246, 0.5);
+            transform: translateX(4px);
+          }
+          .quiz-option:last-child {
+            border-color: rgba(251, 191, 36, 0.3);
+            font-style: italic;
+            color: #fbbf24;
           }
         `}
       </style>
       <div className={`adaptive-tutor-wrapper ${theme}`}>
         <div className="background-container">
           {theme === 'light' ? (
-            <div className="morning-sky">
-            </div>
+            <div className="morning-sky"></div>
           ) : (
-            <div className="night-sky">
-            </div>
+            <div className="night-sky"></div>
           )}
         </div>
+
         {errorMessage && (
-          <div className="error-message" style={{ color: 'red', padding: '10px' }}>
+          <div className="error-message" style={{color: 'red', padding: '10px'}}>
             {errorMessage}
           </div>
         )}
+
         <div className={`sidebar ${sidebarOpen ? 'open' : 'closed'}`}>
           <div className="sidebar-header">
             <div className="logo">🎯</div>
             {sidebarOpen && <span className="app-name">Adaptive Tutor</span>}
           </div>
           
-          {/* Moved theme toggle to top right inside sidebar */}
-          {sidebarOpen && (
-            <div className="theme-toggle-sidebar">
-              <button onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
-                {theme === 'dark' ? '☀️' : '🌙'}
-              </button>
-            </div>
-          )}
-          
           {sidebarOpen && (
             <>
+              <div className="theme-toggle-sidebar">
+                <button onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
+                  {theme === 'dark' ? '☀️' : '🌙'}
+                </button>
+              </div>
+              
               <button className="new-chat-btn" onClick={createNewChat}>
-                ➕ New Chat
+                ➕ New Session
               </button>
               
               <div className="search-container">
                 <input
                   type="text"
-                  placeholder="Search chats..."
+                  placeholder="Search sessions..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="search-input"
@@ -753,7 +735,11 @@ Always assess understanding and offer to adjust difficulty if needed.`;
                     className={`chat-session-item ${currentSessionId === session.id ? 'active' : ''}`}
                     onClick={() => switchToSession(session.id)}
                   >
-                    <div className="session-title">{session.title}{session.isTemporary && ' (Unsaved)'}</div>
+                    <div className="session-title">
+                      {session.quiz_completed && '✅ '}
+                      {session.title}
+                      {session.isTemporary && ' (Unsaved)'}
+                    </div>
                     <div className="session-info">
                       <span className="session-timestamp">
                         {session.timestamp.toLocaleDateString()}
@@ -789,99 +775,16 @@ Always assess understanding and offer to adjust difficulty if needed.`;
           <div className="chatbot-header">
             <h1 className="chatbot-title">ADAPTIVE TUTOR</h1>
             <p className="chatbot-tagline">
-              <em>Personalized learning that adapts to your level and pace</em>
+              <em>Quiz-based personalized learning</em>
             </p>
-            <div className="study-focus-header">
-              <label className="study-focus-label">Area of Study:</label>
-              <div className="study-focus-controls">
-                <select
-                  value={customAreaOfStudy}
-                  onChange={(e) => setCustomAreaOfStudy(e.target.value)}
-                  disabled={isLoading}
-                  className="study-focus-select"
-                >
-                  <option value="">Use my profile ({userProfile.area_of_study})</option>
-                  <option value="Mathematics">Mathematics</option>
-                  <option value="Physics">Physics</option>
-                  <option value="Chemistry">Chemistry</option>
-                  <option value="Biology">Biology</option>
-                  <option value="Computer Science">Computer Science</option>
-                  <option value="Engineering">Engineering</option>
-                  <option value="Economics">Economics</option>
-                  <option value="Psychology">Psychology</option>
-                  <option value="Literature">Literature</option>
-                  <option value="History">History</option>
-                  <option value="Philosophy">Philosophy</option>
-                  <option value="Other">Other (specify below)</option>
-                </select>
-                
-                {customAreaOfStudy === 'Other' && (
-                  <input
-                    type="text"
-                    placeholder="Specify area of study"
-                    value={otherAreaOfStudy}
-                    onChange={(e) => setOtherAreaOfStudy(e.target.value)}
-                    disabled={isLoading}
-                    className="other-area-input"
-                  />
-                )}
-              </div>
-            </div>
-
-            <div className="difficulty-controls">
-              <label className="difficulty-label">Difficulty Level:</label>
-              <div className="difficulty-buttons">
-                <button
-                  className={`difficulty-btn ${difficulty === 'beginner' ? 'active' : ''}`}
-                  onClick={() => handleDifficultyChange('beginner')}
-                  disabled={isLoading}
-                >
-                  Beginner
-                </button>
-                <button
-                  className={`difficulty-btn ${difficulty === 'intermediate' ? 'active' : ''}`}
-                  onClick={() => handleDifficultyChange('intermediate')}
-                  disabled={isLoading}
-                >
-                  Intermediate
-                </button>
-                <button
-                  className={`difficulty-btn ${difficulty === 'advanced' ? 'active' : ''}`}
-                  onClick={() => handleDifficultyChange('advanced')}
-                  disabled={isLoading}
-                >
-                  Advanced
-                </button>
-              </div>
-            </div>
           </div>
 
           <div className="chat-messages-container" ref={chatContainerRef}>
-            {messages.length === 0 ? (
+            {messages.length === 0 && !showQuizInterface ? (
               <div className="welcome-message">
                 <div className="welcome-icon">🎯✨</div>
                 <h3>Welcome to Adaptive Tutor!</h3>
-                <p>I personalize your learning experience by adapting to your current level and learning style.</p>
-                
-                <div className="difficulty-info">
-                  <h4>Difficulty Levels:</h4>
-                  <div className="difficulty-cards-row">
-                    <div className="difficulty-card beginner">
-                      <h5>🌱 Beginner</h5>
-                      <p>Simple explanations, basic concepts, lots of examples, encouraging guidance</p>
-                    </div>
-                    <div className="difficulty-card intermediate">
-                      <h5>📚 Intermediate</h5>
-                      <p>More detail, technical terms, practical applications, deeper exploration</p>
-                    </div>
-                    <div className="difficulty-card advanced">
-                      <h5>🔬 Advanced</h5>
-                      <p>Technical depth, theoretical foundations, critical analysis, research-level content</p>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Example questions removed as requested */}
+                <p>Enter any topic to start. I'll assess your knowledge with a 10-question quiz, then create a personalized lesson based on your gaps.</p>
               </div>
             ) : (
               messages.map((message) => (
@@ -900,6 +803,28 @@ Always assess understanding and offer to adjust difficulty if needed.`;
                 </div>
               ))
             )}
+
+            {showQuizInterface && (
+              <div className="quiz-container">
+                <div className="quiz-progress">
+                  Question {quizState.currentQuestion + 1} of {quizState.questions.length}
+                </div>
+                <div className="quiz-question">
+                  {quizState.questions[quizState.currentQuestion].question}
+                </div>
+                <div className="quiz-options">
+                  {quizState.questions[quizState.currentQuestion].options.map((option, idx) => (
+                    <div
+                      key={idx}
+                      className="quiz-option"
+                      onClick={() => handleQuizAnswer(idx)}
+                    >
+                      {String.fromCharCode(65 + idx)}. {option}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
             
             {isLoading && (
               <div className="typing-indicator">
@@ -908,21 +833,28 @@ Always assess understanding and offer to adjust difficulty if needed.`;
                   <span></span>
                   <span></span>
                 </div>
-                <span className="typing-text">Adapting response to your level...</span>
+                <span className="typing-text">
+                  {isGeneratingQuiz ? 'Generating quiz questions...' : 'Processing...'}
+                </span>
               </div>
             )}
             
             <div ref={messagesEndRef} />
           </div>
 
-          {/* Replaced input section with InputField component */}
-          <InputField
-            value={input}
-            onChange={setInput}
-            onSubmit={handleSubmit}
-            loading={isLoading}
-            placeholder="What would you like to learn about today? I'll adapt my explanation to your level..."
-          />
+          {!showQuizInterface && (
+            <InputField
+              value={input}
+              onChange={setInput}
+              onSubmit={handleSubmit}
+              loading={isLoading}
+              placeholder={
+                !currentSession?.quiz_completed && !quizStarted
+                  ? "Enter a topic to start your personalized learning journey..."
+                  : "Ask a follow-up question or request clarification..."
+              }
+            />
+          )}
         </div>
       </div>
     </>

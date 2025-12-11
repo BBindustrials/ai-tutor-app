@@ -172,3 +172,4 @@ export const budgetRangeOptions = [
   '$20,000 - $100,000',
   'Over $100,000'
 ];
+
