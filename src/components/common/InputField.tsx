@@ -97,7 +97,7 @@ const InputField: React.FC<InputFieldProps> = ({
         recognition.stop();
       }
     };
-  }, [onChange, value]);
+  }, [onChange, recognition, value]);
 
   // Auto-resize textarea with much smaller max height
   useEffect(() => {

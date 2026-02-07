@@ -97,9 +97,9 @@ export const isLaTeXValid = (expression: string): boolean => {
     // Check for proper wrapping or environment structure
     const isInline = expression.startsWith('$') && expression.endsWith('$');
     const isDisplay = expression.startsWith('$$') && expression.endsWith('$$');
-    const isBlock = expression.startsWith('\\(') && expression.endsWith('\\)') ||
-                   expression.startsWith('\\[') && expression.endsWith('\\]');
-    const isEnv = expression.startsWith('\\begin{') && expression.endsWith('\\end{');
+    const isBlock = (expression.startsWith('\\(') && expression.endsWith('\\)')) ||
+                    (expression.startsWith('\\[') && expression.endsWith('\\]'));
+    const isEnv = expression.startsWith('\\begin{') && /\\end\{[^}]+\}$/.test(expression);
 
     if (!isInline && !isDisplay && !isBlock && !isEnv) return false;
 
@@ -331,7 +331,7 @@ export const getLaTeXEnvironmentType = (content: string): string | null => {
   return match ? match[1] : null;
 };
 
-export default {
+const mathUtils = {
   validateLaTeX,
   cleanLaTeX,
   containsLaTeX,
@@ -345,3 +345,5 @@ export default {
   hasComplexEnvironment,
   getLaTeXEnvironmentType
 };
+
+export default mathUtils;
