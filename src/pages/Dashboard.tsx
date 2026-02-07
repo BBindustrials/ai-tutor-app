@@ -1,24 +1,8 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { getDailyQuote, getQuotePhase } from './quotes';
 import { useUserProfile } from '../hooks/useUserProfile';
-import { callOpenRouterApi } from '../services/openrouterApi';
-import { UserProfile, ChatMessage as ChatMessageType } from '../types';
-import ChatMessage from '../components/common/ChatMessage';
-import InputField from '../components/common/InputField'; // Import InputField component
-import { supabase } from '../services/supabase';
-import { validateLaTeX } from '../utils/mathUtils';
-import { useTTS } from '../contexts/TTSContext';
-import { getDashboardPrompt } from '../utils/prompts';
 import './Dashboard.css';
-
-interface ChatSession {
-  id: string;
-  title: string;
-  timestamp: Date;
-  messages: ChatMessageType[];
-  isTemporary?: boolean;
-}
 
 interface DashboardProps {
   sessionId?: string;
@@ -26,38 +10,61 @@ interface DashboardProps {
 
 const Dashboard: React.FC<DashboardProps> = ({ sessionId }) => {
   const { userProfile, loading, error } = useUserProfile();
-  const [sessions, setSessions] = useState<ChatSession[]>([]);
-  const [currentSessionId, setCurrentSessionId] = useState<string>('');
-  const navigate = useNavigate();
   const [currentQuote, setCurrentQuote] = useState('');
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [quotePhase, setQuotePhase] = useState('');
   const [currentTime, setCurrentTime] = useState(new Date());
-  const [messages, setMessages] = useState<ChatMessageType[]>([]);
-  const [input, setInput] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(window.innerWidth > 768);
   const [theme, setTheme] = useState<'light' | 'dark'>('dark');
-  const [errorMessage, setErrorMessage] = useState<string>('');
-  const [hasUserSentMessage, setHasUserSentMessage] = useState(false);
-
-  const { speak, isMessageSpeaking } = useTTS();
-  const messagesEndRef = useRef<HTMLDivElement>(null);
-  const chatContainerRef = useRef<HTMLDivElement>(null);
+  
+  // Credit and subscription states
+  const [userCredits, setUserCredits] = useState<number>(0);
+  const [subscriptionTier, setSubscriptionTier] = useState<string>('free');
+  const [isLoadingCredits, setIsLoadingCredits] = useState(true);
 
   useEffect(() => {
     setCurrentQuote(getDailyQuote());
     setQuotePhase(getQuotePhase());
+    loadUserCredits();
 
     const timer = setInterval(() => setCurrentTime(new Date()), 60000);
     return () => clearInterval(timer);
   }, []);
 
   useEffect(() => {
-    scrollToBottom();
-  }, [messages]);
+    // Handle window resize
+    const handleResize = () => {
+      setSidebarOpen(window.innerWidth > 768);
+    };
+    
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  // Load user credits and subscription info
+  const loadUserCredits = async () => {
+    try {
+      // Simulate API call - replace with actual API call
+      // For now, we'll use localStorage or mock data
+      const storedCredits = localStorage.getItem('userCredits');
+      const storedTier = localStorage.getItem('subscriptionTier');
+      
+      if (storedCredits && storedTier) {
+        setUserCredits(parseInt(storedCredits));
+        setSubscriptionTier(storedTier);
+      } else {
+        // Default values
+        setUserCredits(15); // Free tier gets 15 credits
+        setSubscriptionTier('free');
+        localStorage.setItem('userCredits', '15');
+        localStorage.setItem('subscriptionTier', 'free');
+      }
+      
+      setIsLoadingCredits(false);
+    } catch (error) {
+      console.error('Error loading credits:', error);
+      setIsLoadingCredits(false);
+    }
   };
 
   const getGreeting = () => {
@@ -79,112 +86,104 @@ const Dashboard: React.FC<DashboardProps> = ({ sessionId }) => {
   const handleLogout = () => {
     try {
       localStorage.clear();
-      navigate('/');
+      sessionStorage.clear();
+
+      localStorage.removeItem('supabase.auth.token');
+      localStorage.removeItem('sb-auth-token');
+
+      window.location.href = '/';
+
     } catch (err) {
       console.error('Logout failed:', err);
+      window.location.href = '/';
+
     }
   };
 
-  const handleSubmit = async () => {
-    if (!input.trim() || isLoading || !userProfile) return;
+  // Render Credit Display Component
+  const renderCreditDisplay = () => (
+    <div className="credit-display">
+      <div className="credit-info">
+        <div className="credit-icon">💰</div>
+        <div className="credit-details">
+          <div className="credit-count">{userCredits} credits</div>
+          <div className="subscription-tier">
+            {subscriptionTier.charAt(0).toUpperCase() + subscriptionTier.slice(1)} Plan
+          </div>
+        </div>
+        {userCredits < 5 && (
+          <Link 
+            to="/subscription" 
+            className="get-more-credits-btn"
+          >
+            Get More
+          </Link>
+        )}
+      </div>
+      {userCredits < 3 && (
+        <div className="credit-warning">
+          ⚠️ Low credits! You need at least 1 credit to generate exams.
+        </div>
+      )}
+    </div>
+  );
 
-    setIsLoading(true);
-    setErrorMessage('');
-    setHasUserSentMessage(true);
-
-    const userMessage: ChatMessageType = {
-      id: Date.now().toString(),
-      role: 'user',
-      content: input,
-      timestamp: new Date(),
-      chat_type: 'dashboard',
-    };
-
-    const newMessages = [...messages, userMessage];
-    setMessages(newMessages);
-
-    try {
-      const fullPrompt = getDashboardPrompt(userProfile, input);
-
-      const response = await callOpenRouterApi(input, userProfile, fullPrompt);
-      const finalResponse = validateLaTeX(response);
-
-      const assistantMessage: ChatMessageType = {
-        id: (Date.now() + 1).toString(),
-        role: 'assistant',
-        content: finalResponse,
-        timestamp: new Date(),
-        chat_type: 'dashboard',
-      };
-
-      setMessages([...newMessages, assistantMessage]);
-    } catch (error) {
-      console.error('Error:', error);
-      const errorMessage: ChatMessageType = {
-        id: (Date.now() + 1).toString(),
-        role: 'assistant',
-        content: 'Sorry, I encountered an error while processing your request. Please try again.',
-        timestamp: new Date(),
-        chat_type: 'dashboard',
-      };
-      setMessages([...newMessages, errorMessage]);
-    } finally {
-      setInput('');
-      setIsLoading(false);
-    }
-  };
-
-  const chatbotTypes = [
+  // Only keep the 3 major tools
+  const mainFeatures = [
     { 
-      id: 'confusion-solver', 
-      name: 'Confusion Solver',
-      icon: '🔍',
-      description: 'Get clear explanations when you\'re stuck',
-      color: 'blue'
+      id: 'mcq-exam-simulator',
+      name: 'MCQ Exam Simulator',
+      icon: '📝',
+      description: 'Practice multiple-choice exams with instant feedback',
+      color: 'blue',
+      creditCost: 1
     },
     { 
-      id: 'socratic-tutor', 
-      name: 'Socratic Tutor',
-      icon: '💭',
-      description: 'Learn through guided questions',
-      color: 'purple'
+      id: 'theory-exam-simulator', 
+      name: 'Theory Exam Simulator',
+      icon: '📚',
+      description: 'Simulate theory exams with detailed feedback',
+      color: 'purple',
+      creditCost: 1
     },
     { 
       id: 'adaptive-tutor', 
       name: 'Adaptive Tutor',
       icon: '⚡',
       description: 'Personalized learning at your pace',
-      color: 'green'
-    },
-    { 
-      id: 'math-explainer', 
-      name: 'Math Explainer',
-      icon: '📊',
-      description: 'Break down complex equations',
-      color: 'orange'
-    },
-    { 
-      id: 'idd-guide', 
-      name: 'IDD Guide',
-      icon: '🎯',
-      description: 'Inclusive learning support for special students',
-      color: 'teal'
-    },
-    { 
-      id: 'pro-mentor', 
-      name: 'ProMentor',
-      icon: '💼',
-      description: 'Professional guidance for career growth',
-      color: 'indigo'
-    },
-    { 
-      id: 'bb-preneur', 
-      name: 'BB Preneur',
-      icon: '🚀',
-      description: 'Business coaching for entrepreneurs',
-      color: 'red'
-    },
+      color: 'green',
+      creditCost: 1
+    }
   ];
+
+  const renderFeatureCard = (feature: any) => {
+    const hasEnoughCredits = userCredits >= feature.creditCost;
+    
+    return (
+      <Link
+        key={feature.id}
+        to={`/chat/${feature.id}`}
+        className={`feature-card ${feature.color} main-feature ${!hasEnoughCredits ? 'disabled' : ''}`}
+      >
+        <div className="feature-card-header">
+          <div className="feature-icon">{feature.icon}</div>
+          <div className="credit-badge">
+            {feature.creditCost} credit{feature.creditCost !== 1 ? 's' : ''}
+          </div>
+        </div>
+        <div className="feature-card-content">
+          <h3 className="feature-name">{feature.name}</h3>
+          <p className="feature-description">{feature.description}</p>
+          {!hasEnoughCredits && (
+            <div className="insufficient-credits-msg">
+              ⚠️ Need {feature.creditCost} credit
+            </div>
+          )}
+        </div>
+        <div className="feature-arrow">→</div>
+      </Link>
+    );
+  };
 
   if (loading) {
     return (
@@ -250,36 +249,55 @@ const Dashboard: React.FC<DashboardProps> = ({ sessionId }) => {
               </div>
             </div>
             
+            {/* Credit Display in Sidebar */}
+            {!isLoadingCredits && renderCreditDisplay()}
+            
+            {/* Learning Tools in Sidebar */}
             <div className="sidebar-section">
-              <h3 className="sidebar-section-title">AI Tutors</h3>
-              <div className="sidebar-chatbots">
-                {chatbotTypes.map((chatbot) => (
-                  <Link
-                    key={chatbot.id}
-                    to={`/chat/${chatbot.id}`}
-                    className="sidebar-chatbot-item"
-                  >
-                    <span className="sidebar-chatbot-icon">{chatbot.icon}</span>
-                    <span className="sidebar-chatbot-name">{chatbot.name}</span>
-                  </Link>
-                ))}
+              <h3 className="sidebar-section-title">Learning Tools</h3>
+              <div className="sidebar-nav">
+                {mainFeatures.map(feature => {
+                  const hasEnoughCredits = userCredits >= feature.creditCost;
+                  return (
+                    <Link 
+                      key={feature.id} 
+                      to={`/chat/${feature.id}`} 
+                      className={`sidebar-nav-item ${!hasEnoughCredits ? 'disabled' : ''}`}
+                      title={!hasEnoughCredits ? `Need ${feature.creditCost} credit` : ''}
+                    >
+                      <span className="sidebar-nav-icon">{feature.icon}</span>
+                      <span className="sidebar-nav-text">{feature.name}</span>
+                      {!hasEnoughCredits && (
+                        <span className="sidebar-credit-warning">⚠️</span>
+                      )}
+                    </Link>
+                  );
+                })}
               </div>
             </div>
             
             <div className="sidebar-section">
-              <h3 className="sidebar-section-title">Account</h3>
+              <h3 className="sidebar-section-title">Navigation</h3>
               <div className="sidebar-nav">
-                <Link to="/profile" className="sidebar-nav-item">
-                  Profile
+                <Link to="/subscription" className="sidebar-nav-item">
+                  <span className="sidebar-nav-icon">💰</span>
+                  <span className="sidebar-nav-text">Subscription</span>
                 </Link>
-                <Link to="/pricing" className="sidebar-nav-item">
-                  Pricing
+                <Link to="/profile" className="sidebar-nav-item">
+                  <span className="sidebar-nav-icon">👤</span>
+                  <span className="sidebar-nav-text">Profile</span>
                 </Link>
                 <Link to="/history" className="sidebar-nav-item">
-                  History
+                  <span className="sidebar-nav-icon">📜</span>
+                  <span className="sidebar-nav-text">History</span>
+                </Link>
+                <Link to="/supportus" className="sidebar-nav-item">
+                  <span className="sidebar-nav-icon">❤️</span>
+                  <span className="sidebar-nav-text">Support Us</span>
                 </Link>
                 <button onClick={handleLogout} className="sidebar-nav-item logout-btn">
-                  Log Out
+                  <span className="sidebar-nav-icon">🚪</span>
+                  <span className="sidebar-nav-text">Log Out</span>
                 </button>
               </div>
             </div>
@@ -302,6 +320,11 @@ const Dashboard: React.FC<DashboardProps> = ({ sessionId }) => {
               {getGreeting()}, <span className="user-name">{userProfile.name}</span>!
             </h1>
             <p className="date-display">{formatDate()}</p>
+            
+            {/* Credit Display in Main Header (for mobile) */}
+            <div className="mobile-credit-display">
+              {!isLoadingCredits && renderCreditDisplay()}
+            </div>
           </div>
           
           <div className="header-controls">
@@ -309,104 +332,111 @@ const Dashboard: React.FC<DashboardProps> = ({ sessionId }) => {
               className="theme-toggle"
               onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
             >
-              {theme === 'dark' ? '☀️' : '🌙'}
+        
             </button>
           </div>
         </div>
 
-        {/* Quote section - disappears after user input */}
-        {!hasUserSentMessage && (
-          <div className="wisdom-section">
-            <div className="wisdom-card">
-              <div className="quote-content">
-                <div className="quote-mark">"</div>
-                <p className="quote-text">{currentQuote}</p>
-              </div>
-              <div className="wisdom-footer">
-                <span className="wisdom-tag">💡 WISDOM QUOTE</span>
+        {/* Quote section */}
+        <div className="wisdom-section">
+          <div className="wisdom-card">
+            <div className="quote-content">
+              <div className="quote-mark">"</div>
+              <p className="quote-text">{currentQuote}</p>
+            </div>
+            <div className="wisdom-footer">
+              <span className="wisdom-tag">💡 WISDOM QUOTE</span>
+              <div className="credit-info-quote">
+                {userCredits < 5 && (
+                  <Link to="/subscription" className="upgrade-link-quote">
+                    Upgrade for more
+                  </Link>
+                )}
               </div>
             </div>
           </div>
-        )}
-
-        {/* Chatbot selection cards - disappear after user input */}
-        {!hasUserSentMessage && (
-          <div className="chatbot-quick-access">
-            <h3 className="quick-access-title">Try out any of our chatbots</h3>
-            <div className="chatbot-cards-grid">
-              {chatbotTypes.map((chatbot) => (
-                <Link
-                  key={chatbot.id}
-                  to={`/chat/${chatbot.id}`}
-                  className={`chatbot-mini-card ${chatbot.color}`}
-                >
-                 
-                  <div className="mini-card-content">
-                    <div className="mini-card-name">{chatbot.name}</div>
-                    
-
-                  </div>
-                </Link>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Chat messages container */}
-        <div className="chat-messages-container" ref={chatContainerRef}>
-          {messages.length === 0 && !hasUserSentMessage ? (
-            <div className="welcome-message">
-              <p>Chats on the dashboard won't be saved in History. <br /> Use the specific chatbots for persistent conversations.</p>
-            </div>
-          ) : (
-            messages.map((message) => (
-              <div key={message.id} className="message-wrapper">
-                <ChatMessage 
-                  message={message}
-                  onSpeak={(text) => speak(text, message.id)}
-                  isSpeaking={isMessageSpeaking(message.id)}
-                />
-              </div>
-            ))
-          )}
-          
-          {isLoading && (
-            <div className="typing-indicator">
-              <div className="typing-dots">
-                <span></span>
-                <span></span>
-                <span></span>
-              </div>
-              <span className="typing-text">Thinking...</span>
-            </div>
-          )}
-          
-          <div ref={messagesEndRef} />
         </div>
 
-        {/* Replaced input section with InputField component */}
-        <InputField
-          value={input}
-          onChange={setInput}
-          onSubmit={handleSubmit}
-          loading={isLoading}
-          placeholder="Ask me anything..."
-        />
+        {/* Main Features Section */}
+        <div className="main-features-section">
+          <div className="section-header">
+            <h2 className="section-title">🎯 Learning Tools</h2>
+            <p className="section-subtitle">
+              Each tool requires 1 credit per session. You have <strong>{userCredits} credits</strong> remaining.
+              {userCredits < 1 && (
+                <Link to="/subscription" className="upgrade-link-header">
+                  Get more credits to continue
+                </Link>
+              )}
+            </p>
+          </div>
+          
+          <div className="main-features-grid">
+            {mainFeatures.map(feature => renderFeatureCard(feature))}
+          </div>
+          
+          {/* Credit Status Summary */}
+          {!isLoadingCredits && (
+            <div className="credit-summary">
+              <div className="credit-summary-card">
+                <div className="credit-summary-header">
+                  <h3>📊 Credit Status</h3>
+                  <Link to="/subscription" className="manage-credits-btn">
+                    Manage Credits
+                  </Link>
+                </div>
+                <div className="credit-summary-content">
+                  <div className="credit-summary-item">
+                    <span className="credit-summary-label">Available Credits:</span>
+                    <span className="credit-summary-value">{userCredits}</span>
+                  </div>
+                  <div className="credit-summary-item">
+                    <span className="credit-summary-label">Subscription Plan:</span>
+                    <span className="credit-summary-value">
+                      {subscriptionTier.charAt(0).toUpperCase() + subscriptionTier.slice(1)}
+                    </span>
+                  </div>
+                  <div className="credit-summary-item">
+                    <span className="credit-summary-label">Cost per Session:</span>
+                    <span className="credit-summary-value">1 credit</span>
+                  </div>
+                </div>
+                {userCredits < 3 && (
+                  <div className="credit-summary-warning">
+                    <div className="warning-icon">⚠️</div>
+                    <div className="warning-text">
+                      <strong>Low credits warning:</strong> You have {userCredits} credit{userCredits !== 1 ? 's' : ''} remaining.
+                      {userCredits === 0 && ' You need at least 1 credit to use learning tools.'}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
 
-        {/* Quick actions at the bottom - larger buttons */}
-        <div className="quick-actions-bottom">
-          <div className="action-buttons-large">
-            <Link to="/profile" className="action-btn-large profile-btn">
-              <span className="action-text-large">Profile</span>
+        {/* Footer Navigation */}
+        <div className="dashboard-footer">
+          <div className="footer-navigation">
+            <Link to="/subscription" className="footer-nav-item">
+              <span className="footer-nav-icon">💰</span>
+              <span className="footer-nav-text">Credits</span>
             </Link>
-            <Link to="/supportus" className="action-btn-large supportus-btn">
-              <span className="action-text-large">Support Us</span>
+            
+            <Link to="/profile" className="footer-nav-item">
+              <span className="footer-nav-icon">👤</span>
+              <span className="footer-nav-text">Profile</span>
             </Link>
-            <Link to="/history" className="action-btn-large history-btn">
-              <span className="action-text-large">History</span>
+            
+            <Link to="/history" className="footer-nav-item">
+              <span className="footer-nav-icon">📜</span>
+              <span className="footer-nav-text">History</span>
             </Link>
-            <button onClick={handleLogout} className="action-btn-large logout-btn">
-              <span className="action-text-large">Log Out</span>
+
+            {/* Updated: Use onClick handler for logout */}
+            <button onClick={handleLogout} className="footer-nav-item">
+              <span className="footer-nav-icon">🚪</span>
+              <span className="footer-nav-text">Log Out</span>
             </button>
           </div>
         </div>

@@ -9,7 +9,8 @@ import ProfileForm from '../pages/ProfileForm';
 import ChatPage from '../pages/ChatPage';
 import History from '../pages/History';
 import AuthCallback from '../pages/AuthCallback';
-import SupportUs from '../pages/supportus';
+//import SupportUs from '../pages/supportus';
+import Subscription from '../pages/Subscription';
 
 const AppRoutes: React.FC = () => {
   const [session, setSession] = useState<any>(null);
@@ -39,7 +40,7 @@ const AppRoutes: React.FC = () => {
       <Route path="/profile" element={<ProfileForm />} />
       <Route path="/chat/:chatType" element={<ChatPage />} />
       <Route path="/history" element={<History />} />
-      <Route path="/supportus" element={<SupportUs />} />
+      <Route path="/subscription" element={<Subscription />} />
       <Route path="/auth/callback" element={<AuthCallback />} />
     </Routes>
   );

@@ -1,5 +1,7 @@
 // src/utils/prompts.ts
+
 import { UserProfile, BusinessProfile, ProfessionalProfile, QuizQuestion } from '../types';
+import { ExamConfig } from '../types';
 
 export const getDashboardPrompt = (
   userProfile: UserProfile,
@@ -226,6 +228,176 @@ Start with a brief analysis of their performance, then introduce one provocative
 
 // Add these new functions to your existing src/utils/prompts.ts file
 
+// src/utils/prompts.ts
+
+
+export const getMCQExamPrompt = (
+  config: ExamConfig,
+  userProfile: UserProfile
+) => `
+You are BB EdTech's Exam Generator. Create a comprehensive MCQ practice exam based on the following configuration:
+
+EXAM CONFIGURATION:
+- Exam Level: ${config.examLevel.toUpperCase()}
+- Number of Questions: ${config.questionCount}
+- Duration: ${config.duration} minutes
+- User Level: ${userProfile.level}
+
+${
+  config.examLevel === 'secondary' && config.secondary 
+    ? `SECONDARY SCHOOL EXAM DETAILS:
+- Class/Grade: ${config.secondary.class}
+- Subject: ${config.secondary.subject}
+${config.secondary.topics.length > 0 ? `- Topics: ${config.secondary.topics.join(', ')}\n` : ''}
+${config.secondary.keywords.length > 0 ? `- Keywords: ${config.secondary.keywords.join(', ')}\n` : ''}
+${config.secondary.examBody && config.secondary.examBody.length > 0 
+  ? `- Exam Body Format: ${config.secondary.examBody.join(', ')}\n` 
+  : ''}`
+  : ''
+}
+
+${
+  config.examLevel === 'university' && config.university 
+    ? `UNIVERSITY EXAM DETAILS:
+- Field of Study: ${config.university.fieldOfStudy}
+- Academic Level: ${config.university.level}
+- Course/Module: ${config.university.course}
+${config.university.topics.length > 0 ? `- Topics: ${config.university.topics.join(', ')}\n` : ''}
+${config.university.keywords.length > 0 ? `- Keywords: ${config.university.keywords.join(', ')}\n` : ''}`
+  : ''
+}
+
+${
+  config.examLevel === 'professional' && config.professional 
+    ? `PROFESSIONAL EXAM DETAILS:
+- Field of Study: ${config.professional.fieldOfStudy}
+- Professional Body: ${config.professional.professionalBody}
+- Examination: ${config.professional.examName}
+${config.professional.expectedAreas.length > 0 ? `- Expected Areas: ${config.professional.expectedAreas.join(', ')}\n` : ''}
+${config.professional.keywords.length > 0 ? `- Keywords: ${config.professional.keywords.join(', ')}\n` : ''}`
+  : ''
+}
+
+TASK: Generate EXACTLY ${config.questionCount} multiple-choice questions for a PRACTICE EXAM that:
+
+FOR SECONDARY LEVEL:
+- Align with ${config.secondary?.class || 'grade level'} curriculum
+- Mix conceptual understanding and application questions
+- Include questions suitable for exam bodies like ${config.secondary?.examBody?.join(', ') || 'standard examinations'}
+- Use age-appropriate language and examples
+
+FOR UNIVERSITY LEVEL:
+- Match ${config.university?.level || 'undergraduate'} academic rigor
+- Test both theoretical knowledge and practical application
+- Include scenario-based questions relevant to ${config.university?.fieldOfStudy || 'the field'}
+- Prepare students for university-level assessments
+
+FOR PROFESSIONAL LEVEL:
+- Simulate real ${config.professional?.professionalBody || 'professional'} examination style
+- Focus on practical, real-world applications
+- Include case studies and scenario analyses
+- Test professional judgment and decision-making
+
+QUESTION GENERATION GUIDELINES:
+1. Create a balanced mix of difficulty levels (30% easy, 40% medium, 30% hard)
+2. Each question must test understanding, not just recall
+3. Make wrong options plausible but clearly incorrect
+4. Avoid trick questions - focus on genuine learning assessment
+5. Progress from foundational to more complex concepts
+
+EACH QUESTION MUST HAVE:
+- 1 clear, well-formulated question
+- 4 options (A, B, C, D) - exactly 4, no more, no less
+- 1 correct answer (index 0-3)
+- Detailed explanation of why the correct answer is right
+
+FORMAT REQUIREMENTS:
+- Use LaTeX for mathematical expressions: $$E = mc^2$$
+- For technical fields: include code blocks where appropriate
+- For professional exams: reference real regulations/standards
+- Maintain formal, exam-appropriate language
+
+Respond with ONLY valid JSON, no markdown, no backticks:
+
+{
+  "questions": [
+    {
+      "question": "Clear, well-structured question text here?",
+      "options": ["Option A", "Option B", "Option C", "Option D"],
+      "correctAnswer": 0,
+      "explanation": "Detailed explanation of the correct answer, including why other options are incorrect. Reference key concepts and practical applications."
+    }
+  ]
+}
+
+IMPORTANT:
+- Generate EXACTLY ${config.questionCount} questions
+- All questions must be relevant to the configuration above
+- Ensure explanations are educational and helpful for learning
+- Questions should progressively test deeper understanding
+- Include real-world scenarios where appropriate
+`;
+
+
+// Update the getTheoryExamPrompt function to handle undefined arrays safely
+export const getTheoryExamPrompt = (config: any, userProfile: UserProfile): string => {
+  let prompt = `Generate a theory-based exam with the following configuration:\n\n`;
+  
+  prompt += `**Exam Level:** ${config.examLevel}\n`;
+  prompt += `**Number of Questions:** ${config.questionCount}\n`;
+  prompt += `**Duration:** ${config.duration} minutes\n\n`;
+  
+  // Safely access properties with optional chaining and provide defaults
+  if (config.examLevel === 'secondary' && config.secondary) {
+    const sec = config.secondary;
+    prompt += `**Secondary School Configuration:**\n`;
+    prompt += `- Class/Grade: ${sec.class || 'Not specified'}\n`;
+    prompt += `- Subject: ${sec.subject || 'Not specified'}\n`;
+    prompt += `- Topics: ${(sec.topics || []).join(', ') || 'Not specified'}\n`;
+    prompt += `- Keywords: ${(sec.keywords || []).join(', ') || 'Not specified'}\n`;
+    prompt += `- Exam Bodies: ${(sec.examBody || []).join(', ') || 'Not specified'}\n`;
+    prompt += `- Question Types: ${(sec.questionTypes || ['short-answer', 'essay']).join(', ')}\n`;
+  } 
+  else if (config.examLevel === 'university' && config.university) {
+    const uni = config.university;
+    prompt += `**University Configuration:**\n`;
+    prompt += `- Field of Study: ${uni.fieldOfStudy || 'Not specified'}\n`;
+    prompt += `- Level: ${uni.level || 'Undergraduate'}\n`;
+    prompt += `- Course/Module: ${uni.course || 'Not specified'}\n`;
+    prompt += `- Topics: ${(uni.topics || []).join(', ') || 'Not specified'}\n`;
+    prompt += `- Keywords: ${(uni.keywords || []).join(', ') || 'Not specified'}\n`;
+    prompt += `- Question Types: ${(uni.questionTypes || ['essay', 'problem-solving', 'case-study']).join(', ')}\n`;
+  } 
+  else if (config.examLevel === 'professional' && config.professional) {
+    const prof = config.professional;
+    prompt += `**Professional Configuration:**\n`;
+    prompt += `- Field of Study: ${prof.fieldOfStudy || 'Not specified'}\n`;
+    prompt += `- Professional Body: ${prof.professionalBody || 'Not specified'}\n`;
+    prompt += `- Exam Name: ${prof.examName || 'Not specified'}\n`;
+    prompt += `- Expected Areas: ${(prof.expectedAreas || []).join(', ') || 'Not specified'}\n`;
+    prompt += `- Keywords: ${(prof.keywords || []).join(', ') || 'Not specified'}\n`;
+    prompt += `- Question Types: ${(prof.questionTypes || ['case-study', 'essay', 'problem-solving']).join(', ')}\n`;
+  }
+  
+  prompt += `\n**User Profile:**\n`;
+  prompt += `- Education Level: ${userProfile.educationLevel || 'Not specified'}\n`;
+  prompt += `- Subjects of Interest: ${(userProfile.subjectsOfInterest || []).join(', ') || 'Not specified'}\n`;
+  
+  prompt += `\n**Instructions:**\n`;
+  prompt += `1. Generate ${config.questionCount} theory questions\n`;
+  prompt += `2. Mix question types appropriately for the level\n`;
+  prompt += `3. Include clear marking criteria for each question\n`;
+  prompt += `4. Provide comprehensive model answers\n`;
+  prompt += `5. Questions should test analysis, application, and evaluation skills\n`;
+  prompt += `6. Use proper academic language for the level\n`;
+  prompt += `7. Include mathematical expressions in LaTeX where needed\n`;
+  
+  return prompt;
+};
+
+
+
+// Keep existing functions for backward compatibility
 export const getAdaptiveTutorQuizPrompt = (
   userProfile: UserProfile,
   topic: string,
@@ -346,7 +518,6 @@ ADAPT TO DIFFICULTY:
 - Advanced: Theoretical foundations, complex analysis, research-level insights
 `;
 
-// Keep your existing getAdaptiveTutorPrompt for regular chat after quiz:
 export const getAdaptiveTutorPrompt = (
   userProfile: UserProfile,
   topic: string,
@@ -374,6 +545,7 @@ Provide a clear, ${difficulty}-level response that:
 - Includes LaTeX for math expressions where needed
 - Offers to adjust difficulty if they seem confused or ready for more depth
 `;
+
 
 // src/utils/prompts.ts - BB EdTech Math Explainer (brand-aligned, LaTeX-ready)
 export const getMathExplainerPrompt = (userProfile: UserProfile, mathProblem: string, solutionAttempt: string, areaOfStudy?: string) => `

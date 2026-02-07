@@ -1,5 +1,6 @@
+/* eslint-disable react-hooks/exhaustive-deps */
 import React, { useEffect, useRef } from 'react';
-import ReactMarkdown from 'react-markdown';
+import ReactMarkdown, { Components } from 'react-markdown';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { vscDarkPlus } from 'react-syntax-highlighter/dist/esm/styles/prism';
 import remarkMath from 'remark-math';
@@ -15,12 +16,27 @@ interface MarkdownRendererProps {
   theme?: 'light' | 'dark';
 }
 
+interface CodeBlockProps {
+  inline?: boolean;
+  className?: string;
+  children?: React.ReactNode;
+  [key: string]: any;
+}
+
+interface LinkProps {
+  href?: string;
+  children?: React.ReactNode;
+  title?: string;
+  [key: string]: any;
+}
+
 const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ 
   content, 
   theme = 'light' 
 }) => {
   const chartRefs = useRef<Map<string, HTMLCanvasElement>>(new Map());
   const chartCounter = useRef(0);
+  const blobUrls = useRef<Set<string>>(new Set());
 
   // Parse chart data from code block
   const parseChartData = (code: string) => {
@@ -34,15 +50,15 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
 
   // Enhanced preprocessing to handle **text** bold and *text* italics syntax
   const preprocessContent = (content: string): string => {
+    // Handle undefined or null content
+    if (!content) return '';
+    
     let processed = content;
     
     // Convert **text** pattern to Markdown bold syntax
-    // This handles various spacing patterns: **text**, ** text **, **text **, ** text**
     processed = processed.replace(/\*\*(\s*)([^*]+?)(\s*)\*\*/g, '**$2**');
     
     // Convert *text* pattern to Markdown italics syntax
-    // This handles various spacing patterns: *text*, * text *, *text *, * text*
-    // The regex avoids converting standalone asterisks or mathematical usage
     processed = processed.replace(/(?<!\w)\*(\s*)([^*\n]+?)(\s*)\*(?!\*|\w)/g, '*$2*');
     
     // Ensure proper LaTeX delimiters - convert common variations
@@ -64,7 +80,7 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
   };
 
   // Custom code block component
-  const CodeBlock = ({ inline, className, children, ...props }: any) => {
+  const CodeBlock: React.FC<CodeBlockProps> = ({ inline, className, children, ...props }) => {
     const match = /language-(\w+)/.exec(className || '');
     const language = match ? match[1] : '';
 
@@ -172,10 +188,11 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
     <blockquote className="markdown-blockquote">{children}</blockquote>
   );
 
-  const Link: React.FC<{ href?: string; children?: React.ReactNode; title?: string }> = ({ 
+  const Link: React.FC<LinkProps> = ({ 
     href, 
     children, 
-    title 
+    title,
+    ...props 
   }) => (
     <a 
       href={href} 
@@ -183,24 +200,75 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
       className="markdown-link" 
       target="_blank" 
       rel="noopener noreferrer"
+      {...props}
     >
       {children}
     </a>
   );
 
-  const Image: React.FC<{ src?: string; alt?: string; title?: string }> = ({ 
-    src, 
-    alt, 
-    title 
-  }) => (
-    <img 
-      src={src} 
-      alt={alt} 
-      title={title} 
-      className="markdown-image"
-      loading="lazy"
-    />
-  );
+  // Type guard to check if value is a Blob
+  const isBlob = (value: any): value is Blob => {
+    return value instanceof Blob || 
+           (value && typeof value === 'object' && 
+            typeof value.arrayBuffer === 'function' && 
+            typeof value.type === 'string');
+  };
+
+  // Image component that handles both string URLs and Blobs
+  const Image: React.FC<React.ImgHTMLAttributes<HTMLImageElement>> = (props) => {
+    const { src, alt, title, ...restProps } = props;
+    
+    const [imageSrc, setImageSrc] = React.useState<string | undefined>(() => {
+      if (!src) return undefined;
+      
+      // Check if src is a Blob
+      if (isBlob(src)) {
+        const url = URL.createObjectURL(src);
+        blobUrls.current.add(url);
+        return url;
+      }
+      
+      // Otherwise assume it's a string
+      return src as string;
+    });
+    
+    // Clean up blob URLs on unmount
+    React.useEffect(() => {
+      return () => {
+        if (imageSrc && blobUrls.current.has(imageSrc)) {
+          URL.revokeObjectURL(imageSrc);
+          blobUrls.current.delete(imageSrc);
+        }
+      };
+    }, [imageSrc]);
+    
+    // Update imageSrc when src prop changes
+    React.useEffect(() => {
+      if (!src) {
+        setImageSrc(undefined);
+        return;
+      }
+      
+      if (isBlob(src)) {
+        const url = URL.createObjectURL(src);
+        blobUrls.current.add(url);
+        setImageSrc(url);
+      } else {
+        setImageSrc(src as string);
+      }
+    }, [src]);
+    
+    return (
+      <img 
+        src={imageSrc} 
+        alt={alt} 
+        title={title} 
+        className="markdown-image"
+        loading="lazy"
+        {...restProps}
+      />
+    );
+  };
 
   const UnorderedList: React.FC<{ children?: React.ReactNode }> = ({ children }) => (
     <ul className="markdown-ul">{children}</ul>
@@ -225,7 +293,7 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
 
     const timeoutId = setTimeout(() => {
       currentChartRefs.forEach((canvas, chartId) => {
-        const chartMatches = content.match(/```chart\n([\s\S]*?)\n```/g);
+        const chartMatches = content?.match(/```chart\n([\s\S]*?)\n```/g);
         if (chartMatches && chartMatches.length > 0) {
           const chartIndex = Array.from(currentChartRefs.keys()).indexOf(chartId);
           const currentChartMatch = chartMatches[chartIndex];
@@ -315,8 +383,18 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
     };
   }, [content, theme]);
 
-  // Component mapping
-  const components = {
+  // Clean up all blob URLs on unmount
+  useEffect(() => {
+    return () => {
+      blobUrls.current.forEach((url) => {
+        URL.revokeObjectURL(url);
+      });
+      blobUrls.current.clear();
+    };
+  }, []);
+
+  // Component mapping with proper typing
+  const components: Components = {
     // Code
     code: CodeBlock,
     
@@ -352,6 +430,15 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
     th: TableHeader,
     td: TableCell,
   };
+
+  // Handle empty or undefined content
+  if (!content) {
+    return (
+      <div className={`markdown-renderer theme-${theme}`}>
+        <div className="empty-content">No content to display</div>
+      </div>
+    );
+  }
 
   return (
     <div className={`markdown-renderer theme-${theme}`}>

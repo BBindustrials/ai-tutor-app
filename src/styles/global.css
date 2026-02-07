@@ -1,4 +1,31 @@
 /* Global.css - Shared styles for all chatbots */
+/* Global.css - Shared styles for all chatbots */
+/* IMPORTANT: This should NOT affect the landing page */
+
+/* Only apply to chatbot-wrapper, not landing-page */
+.chatbot-wrapper:not(.landing-page) {
+  height: 100vh;
+  display: flex;
+  overflow: hidden;
+  font-family: 'Times New Roman', Times, serif;
+  font-size: 16px;
+  line-height: 1.0;
+  transition: all 0.3s ease;
+  position: relative;
+}
+
+/* Exclude landing page from all global styles */
+:not(.landing-page) .background-container {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  z-index: -1;
+}
+
+/* Add similar :not(.landing-page) to other global selectors as needed */
 
 /* Root variables for themes */
 .chatbot-wrapper {
@@ -320,7 +347,7 @@
 }
 
 .theme-toggle {
-  background: rgba(255, 255, 255, 0.2);
+  
   border: 1px solid rgba(255, 255, 255, 0.3);
   border-radius: 50%;
   width: 36px;

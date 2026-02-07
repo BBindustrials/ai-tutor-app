@@ -150,21 +150,20 @@ const Login: React.FC = () => {
               <span className="brand-gradient">BB EDTECH.AI</span>
             </h1>
             <p className="welcome-subtitle">
-              Your personalized learning journey continues here. 
-              Sign in to access your AI tutors and unlock your potential.
+            Sign in to access AI-powered exam simulations designed to help you think like an examiner.
             </p>
             <div className="feature-highlights">
               <div className="highlight-item">
                 <span className="highlight-icon">🎯</span>
-                <span>Personalized Learning</span>
+                <span>AI Exam Simulation</span>
               </div>
               <div className="highlight-item">
                 <span className="highlight-icon">🚀</span>
-                <span>AI-Powered Tutors</span>
+                <span>Performance Intelligence</span>
               </div>
               <div className="highlight-item">
                 <span className="highlight-icon">📚</span>
-                <span>Adaptive Content</span>
+                <span>Focused Practice</span>
               </div>
             </div>
           </div>
@@ -174,8 +173,8 @@ const Login: React.FC = () => {
         <div className="form-section">
           <div className="form-container">
             <div className="form-header">
-              <h2 className="form-title">Sign In</h2>
-              <p className="form-subtitle">Enter your credentials to continue</p>
+              <h2 className="form-title">Access Exam Training</h2>
+              <p className="form-subtitle">Sign in to continue your preparation</p>
             </div>
 
             {successMessage && (

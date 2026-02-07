@@ -1,5 +1,10 @@
 // src/types/index.ts
 export interface UserProfile {
+  subjectsOfInterest: any;
+  firstName: any;
+  lastName: any;
+  educationLevel: any;
+  interests: any;
   id: string;
   name: string;
   level: 'secondary' | 'undergraduate' | 'postgraduate' | 'researcher' | 'professional';
@@ -173,3 +178,62 @@ export const budgetRangeOptions = [
   'Over $100,000'
 ];
 
+// In your types file
+export interface BaseExamConfig {
+  examLevel: 'secondary' | 'university' | 'professional';
+  questionCount: number;
+  duration: number;
+}
+
+export interface MCQExamConfig extends BaseExamConfig {
+  secondary?: {
+    class: string;
+    subject: string;
+    topics: string[];
+    keywords: string[];
+    examBody?: string[];
+  };
+  university?: {
+    fieldOfStudy: string;
+    level: 'Undergraduate' | 'Postgraduate' | 'Researcher';
+    course: string;
+    topics: string[];
+    keywords: string[];
+  };
+  professional?: {
+    fieldOfStudy: string;
+    professionalBody: string;
+    examName: string;
+    expectedAreas: string[];
+    keywords: string[];
+  };
+}
+
+export interface TheoryExamConfig extends BaseExamConfig {
+  secondary?: {
+    class: string;
+    subject: string;
+    topics: string[];
+    keywords: string[];
+    examBody?: string[];
+    questionTypes: string[];
+  };
+  university?: {
+    fieldOfStudy: string;
+    level: 'Undergraduate' | 'Postgraduate' | 'Researcher';
+    course: string;
+    topics: string[];
+    keywords: string[];
+    questionTypes: string[];
+  };
+  professional?: {
+    fieldOfStudy: string;
+    professionalBody: string;
+    examName: string;
+    expectedAreas: string[];
+    keywords: string[];
+    questionTypes: string[];
+  };
+}
+
+export type ExamConfig = MCQExamConfig | TheoryExamConfig;

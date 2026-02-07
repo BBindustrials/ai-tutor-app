@@ -1,7 +1,7 @@
 {
   "short_name": "BB EdTech",
-  "name": "BB EdTech AI — Learn the Why. Know the How.",
-  "description": "BB EdTech AI is an AI-powered learning companion for the optimistic, the struggling, and the crazy learners. It simplifies complex ideas through storytelling, cultural analogies, and real-world problem solving — helping learners understand the 'Why' and master the 'How'.",
+  "name": "BB EdTech AI — Exam Simulation & Assessment Platform",
+  "description": "BB EdTech AI is an AI-powered exam simulation and assessment platform that helps students and professional learners practice real exam-style questions, receive transparent rubric-based marking, identify mistakes, and understand examiner expectations under real exam conditions.",
   "icons": [
     {
       "src": "/favicon-16x16.png",

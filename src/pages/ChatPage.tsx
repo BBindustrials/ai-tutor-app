@@ -1,16 +1,19 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
 // src/pages/ChatPage.tsx
 import React, { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { supabase } from '../services/supabase';
 import { UserProfile } from '../types';
-import ConfusionSolver from '../components/chatbot/ConfusionSolver';
-import SocraticTutor from '../components/chatbot/SocraticTutor';
+//import ConfusionSolver from '../components/chatbot/ConfusionSolver';
+//import SocraticTutor from '../components/chatbot/SocraticTutor';
 import AdaptiveTutor from '../components/chatbot/AdaptiveTutor';
-import MathExplainer from '../components/chatbot/MathExplainer';
-import IDDGuide from '../components/chatbot/IDDGuide';
-import ProMentor from '../components/chatbot/ProMentor';
-import BBPreneur from '../components/chatbot/BBPreneur';
+//import MathExplainer from '../components/chatbot/MathExplainer';
+//import IDDGuide from '../components/chatbot/IDDGuide';
+//import ProMentor from '../components/chatbot/ProMentor';
+//import BBPreneur from '../components/chatbot/BBPreneur';
 import '../styles/components/ChatPage.css';
+import MCQExamSimulator from '../components/chatbot/MCQExamSimulator';
+import TheoryExamSimulator from '../components/chatbot/TheoryExamSimulator';
 
 const ChatPage: React.FC = () => {
   const { chatType } = useParams<{ chatType: string }>();
@@ -114,20 +117,24 @@ const ChatPage: React.FC = () => {
     };
 
     switch (chatType) {
-      case 'confusion-solver':
+      /*case 'confusion-solver':
         return <ConfusionSolver {...commonProps} />;
       case 'socratic-tutor':
-        return <SocraticTutor {...commonProps} />;
+        return <SocraticTutor {...commonProps} />; */
       case 'adaptive-tutor':
         return <AdaptiveTutor {...commonProps} />;
-      case 'math-explainer':
+      /*case 'math-explainer':
         return <MathExplainer {...commonProps} />;
       case 'idd-guide':
         return <IDDGuide {...commonProps} />;
       case 'pro-mentor':
         return <ProMentor {...commonProps} />;
       case 'bb-preneur':
-        return <BBPreneur {...commonProps} />;
+        return <BBPreneur {...commonProps} />; */
+      case 'mcq-exam-simulator':
+        return <MCQExamSimulator {...commonProps} />;
+        case 'theory-exam-simulator':
+        return <TheoryExamSimulator {...commonProps} />;
       default:
         return <div className="error-message">Chat type "{chatType}" not found</div>;
     }

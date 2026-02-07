@@ -1,51 +1,85 @@
 <!DOCTYPE html>
 <html lang="en">
   <head>
+    <!-- =========================
+         Core Meta
+    ========================== -->
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#000000" />
 
-    <!-- Title & Meta -->
-    <title>BB EdTech AI</title>
+    <title>BB EdTech AI | AI Exam Simulator & Assessment Platform</title>
     <meta
       name="description"
-      content="BB EdTech AI is a personalized AI tutor for African learners—helping students, office professionals, and entrepreneurs understand complex ideas, think critically, and apply knowledge directly to their real-world environment."
+      content="BB EdTech AI is an AI-powered exam simulation and assessment platform that helps students and professional learners practice real exam-style questions, receive transparent rubric-based marking, identify mistakes, and understand examiner expectations under real exam conditions."
     />
 
-    <!-- ✅ FAVICONS & APP ICONS -->
-    <link rel="icon" type="image/png" sizes="16x16" href="%PUBLIC_URL%/favicon-16x16.png" />
-    <link rel="icon" type="image/png" sizes="32x32" href="%PUBLIC_URL%/favicon-32x32.png" />
-    <link rel="icon" type="image/x-icon" href="%PUBLIC_URL%/favicon.ico" />
-    <link rel="apple-touch-icon" sizes="180x180" href="%PUBLIC_URL%/apple-touch-icon.png" />
-    <link rel="icon" type="image/png" sizes="192x192" href="%PUBLIC_URL%/android-chrome-192x192.png" />
-    <link rel="icon" type="image/png" sizes="512x512" href="%PUBLIC_URL%/android-chrome-512x512.png" />
+    <!-- =========================
+         CANONICAL FAVICON (CRITICAL)
+         This fixes the globe icon
+    ========================== -->
+    <link rel="icon" href="/favicon.ico" sizes="any" />
 
-    <!-- Manifest for PWA support -->
-    <link rel="manifest" href="%PUBLIC_URL%/manifest.json" />
+    <!-- =========================
+         STANDARD ICON SET
+    ========================== -->
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
 
-    <!-- Preload the main logo for faster paint -->
-    <link rel="preload" as="image" href="%PUBLIC_URL%/BB-logo.png" />
+    <!-- =========================
+         APPLE / ANDROID ICONS
+    ========================== -->
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/android-chrome-192x192.png" />
+    <link rel="icon" type="image/png" sizes="512x512" href="/android-chrome-512x512.png" />
 
-    <!-- SEO Meta Tags -->
-    <meta name="keywords" content="BB EdTech, AI tutor, African learners, critical thinking, professional AI tutor, inclusive education, adaptive tutor, entrepreneurial coach" />
+    <!-- =========================
+         PWA MANIFEST
+    ========================== -->
+    <link rel="manifest" href="/manifest.json" />
+
+    <!-- Preload Brand Logo -->
+    <link rel="preload" as="image" href="/BB-logo.png" />
+
+    <!-- =========================
+         SEO META
+    ========================== -->
+    <meta
+      name="keywords"
+      content="AI exam simulator, CBT exam practice, AI exam marking, assessment platform, exam preparation software, rubric-based marking, student exam training, professional certification exams"
+    />
     <meta name="author" content="BB EdTech AI" />
     <meta name="robots" content="index, follow" />
     <link rel="canonical" href="https://bbedtech.com" />
 
-    <!-- Open Graph (for social media) -->
-    <meta property="og:title" content="BB EdTech AI | Personalized AI Tutor for African Learners" />
-    <meta property="og:description" content="BB EdTech AI helps students, professionals, and entrepreneurs understand complex ideas, develop critical thinking, and apply knowledge to real-life challenges in their communities." />
+    <!-- =========================
+         OPEN GRAPH (SOCIAL)
+    ========================== -->
+    <meta property="og:title" content="BB EdTech AI | AI Exam Simulator & Assessment Platform" />
+    <meta
+      property="og:description"
+      content="Practice under real exam conditions with AI-marked exam-style questions, transparent scoring, and feedback that shows exactly what examiners expect."
+    />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://bbedtech.com" />
     <meta property="og:image" content="https://bbedtech.com/BB-logo.png" />
 
-    <!-- Twitter Card -->
+    <!-- =========================
+         TWITTER CARD
+    ========================== -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="BB EdTech AI | Personalized Learning & Critical Thinking" />
-    <meta name="twitter:description" content="BB EdTech AI helps students, office professionals, and entrepreneurs apply what they learn in real-world environments using culturally relevant AI tutoring." />
+    <meta name="twitter:title" content="BB EdTech AI | Exam Simulation & AI Assessment" />
+    <meta
+      name="twitter:description"
+      content="AI-powered exam simulation with real exam questions, transparent marking, and detailed performance feedback."
+    />
     <meta name="twitter:image" content="https://bbedtech.com/BB-logo.png" />
 
-    <!-- Structured Data -->
+    <!-- =========================
+         STRUCTURED DATA (LOGO FIX)
+         This explicitly tells Google
+         what your real logo is
+    ========================== -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -53,7 +87,7 @@
         "name": "BB EdTech AI",
         "url": "https://bbedtech.com",
         "logo": "https://bbedtech.com/BB-logo.png",
-        "description": "BB EdTech AI is a personalized AI tutor for African learners—helping students, office professionals, and entrepreneurs understand complex ideas, think critically, and apply knowledge directly to their real-world environment.",
+        "description": "BB EdTech AI is an AI-powered exam simulation and assessment platform that trains learners using real exam-style questions, transparent rubric-based marking, and clear performance feedback.",
         "sameAs": [
           "https://twitter.com/bbedtech",
           "https://www.linkedin.com/company/bbedtech"
@@ -61,36 +95,44 @@
       }
     </script>
 
-    <!-- Google Tag -->
+    <!-- =========================
+         GOOGLE ANALYTICS
+    ========================== -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-WBJFWN7VV1"></script>
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-      gtag('config', 'G-WBJFWN7VV1');
+      gtag("js", new Date());
+      gtag("config", "G-WBJFWN7VV1");
     </script>
 
-    <!-- Cache Controls -->
+    <!-- =========================
+         CACHE CONTROL
+    ========================== -->
     <meta http-equiv="Cache-Control" content="public, max-age=31536000, immutable" />
     <meta http-equiv="Pragma" content="cache" />
     <meta http-equiv="Expires" content="31536000" />
   </head>
 
   <body>
-    <noscript>You need to enable JavaScript to run this app.</noscript>
+    <noscript>
+      BB EdTech AI requires JavaScript to run the exam simulator.
+      Please enable JavaScript to continue.
+    </noscript>
+
     <div id="root"></div>
 
-    <!-- Cache-Busting & Service Worker Cleanup -->
+    <!-- =========================
+         SERVICE WORKER CLEANUP
+    ========================== -->
     <script>
-      if (performance && performance.navigation && performance.navigation.type === 2) {
-        window.location.reload(true);
-      }
       if ("serviceWorker" in navigator) {
         navigator.serviceWorker.getRegistrations().then(function (registrations) {
           for (let registration of registrations) {
             registration.unregister();
           }
         });
+
         if (window.caches) {
           caches.keys().then(function (names) {
             for (let name of names) {
