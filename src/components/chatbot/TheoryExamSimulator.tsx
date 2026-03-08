@@ -103,6 +103,22 @@ interface TheoryExamSimulatorProps {
   sessionId?: string;
 }
 
+// Utility function for parsing comma-separated values
+const parseCommaSeparated = (value: string): string[] => {
+  return value
+    .split(',')
+    .map(item => item.trim())
+    .filter(item => item.length > 0);
+};
+
+// Utility function for safe number parsing
+const parseNumberInput = (value: string, min: number, max: number, defaultValue: number): number => {
+  if (value === '') return defaultValue;
+  const num = parseInt(value);
+  if (isNaN(num)) return defaultValue;
+  return Math.min(max, Math.max(min, num));
+};
+
 const TheoryExamSimulator: React.FC<TheoryExamSimulatorProps> = ({userProfile, sessionId}) => {
   // State declarations
   const [sessions, setSessions] = useState<ExamSession[]>([]);
@@ -110,6 +126,7 @@ const TheoryExamSimulator: React.FC<TheoryExamSimulatorProps> = ({userProfile, s
   const [messages, setMessages] = useState<ChatMessageType[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string>('');
+  const [errorDetails, setErrorDetails] = useState<string>('');
   const [theme, setTheme] = useState<'light' | 'dark'>('dark');
   const [sidebarOpen, setSidebarOpen] = useState(window.innerWidth > 768);
   const [searchQuery, setSearchQuery] = useState('');
@@ -127,6 +144,20 @@ const TheoryExamSimulator: React.FC<TheoryExamSimulatorProps> = ({userProfile, s
     questionCount: 3,
     duration: 60,
   });
+
+  // Temporary state for number inputs to allow clearing - FIXED
+  const [tempQuestionCount, setTempQuestionCount] = useState<string>('3');
+  const [tempDuration, setTempDuration] = useState<string>('60');
+  
+  // Track if inputs are focused
+  const [questionCountFocused, setQuestionCountFocused] = useState(false);
+  const [durationFocused, setDurationFocused] = useState(false);
+
+  // Temporary state for comma-separated inputs
+  const [tempTopics, setTempTopics] = useState<string>('');
+  const [tempKeywords, setTempKeywords] = useState<string>('');
+  const [tempExamBody, setTempExamBody] = useState<string>('');
+  const [tempExpectedAreas, setTempExpectedAreas] = useState<string>('');
   
   // Exam-specific states
   const [examState, setExamState] = useState<ExamState | null>(null);
@@ -155,6 +186,30 @@ const TheoryExamSimulator: React.FC<TheoryExamSimulatorProps> = ({userProfile, s
   const pasteAttemptsRef = useRef(0);
   const tabSwitchesRef = useRef(0);
 
+  // Sync temporary states with config when config changes (but not when focused)
+  useEffect(() => {
+    // Only update temporaries from config if not currently focused
+    if (!questionCountFocused) {
+      setTempQuestionCount(examConfig.questionCount.toString());
+    }
+    if (!durationFocused) {
+      setTempDuration(examConfig.duration.toString());
+    }
+
+    // Update comma-separated temporaries based on exam level
+    if (examConfig.examLevel === 'secondary' && examConfig.secondary) {
+      setTempTopics(examConfig.secondary.topics?.join(', ') || '');
+      setTempKeywords(examConfig.secondary.keywords?.join(', ') || '');
+      setTempExamBody(examConfig.secondary.examBody?.join(', ') || '');
+    } else if (examConfig.examLevel === 'university' && examConfig.university) {
+      setTempTopics(examConfig.university.topics?.join(', ') || '');
+      setTempKeywords(examConfig.university.keywords?.join(', ') || '');
+    } else if (examConfig.examLevel === 'professional' && examConfig.professional) {
+      setTempExpectedAreas(examConfig.professional.expectedAreas?.join(', ') || '');
+      setTempKeywords(examConfig.professional.keywords?.join(', ') || '');
+    }
+  }, [examConfig, questionCountFocused, durationFocused]);
+
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({behavior: 'smooth'});
   };
@@ -166,7 +221,6 @@ const TheoryExamSimulator: React.FC<TheoryExamSimulatorProps> = ({userProfile, s
   // FIXED: Enhanced exam integrity monitoring
   useEffect(() => {
     if (examStarted && examState && !examState.isComplete) {
-      // Copy event listener
       const handleCopy = (e: ClipboardEvent) => {
         e.preventDefault();
         copyAttemptsRef.current += 1;
@@ -174,10 +228,8 @@ const TheoryExamSimulator: React.FC<TheoryExamSimulatorProps> = ({userProfile, s
           ...prev,
           copyAttempts: copyAttemptsRef.current
         }));
-        console.log('Copy attempt detected:', copyAttemptsRef.current);
       };
 
-      // Paste event listener
       const handlePaste = (e: ClipboardEvent) => {
         e.preventDefault();
         pasteAttemptsRef.current += 1;
@@ -185,29 +237,24 @@ const TheoryExamSimulator: React.FC<TheoryExamSimulatorProps> = ({userProfile, s
           ...prev,
           pasteAttempts: pasteAttemptsRef.current
         }));
-        console.log('Paste attempt detected:', pasteAttemptsRef.current);
       };
 
-      // Tab visibility change
       const handleVisibilityChange = () => {
         if (document.hidden) {
           tabSwitchesRef.current += 1;
           const now = Date.now();
           const timeSinceLastSwitch = now - examIntegrity.lastTabSwitch;
           
-          // Only count if it's been more than 1 second since last switch (to avoid double counting)
           if (timeSinceLastSwitch > 1000) {
             setExamIntegrity(prev => ({
               ...prev,
               tabSwitches: tabSwitchesRef.current,
               lastTabSwitch: now
             }));
-            console.log('Tab switch detected:', tabSwitchesRef.current);
           }
         }
       };
 
-      // Focus/blur events
       const handleBlur = () => {
         setExamIntegrity(prev => ({
           ...prev,
@@ -215,15 +262,12 @@ const TheoryExamSimulator: React.FC<TheoryExamSimulatorProps> = ({userProfile, s
         }));
       };
 
-      // Context menu prevention
       const handleContextMenu = (e: MouseEvent) => {
         e.preventDefault();
         return false;
       };
 
-      // Disable keyboard shortcuts for copy/paste
       const handleKeyDown = (e: KeyboardEvent) => {
-        // Detect Ctrl+C, Ctrl+V, Ctrl+X, Ctrl+A
         if (e.ctrlKey || e.metaKey) {
           if (e.key === 'c' || e.key === 'C') {
             copyAttemptsRef.current += 1;
@@ -240,16 +284,14 @@ const TheoryExamSimulator: React.FC<TheoryExamSimulatorProps> = ({userProfile, s
             }));
             e.preventDefault();
           } else if (e.key === 'a' || e.key === 'A') {
-            e.preventDefault(); // Prevent select all in answer textarea
+            e.preventDefault();
           }
         }
-        // Detect right-click context menu key
         if (e.key === 'ContextMenu') {
           e.preventDefault();
         }
       };
 
-      // Add event listeners
       document.addEventListener('copy', handleCopy);
       document.addEventListener('paste', handlePaste);
       document.addEventListener('visibilitychange', handleVisibilityChange);
@@ -257,7 +299,6 @@ const TheoryExamSimulator: React.FC<TheoryExamSimulatorProps> = ({userProfile, s
       document.addEventListener('contextmenu', handleContextMenu);
       document.addEventListener('keydown', handleKeyDown);
 
-      // Also monitor textarea selection changes
       const answerTextarea = document.querySelector('.theory-answer-input') as HTMLTextAreaElement;
       if (answerTextarea) {
         const handleTextareaCopy = (e: ClipboardEvent) => {
@@ -281,7 +322,6 @@ const TheoryExamSimulator: React.FC<TheoryExamSimulatorProps> = ({userProfile, s
         answerTextarea.addEventListener('copy', handleTextareaCopy);
         answerTextarea.addEventListener('paste', handleTextareaPaste);
 
-        // Return cleanup for textarea listeners
         return () => {
           document.removeEventListener('copy', handleCopy);
           document.removeEventListener('paste', handlePaste);
@@ -294,7 +334,6 @@ const TheoryExamSimulator: React.FC<TheoryExamSimulatorProps> = ({userProfile, s
         };
       }
 
-      // Cleanup function
       return () => {
         document.removeEventListener('copy', handleCopy);
         document.removeEventListener('paste', handlePaste);
@@ -365,7 +404,7 @@ const TheoryExamSimulator: React.FC<TheoryExamSimulatorProps> = ({userProfile, s
     }
   };
 
-  // FIXED: Update session messages in sidebar after saving
+  // Update session messages in sidebar after saving
   const updateSessionMessages = useCallback((sessionId: string, newMessages: ChatMessageType[]) => {
     setSessions(prev => prev.map(session => 
       session.id === sessionId 
@@ -505,7 +544,7 @@ const TheoryExamSimulator: React.FC<TheoryExamSimulatorProps> = ({userProfile, s
     }
   };
 
-  // FIXED: Save chat message to database AND update sidebar
+  // Save chat message to database AND update sidebar
   const saveChatMessage = async (sessionId: string, role: 'user' | 'assistant', content: string) => {
     if (!sessionId || sessionId.startsWith('temp-')) {
       console.log('Skipping save for temporary session');
@@ -529,7 +568,6 @@ const TheoryExamSimulator: React.FC<TheoryExamSimulatorProps> = ({userProfile, s
         return null;
       }
 
-      // Update local messages state
       const newMessage: ChatMessageType = {
         id: data.id.toString(),
         role,
@@ -538,10 +576,7 @@ const TheoryExamSimulator: React.FC<TheoryExamSimulatorProps> = ({userProfile, s
         chat_type: 'theory-exam',
       };
 
-      // Update messages in the current view
       setMessages(prev => [...prev, newMessage]);
-      
-      // Update session in sidebar
       updateSessionMessages(sessionId, [...messages, newMessage]);
 
       return data;
@@ -601,7 +636,7 @@ const TheoryExamSimulator: React.FC<TheoryExamSimulatorProps> = ({userProfile, s
     }
   };
 
-  // FIXED: Update exam session results AND update sidebar
+  // Update exam session results AND update sidebar
   const updateExamSessionResults = async (sessionId: string, results: any) => {
     if (!sessionId || sessionId.startsWith('temp-')) return;
 
@@ -616,7 +651,6 @@ const TheoryExamSimulator: React.FC<TheoryExamSimulatorProps> = ({userProfile, s
         return;
       }
 
-      // Update session in sidebar with new results
       setSessions(prev => prev.map(session => 
         session.id === sessionId 
           ? {
@@ -636,7 +670,7 @@ const TheoryExamSimulator: React.FC<TheoryExamSimulatorProps> = ({userProfile, s
     }
   };
 
-  // FIXED: Enhanced JSON cleaning function
+  // Enhanced JSON cleaning function
   const cleanJsonResponse = (jsonString: string): string => {
     if (!jsonString || typeof jsonString !== 'string') {
       return '{}';
@@ -646,7 +680,6 @@ const TheoryExamSimulator: React.FC<TheoryExamSimulatorProps> = ({userProfile, s
     console.log('First 500 chars:', jsonString.substring(0, 500));
     
     try {
-      // First, try to parse it directly
       JSON.parse(jsonString);
       return jsonString;
     } catch (directError) {
@@ -656,29 +689,25 @@ const TheoryExamSimulator: React.FC<TheoryExamSimulatorProps> = ({userProfile, s
     try {
       let cleaned = jsonString.trim();
       
-      // Remove markdown code blocks
       cleaned = cleaned.replace(/```json\s*/gi, '');
       cleaned = cleaned.replace(/```\s*/gi, '');
       
-      // Try to find JSON object
       const jsonMatch = cleaned.match(/\{(?:[^{}]|(?:\{[^{}]*\}))*\}/);
       if (jsonMatch) {
         cleaned = jsonMatch[0];
       }
       
-      // Fix common JSON issues
       cleaned = cleaned
-        .replace(/(\w+)(\s*):/g, '"$1":') // Add quotes to unquoted keys
-        .replace(/:\s*'([^']*)'\s*([,}])/g, ': "$1"$2') // Replace single quotes with double quotes
-        .replace(/,\s*([\]}])/g, '$1') // Remove trailing commas
-        .replace(/\\n/g, '\\n') // Keep newlines as literal
-        .replace(/\\r/g, '\\r') // Keep carriage returns
-        .replace(/\\t/g, '\\t') // Keep tabs
-        .replace(/\\\\/g, '\\') // Fix double backslashes
-        .replace(/\\'/g, "'") // Fix escaped single quotes
-        .replace(/\\"/g, '"'); // Fix escaped double quotes
+        .replace(/(\w+)(\s*):/g, '"$1":')
+        .replace(/:\s*'([^']*)'\s*([,}])/g, ': "$1"$2')
+        .replace(/,\s*([\]}])/g, '$1')
+        .replace(/\\n/g, '\\n')
+        .replace(/\\r/g, '\\r')
+        .replace(/\\t/g, '\\t')
+        .replace(/\\\\/g, '\\')
+        .replace(/\\'/g, "'")
+        .replace(/\\"/g, '"');
       
-      // Try to parse cleaned JSON
       try {
         JSON.parse(cleaned);
         console.log('Successfully cleaned JSON');
@@ -687,7 +716,6 @@ const TheoryExamSimulator: React.FC<TheoryExamSimulatorProps> = ({userProfile, s
         console.error('Failed to parse cleaned JSON:', parseError);
         console.log('Cleaned JSON (first 500 chars):', cleaned.substring(0, 500));
         
-        // Return a valid but empty structure as fallback
         return JSON.stringify({
           questions: Array(examConfig.questionCount).fill({
             question: "Failed to parse question. Please try again.",
@@ -714,7 +742,7 @@ const TheoryExamSimulator: React.FC<TheoryExamSimulatorProps> = ({userProfile, s
     }
   };
 
-  // FIXED: Improved parse exam response function
+  // Improved parse exam response function
   const parseExamResponse = (response: string): { questions: TheoryQuestion[] } => {
     console.log('Attempting to parse exam response...');
     
@@ -731,14 +759,6 @@ const TheoryExamSimulator: React.FC<TheoryExamSimulatorProps> = ({userProfile, s
       }
       
       const validatedQuestions: TheoryQuestion[] = parsed.questions.map((q: any, index: number) => {
-        // Debug each question
-        console.log(`Question ${index + 1}:`, {
-          hasQuestion: !!q?.question,
-          questionType: q?.questionType,
-          maxMarks: q?.maxMarks,
-          markingCriteria: q?.markingCriteria
-        });
-        
         return {
           question: q?.question || `Question ${index + 1}: Please write about the topic.`,
           questionType: ['short-answer', 'essay', 'problem-solving', 'case-study'].includes(q?.questionType) 
@@ -760,7 +780,6 @@ const TheoryExamSimulator: React.FC<TheoryExamSimulatorProps> = ({userProfile, s
       console.error('Error parsing exam response:', error);
       console.log('Original response first 500 chars:', response.substring(0, 500));
       
-      // Create fallback questions
       const fallbackQuestions: TheoryQuestion[] = Array(examConfig.questionCount).fill(0).map((_, index) => ({
         question: `Question ${index + 1}: Please write a detailed answer about ${examConfig.examLevel} level theory.`,
         questionType: 'essay' as const,
@@ -816,8 +835,7 @@ Return ONLY valid JSON in this exact format:
 
         const systemMessage = `You are an expert examiner grading theory answers. Return ONLY valid JSON. 
 IMPORTANT: The JSON must be properly formatted with double quotes. 
-Do NOT include any text before or after the JSON object.
-Fix any escape sequences in the JSON (use \\\\ for backslashes in LaTeX).`;
+Do NOT include any text before or after the JSON object.`;
 
         try {
           const response = await callOpenRouterApi(gradingPrompt, userProfile, systemMessage);
@@ -898,7 +916,7 @@ Fix any escape sequences in the JSON (use \\\\ for backslashes in LaTeX).`;
     const scorePercentage = totalPossible > 0 ? Math.round((gradingResults.totalObtained / totalPossible) * 100) : 0;
     const timeTaken = Math.round((Date.now() - examState.startTime.getTime()) / 1000 / 60);
     
-    const resultsMessage = `## 📝 Theory Exam Grading Complete! 🎓\n\n**Total Marks:** ${gradingResults.totalObtained}/${totalPossible} (${scorePercentage}%)\n\n**Time Taken:** ${timeTaken} minutes\n\n**Question-wise Breakdown:**\n\n${gradingResults.feedback.map((fb, idx) => `**Q${idx + 1}:** ${fb.marks}/${examState.questions[idx].maxMarks} marks`).join('\n')}\n\n**Integrity Metrics:**\n- Copy attempts: ${examIntegrity.copyAttempts}\n- Paste attempts: ${examIntegrity.pasteAttempts}\n- Tab switches: ${examIntegrity.tabSwitches}`;
+    const resultsMessage = `## 📝 Theory Exam Grading Complete! 🎓\n\n**Total Marks:** ${gradingResults.totalObtained}/${totalPossible} (${scorePercentage}%)\n\n**Time Taken:** ${timeTaken} minutes\n\n**Question-wise Breakdown:**\n\n${gradingResults.feedback.map((fb, idx) => `**Q${idx + 1}:** ${fb.marks}/${examState.questions[idx].maxMarks} marks`).join('\n')}\n\n**Integrity Metrics:**\n- Copy attempts: ${copyAttemptsRef.current}\n- Paste attempts: ${pasteAttemptsRef.current}\n- Tab switches: ${tabSwitchesRef.current}`;
 
     const resultsChatMessage: ChatMessageType = {
       id: Date.now().toString(),
@@ -912,7 +930,6 @@ Fix any escape sequences in the JSON (use \\\\ for backslashes in LaTeX).`;
       setMessages(prev => [...prev, resultsChatMessage]);
     }
     
-    // FIXED: Save message and update sidebar
     await saveChatMessage(currentSessionId, 'assistant', resultsMessage);
 
     const detailedFeedbackMarkdown = examState.questions.map((q, idx) => {
@@ -947,7 +964,6 @@ Fix any escape sequences in the JSON (use \\\\ for backslashes in LaTeX).`;
       setMessages(prev => [...prev, detailedResultsMessage]);
     }
     
-    // FIXED: Save detailed message and update sidebar
     await saveChatMessage(currentSessionId, 'assistant', detailedResultsMessage.content);
 
     const updatedAnswers = answers.map((answer, idx) => ({
@@ -956,7 +972,6 @@ Fix any escape sequences in the JSON (use \\\\ for backslashes in LaTeX).`;
       feedback: gradingResults.feedback[idx]?.feedback || "No feedback"
     }));
 
-    // FIXED: Include integrity metrics from refs (not state which might be outdated)
     await updateExamSessionResults(currentSessionId, {
       exam_completed: true,
       exam_results: resultsMessage,
@@ -1007,14 +1022,13 @@ Fix any escape sequences in the JSON (use \\\\ for backslashes in LaTeX).`;
       } : null);
     }
 
-    // FIXED: Reload sessions to ensure sidebar is updated
     setTimeout(() => {
       if (isMountedRef.current) {
         loadSessions();
       }
     }, 1000);
 
-  }, [currentSessionId, examIntegrity, gradeTheoryAnswers, userProfile, updateSessionMessages]);
+  }, [currentSessionId, gradeTheoryAnswers, userProfile, updateSessionMessages]);
 
   // Timer effect
   useEffect(() => {
@@ -1118,6 +1132,141 @@ Fix any escape sequences in the JSON (use \\\\ for backslashes in LaTeX).`;
     setConfigStep('details');
   };
 
+  // Handle number input changes with clear support - FIXED
+  const handleQuestionCountChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    setTempQuestionCount(value);
+    
+    // If value is empty, don't update the actual config yet - wait for blur
+    if (value === '') {
+      // Do nothing, just show empty field
+      return;
+    }
+    
+    // Parse and validate only if value is not empty
+    const num = parseInt(value);
+    if (!isNaN(num)) {
+      const maxQuestions = examConfig.examLevel === 'secondary' ? 5 : 
+                          examConfig.examLevel === 'university' ? 6 : 4;
+      const minQuestions = 1;
+      const clampedNum = Math.min(maxQuestions, Math.max(minQuestions, num));
+      handleConfigChange('questionCount', clampedNum);
+    }
+  };
+
+  const handleDurationChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    setTempDuration(value);
+    
+    // If value is empty, don't update the actual config yet - wait for blur
+    if (value === '') {
+      // Do nothing, just show empty field
+      return;
+    }
+    
+    // Parse and validate only if value is not empty
+    const num = parseInt(value);
+    if (!isNaN(num)) {
+      const maxDuration = examConfig.examLevel === 'secondary' ? 180 : 
+                         examConfig.examLevel === 'university' ? 240 : 360;
+      const minDuration = examConfig.examLevel === 'secondary' ? 30 : 
+                         examConfig.examLevel === 'university' ? 60 : 90;
+      const clampedNum = Math.min(maxDuration, Math.max(minDuration, num));
+      handleConfigChange('duration', clampedNum);
+    }
+  };
+
+  const handleQuestionCountFocus = () => {
+    setQuestionCountFocused(true);
+  };
+
+  const handleQuestionCountBlur = () => {
+    setQuestionCountFocused(false);
+    
+    // If field is empty on blur, restore default value
+    if (tempQuestionCount === '') {
+      const defaultValue = 3;
+      setTempQuestionCount(defaultValue.toString());
+      handleConfigChange('questionCount', defaultValue);
+    } else {
+      // Ensure the value is within bounds on blur
+      const num = parseInt(tempQuestionCount);
+      if (!isNaN(num)) {
+        const maxQuestions = examConfig.examLevel === 'secondary' ? 5 : 
+                            examConfig.examLevel === 'university' ? 6 : 4;
+        const minQuestions = 1;
+        const clampedNum = Math.min(maxQuestions, Math.max(minQuestions, num));
+        setTempQuestionCount(clampedNum.toString());
+        handleConfigChange('questionCount', clampedNum);
+      }
+    }
+  };
+
+  const handleDurationFocus = () => {
+    setDurationFocused(true);
+  };
+
+  const handleDurationBlur = () => {
+    setDurationFocused(false);
+    
+    // If field is empty on blur, restore default value
+    if (tempDuration === '') {
+      const defaultValue = examConfig.examLevel === 'secondary' ? 60 : 
+                          examConfig.examLevel === 'university' ? 120 : 180;
+      setTempDuration(defaultValue.toString());
+      handleConfigChange('duration', defaultValue);
+    } else {
+      // Ensure the value is within bounds on blur
+      const num = parseInt(tempDuration);
+      if (!isNaN(num)) {
+        const maxDuration = examConfig.examLevel === 'secondary' ? 180 : 
+                           examConfig.examLevel === 'university' ? 240 : 360;
+        const minDuration = examConfig.examLevel === 'secondary' ? 30 : 
+                           examConfig.examLevel === 'university' ? 60 : 90;
+        const clampedNum = Math.min(maxDuration, Math.max(minDuration, num));
+        setTempDuration(clampedNum.toString());
+        handleConfigChange('duration', clampedNum);
+      }
+    }
+  };
+
+  // Handle comma-separated input blur events
+  const handleTopicsBlur = () => {
+    const topics = parseCommaSeparated(tempTopics);
+    if (examConfig.examLevel === 'secondary' && examConfig.secondary) {
+      handleConfigChange('secondary.topics', topics);
+    } else if (examConfig.examLevel === 'university' && examConfig.university) {
+      handleConfigChange('university.topics', topics);
+    } else if (examConfig.examLevel === 'professional' && examConfig.professional) {
+      handleConfigChange('professional.expectedAreas', topics);
+    }
+  };
+
+  const handleKeywordsBlur = () => {
+    const keywords = parseCommaSeparated(tempKeywords);
+    if (examConfig.examLevel === 'secondary' && examConfig.secondary) {
+      handleConfigChange('secondary.keywords', keywords);
+    } else if (examConfig.examLevel === 'university' && examConfig.university) {
+      handleConfigChange('university.keywords', keywords);
+    } else if (examConfig.examLevel === 'professional' && examConfig.professional) {
+      handleConfigChange('professional.keywords', keywords);
+    }
+  };
+
+  const handleExamBodyBlur = () => {
+    if (examConfig.examLevel === 'secondary' && examConfig.secondary) {
+      const examBody = parseCommaSeparated(tempExamBody);
+      handleConfigChange('secondary.examBody', examBody);
+    }
+  };
+
+  const handleExpectedAreasBlur = () => {
+    if (examConfig.examLevel === 'professional' && examConfig.professional) {
+      const expectedAreas = parseCommaSeparated(tempExpectedAreas);
+      handleConfigChange('professional.expectedAreas', expectedAreas);
+    }
+  };
+
   // Handle configuration changes
   const handleConfigChange = (field: string, value: any) => {
     setExamConfig(prev => {
@@ -1172,6 +1321,8 @@ Fix any escape sequences in the JSON (use \\\\ for backslashes in LaTeX).`;
 
   // Validate configuration
   const validateConfig = () => {
+    setErrorDetails('');
+    
     if (examConfig.examLevel === 'secondary' && examConfig.secondary) {
       if (!examConfig.secondary.class?.trim()) {
         setErrorMessage('Class/Grade is required');
@@ -1210,12 +1361,45 @@ Fix any escape sequences in the JSON (use \\\\ for backslashes in LaTeX).`;
       return false;
     }
     
-    if (examConfig.duration < 30 || examConfig.duration > 360) {
-      setErrorMessage('Duration must be between 30 and 360 minutes');
+    const maxDuration = examConfig.examLevel === 'secondary' ? 180 : 
+                       examConfig.examLevel === 'university' ? 240 : 360;
+    const minDuration = examConfig.examLevel === 'secondary' ? 30 : 
+                       examConfig.examLevel === 'university' ? 60 : 90;
+    if (examConfig.duration < minDuration || examConfig.duration > maxDuration) {
+      setErrorMessage(`Duration must be between ${minDuration} and ${maxDuration} minutes`);
       return false;
     }
     
     return true;
+  };
+
+  // Check if user has enough credits for exam generation
+  const checkExamGenerationCredits = async (): Promise<boolean> => {
+    try {
+      const {data: {user}, error: authError} = await supabase.auth.getUser();
+      if (authError || !user) {
+        setErrorMessage('Please log in to generate exams');
+        return false;
+      }
+
+      const canGenerate = await CreditService.canGenerateExam(user.id);
+      
+      if (isMountedRef.current) {
+        setUserCredits(canGenerate.credits);
+      }
+      
+      if (!canGenerate.canGenerate) {
+        setErrorMessage(`You need at least 1 credit to generate an exam. You have ${canGenerate.credits} credits.`);
+        setShowSubscriptionModal(true);
+        return false;
+      }
+      
+      return true;
+    } catch (error) {
+      console.error('Error checking credits:', error);
+      setErrorMessage('Error checking credits. Please try again.');
+      return false;
+    }
   };
 
   // Start Exam with credit check and consumption
@@ -1229,6 +1413,7 @@ Fix any escape sequences in the JSON (use \\\\ for backslashes in LaTeX).`;
     
     setIsLoading(true);
     setErrorMessage('');
+    setErrorDetails('');
     
     let newSessionId = currentSessionId;
     let isNewSession = messages.length === 0 && sessions.find(s => s.id === currentSessionId)?.isTemporary;
@@ -1309,7 +1494,6 @@ Fix any escape sequences in the JSON (use \\\\ for backslashes in LaTeX).`;
       setMessages(newMessages);
     }
     
-    // FIXED: Save message and update sidebar
     await saveChatMessage(newSessionId, 'user', userMessage.content);
 
     try {
@@ -1395,25 +1579,33 @@ Rules for questions:
         setMessages(updatedMessages);
       }
       
-      // FIXED: Save message and update sidebar
       await saveChatMessage(newSessionId, 'assistant', assistantMessage.content);
 
     } catch (error: any) {
       console.error('Error generating exam:', error);
       console.error('Error stack:', error.stack);
       
-      let errorDetail = 'Failed to generate exam. ';
-      if (error.message.includes('JSON')) {
-        errorDetail += 'The AI response had invalid JSON formatting. ';
-      }
-      errorDetail += 'Please try again with different configuration.';
+      let userFriendlyMessage = 'Failed to generate exam. ';
+      let detailedError = '';
       
-      setErrorMessage(errorDetail);
+      if (error.message.includes('JSON')) {
+        userFriendlyMessage = 'The AI response had invalid JSON formatting. ';
+        detailedError = 'Please try again with different topics.';
+      } else if (error.message.includes('rate limit')) {
+        userFriendlyMessage = 'The system is currently busy. ';
+        detailedError = 'Please wait a moment and try again.';
+      } else {
+        userFriendlyMessage = 'An unexpected error occurred. ';
+        detailedError = 'Please try again with different configuration.';
+      }
+      
+      setErrorMessage(userFriendlyMessage);
+      setErrorDetails(detailedError);
       
       const errorMsg: ChatMessageType = {
         id: (Date.now() + 1).toString(),
         role: 'assistant',
-        content: 'Sorry, I encountered an error while generating the exam. Please try again with different configuration.',
+        content: `Sorry, I encountered an error while generating the exam. ${userFriendlyMessage}${detailedError}`,
         timestamp: new Date(),
         chat_type: 'theory-exam',
       };
@@ -1423,7 +1615,6 @@ Rules for questions:
         setMessages(updatedMessages);
       }
       
-      // FIXED: Save error message and update sidebar
       await saveChatMessage(newSessionId, 'assistant', errorMsg.content);
     } finally {
       if (isMountedRef.current) {
@@ -1467,8 +1658,6 @@ Rules for questions:
         answers: newAnswers
       } : null);
     }
-
-    alert('Answer saved successfully!');
   };
 
   // Navigate to specific question
@@ -1560,7 +1749,7 @@ Rules for questions:
     return examState.answers.filter(a => a.submitted).length;
   };
 
-  // FIXED: Switch to a different session - load messages properly
+  // Switch to a different session - load messages properly
   const switchToSession = async (sessionId: string) => {
     const session = sessions.find(s => s.id === sessionId);
     if (session) {
@@ -1628,7 +1817,7 @@ Rules for questions:
     }
   };
 
-  // FIXED: Handle chat submission with sidebar update
+  // Handle chat submission with sidebar update
   const handleChatSubmit = async () => {
     if (!chatInput.trim() || isLoading) return;
     
@@ -1650,7 +1839,6 @@ Rules for questions:
       setMessages(newMessages);
     }
     
-    // FIXED: Save message and update sidebar immediately
     await saveChatMessage(currentSessionId, 'user', chatInput);
     setChatInput('');
     
@@ -1671,7 +1859,6 @@ Rules for questions:
         setMessages(prev => [...prev, assistantMessage]);
       }
       
-      // FIXED: Save assistant message and update sidebar
       await saveChatMessage(currentSessionId, 'assistant', response);
       
     } catch (error) {
@@ -1681,35 +1868,6 @@ Rules for questions:
       if (isMountedRef.current) {
         setIsLoading(false);
       }
-    }
-  };
-
-  // Check if user has enough credits for exam generation
-  const checkExamGenerationCredits = async (): Promise<boolean> => {
-    try {
-      const {data: {user}, error: authError} = await supabase.auth.getUser();
-      if (authError || !user) {
-        setErrorMessage('Please log in to generate exams');
-        return false;
-      }
-
-      const canGenerate = await CreditService.canGenerateExam(user.id);
-      
-      if (isMountedRef.current) {
-        setUserCredits(canGenerate.credits);
-      }
-      
-      if (!canGenerate.canGenerate) {
-        setErrorMessage(`You need at least 1 credit to generate an exam. You have ${canGenerate.credits} credits.`);
-        setShowSubscriptionModal(true);
-        return false;
-      }
-      
-      return true;
-    } catch (error) {
-      console.error('Error checking credits:', error);
-      setErrorMessage('Error checking credits. Please try again.');
-      return false;
     }
   };
 
@@ -1739,7 +1897,7 @@ Rules for questions:
     </div>
   );
 
-  // Render question navigation boxes (only show during exam)
+  // Render question navigation boxes
   const renderQuestionBoxes = () => {
     if (!examState || examState.isComplete) return null;
     
@@ -1826,7 +1984,7 @@ Rules for questions:
     );
   };
 
-  // Render progress stats for top right corner
+  // Render progress stats
   const renderProgressStats = () => {
     if (!examState || examState.isComplete) return null;
     
@@ -1852,7 +2010,7 @@ Rules for questions:
     );
   };
 
-  // FIXED: Render Sidebar with proper theme colors
+  // Render Sidebar
   const renderSidebar = () => (
     <div className={`sidebar ${sidebarOpen ? 'open' : 'closed'} ${theme}`}>
       <div className="sidebar-header">
@@ -1988,8 +2146,8 @@ Rules for questions:
         <div className="theory-question-header">
           <div className="question-metadata">
             <span className="question-type-badge">{currentQuestion.questionType.replace('-', ' ').toUpperCase()}</span>
-            <span className="question-marks">Max Marks: ${currentQuestion.maxMarks}</span>
-            <span className="question-time">Est. Time: ${currentQuestion.estimatedTime} min</span>
+            <span className="question-marks">Max Marks: {currentQuestion.maxMarks}</span>
+            <span className="question-time">Est. Time: {currentQuestion.estimatedTime} min</span>
           </div>
           <div className="question-number">Question {examState.currentQuestion + 1} of {examState.questions.length}</div>
         </div>
@@ -2088,7 +2246,7 @@ Rules for questions:
     </div>
   );
 
-  // Render config details based on exam level
+  // Render config details based on exam level - FIXED with WAEC correction and proper number inputs
   const renderConfigDetails = () => {
     switch(examConfig.examLevel) {
       case 'secondary':
@@ -2127,8 +2285,9 @@ Rules for questions:
                 <label>Topics (comma-separated, optional)</label>
                 <input
                   type="text"
-                  value={examConfig.secondary?.topics?.join(', ') || ''}
-                  onChange={(e) => handleConfigChange('secondary.topics', e.target.value.split(',').map(t => t.trim()).filter(t => t))}
+                  value={tempTopics}
+                  onChange={(e) => setTempTopics(e.target.value)}
+                  onBlur={handleTopicsBlur}
                   placeholder="e.g., Algebra, Geometry, Trigonometry"
                   className={`form-input ${theme}`}
                 />
@@ -2138,9 +2297,22 @@ Rules for questions:
                 <label>Keywords (comma-separated, optional)</label>
                 <input
                   type="text"
-                  value={examConfig.secondary?.keywords?.join(', ') || ''}
-                  onChange={(e) => handleConfigChange('secondary.keywords', e.target.value.split(',').map(t => t.trim()).filter(t => t))}
+                  value={tempKeywords}
+                  onChange={(e) => setTempKeywords(e.target.value)}
+                  onBlur={handleKeywordsBlur}
                   placeholder="e.g., equations, functions, graphs"
+                  className={`form-input ${theme}`}
+                />
+              </div>
+              
+              <div className="form-group full-width">
+                <label>Exam Body (comma-separated, optional)</label>
+                <input
+                  type="text"
+                  value={tempExamBody}
+                  onChange={(e) => setTempExamBody(e.target.value)}
+                  onBlur={handleExamBodyBlur}
+                  placeholder="e.g., TOEFL, GCSE, IELTS, CAMBRIDGE, WAEC, JAMB"
                   className={`form-input ${theme}`}
                 />
               </div>
@@ -2200,8 +2372,11 @@ Rules for questions:
                     type="number"
                     min="1"
                     max="5"
-                    value={examConfig.questionCount}
-                    onChange={(e) => handleConfigChange('questionCount', parseInt(e.target.value) || 3)}
+                    value={tempQuestionCount}
+                    onChange={handleQuestionCountChange}
+                    onFocus={handleQuestionCountFocus}
+                    onBlur={handleQuestionCountBlur}
+                    placeholder="3"
                     className={`form-input ${theme}`}
                   />
                   <div className="form-hint">Range: 1-5</div>
@@ -2213,8 +2388,11 @@ Rules for questions:
                     type="number"
                     min="30"
                     max="180"
-                    value={examConfig.duration}
-                    onChange={(e) => handleConfigChange('duration', parseInt(e.target.value) || 60)}
+                    value={tempDuration}
+                    onChange={handleDurationChange}
+                    onFocus={handleDurationFocus}
+                    onBlur={handleDurationBlur}
+                    placeholder="60"
                     className={`form-input ${theme}`}
                   />
                   <div className="form-hint">Range: 30-180</div>
@@ -2272,9 +2450,22 @@ Rules for questions:
                 <label>Topics (comma-separated, optional)</label>
                 <input
                   type="text"
-                  value={examConfig.university?.topics?.join(', ') || ''}
-                  onChange={(e) => handleConfigChange('university.topics', e.target.value.split(',').map(t => t.trim()).filter(t => t))}
+                  value={tempTopics}
+                  onChange={(e) => setTempTopics(e.target.value)}
+                  onBlur={handleTopicsBlur}
                   placeholder="e.g., Algorithms, Drug Interactions, Balance Sheets"
+                  className={`form-input ${theme}`}
+                />
+              </div>
+              
+              <div className="form-group full-width">
+                <label>Keywords (comma-separated, optional)</label>
+                <input
+                  type="text"
+                  value={tempKeywords}
+                  onChange={(e) => setTempKeywords(e.target.value)}
+                  onBlur={handleKeywordsBlur}
+                  placeholder="e.g., complexity, dosage, depreciation"
                   className={`form-input ${theme}`}
                 />
               </div>
@@ -2348,8 +2539,11 @@ Rules for questions:
                     type="number"
                     min="1"
                     max="6"
-                    value={examConfig.questionCount}
-                    onChange={(e) => handleConfigChange('questionCount', parseInt(e.target.value) || 4)}
+                    value={tempQuestionCount}
+                    onChange={handleQuestionCountChange}
+                    onFocus={handleQuestionCountFocus}
+                    onBlur={handleQuestionCountBlur}
+                    placeholder="4"
                     className={`form-input ${theme}`}
                   />
                   <div className="form-hint">Range: 1-6</div>
@@ -2361,8 +2555,11 @@ Rules for questions:
                     type="number"
                     min="60"
                     max="240"
-                    value={examConfig.duration}
-                    onChange={(e) => handleConfigChange('duration', parseInt(e.target.value) || 120)}
+                    value={tempDuration}
+                    onChange={handleDurationChange}
+                    onFocus={handleDurationFocus}
+                    onBlur={handleDurationBlur}
+                    placeholder="120"
                     className={`form-input ${theme}`}
                   />
                   <div className="form-hint">Range: 60-240</div>
@@ -2418,9 +2615,22 @@ Rules for questions:
                 <label>Expected Areas of Test (comma-separated, optional)</label>
                 <input
                   type="text"
-                  value={examConfig.professional?.expectedAreas?.join(', ') || ''}
-                  onChange={(e) => handleConfigChange('professional.expectedAreas', e.target.value.split(',').map(t => t.trim()).filter(t => t))}
+                  value={tempExpectedAreas}
+                  onChange={(e) => setTempExpectedAreas(e.target.value)}
+                  onBlur={handleExpectedAreasBlur}
                   placeholder="e.g., Taxation, Contract Law, Structural Design"
+                  className={`form-input ${theme}`}
+                />
+              </div>
+              
+              <div className="form-group full-width">
+                <label>Keywords (comma-separated, optional)</label>
+                <input
+                  type="text"
+                  value={tempKeywords}
+                  onChange={(e) => setTempKeywords(e.target.value)}
+                  onBlur={handleKeywordsBlur}
+                  placeholder="e.g., GAAP, torts, load-bearing"
                   className={`form-input ${theme}`}
                 />
               </div>
@@ -2480,8 +2690,11 @@ Rules for questions:
                     type="number"
                     min="1"
                     max="4"
-                    value={examConfig.questionCount}
-                    onChange={(e) => handleConfigChange('questionCount', parseInt(e.target.value) || 3)}
+                    value={tempQuestionCount}
+                    onChange={handleQuestionCountChange}
+                    onFocus={handleQuestionCountFocus}
+                    onBlur={handleQuestionCountBlur}
+                    placeholder="3"
                     className={`form-input ${theme}`}
                   />
                   <div className="form-hint">Range: 1-4</div>
@@ -2493,8 +2706,11 @@ Rules for questions:
                     type="number"
                     min="90"
                     max="360"
-                    value={examConfig.duration}
-                    onChange={(e) => handleConfigChange('duration', parseInt(e.target.value) || 180)}
+                    value={tempDuration}
+                    onChange={handleDurationChange}
+                    onFocus={handleDurationFocus}
+                    onBlur={handleDurationBlur}
+                    placeholder="180"
                     className={`form-input ${theme}`}
                   />
                   <div className="form-hint">Range: 90-360</div>
@@ -2745,7 +2961,12 @@ Rules for questions:
           {errorMessage && (
             <div className="error-alert">
               <span className="error-icon">⚠️</span>
-              <span className="error-text">{errorMessage}</span>
+              <div className="error-content">
+                <span className="error-text">{errorMessage}</span>
+                {errorDetails && (
+                  <span className="error-details">({errorDetails})</span>
+                )}
+              </div>
               {errorMessage.includes('credits') && (
                 <button 
                   className="error-upgrade-btn"

@@ -6,7 +6,7 @@ import {
   Brain, Zap, Target, Clock, Shield, BarChart3,
   CheckCircle, Award, TrendingUp, Users, BookOpen,
   GraduationCap, Briefcase, Smartphone, Globe, Sparkles,
-  ArrowRight, Star, ChevronRight, PlayCircle, Video, X
+  ArrowRight, Star, ChevronRight, PlayCircle, Video, X, Menu
 } from "lucide-react";
 import './Landing.css';
 
@@ -196,10 +196,11 @@ export default function LandingPage() {
   const navigate = useNavigate();
   const [activeTestimonial, setActiveTestimonial] = useState(0);
   const [scrolled, setScrolled] = useState(false);
-  const [activeFeature, setActiveFeature] = useState(0);
   const [showVideoModal, setShowVideoModal] = useState(false);
   const [currentVideo, setCurrentVideo] = useState<string | null>(null);
   const [videoTitle, setVideoTitle] = useState("");
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [currentFeatureIndex, setCurrentFeatureIndex] = useState(0);
 
   // Navigation handlers
   const handleGetStarted = () => navigate('/signup');
@@ -218,7 +219,15 @@ export default function LandingPage() {
   useEffect(() => {
     const interval = setInterval(() => {
       setActiveTestimonial(prev => (prev + 1) % testimonials.length);
-    }, 5000);
+    }, 7000);
+    return () => clearInterval(interval);
+  }, []);
+
+  // Auto-rotate features
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCurrentFeatureIndex(prev => (prev + 1) % coreFeatures.length);
+    }, 10000); // Change feature every 10 seconds
     return () => clearInterval(interval);
   }, []);
 
@@ -269,6 +278,12 @@ export default function LandingPage() {
       window.removeEventListener('keydown', handleEscape);
     };
   }, [showVideoModal]);
+
+  // Close mobile menu when clicking a link
+  const handleMobileNavClick = (sectionId: string) => {
+    document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth' });
+    setMobileMenuOpen(false);
+  };
 
   // Section Refs
   const [heroRef, heroVisible] = useScrollAnimation(0.3);
@@ -323,7 +338,8 @@ export default function LandingPage() {
             </div>
           </div>
           
-          <nav className="nav-menu">
+          {/* Desktop Navigation */}
+          <nav className="nav-menu desktop-nav">
             <button 
               className="nav-link" 
               onClick={() => document.getElementById('features')?.scrollIntoView({ behavior: 'smooth' })}
@@ -350,15 +366,51 @@ export default function LandingPage() {
             </button>
           </nav>
           
+          {/* Header Actions - Removed Sign Up button, kept only Sign In */}
           <div className="header-actions">
             <button className="login-btn" onClick={handleLogin}>
               Sign In
             </button>
-            <button className="primary-btn" onClick={handleGetStarted}>
-              Sign Up
+            
+            {/* Mobile Menu Button */}
+            <button 
+              className="mobile-menu-btn" 
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            >
+              <Menu size={24} />
             </button>
           </div>
         </div>
+
+        {/* Mobile Navigation Menu */}
+        {mobileMenuOpen && (
+          <div className="mobile-nav-menu">
+            <button 
+              className="mobile-nav-link" 
+              onClick={() => handleMobileNavClick('features')}
+            >
+              Features
+            </button>
+            <button 
+              className="mobile-nav-link" 
+              onClick={() => handleMobileNavClick('exams')}
+            >
+              Exams
+            </button>
+            <button 
+              className="mobile-nav-link" 
+              onClick={() => handleMobileNavClick('who-its-for')}
+            >
+              Who It's For
+            </button>
+            <button 
+              className="mobile-nav-link" 
+              onClick={() => handleMobileNavClick('testimonials')}
+            >
+              Success Stories
+            </button>
+          </div>
+        )}
       </header>
 
       {/* Hero Section */}
@@ -466,7 +518,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Core Features with Demo */}
+      {/* Core Features with Auto-rotation */}
       <section
         id="features"
         ref={featuresRef}
@@ -480,26 +532,14 @@ export default function LandingPage() {
             </p>
           </div>
           
-          <div className="features-tabs">
-            {coreFeatures.map((feature, index) => (
-              <button
-                key={index}
-                className={`feature-tab ${activeFeature === index ? 'active' : ''}`}
-                onClick={() => setActiveFeature(index)}
-                style={{ borderColor: activeFeature === index ? feature.color : 'transparent' }}
-              >
-                <div className="tab-icon" style={{ color: feature.color }}>
-                  {feature.icon}
-                </div>
-                <span className="tab-title">{feature.title}</span>
-              </button>
-            ))}
-          </div>
-          
+          {/* Auto-rotating Feature Display - Removed tabs */}
           <div className="feature-detail">
             <div className="feature-content">
-              <h3 className="feature-detail-title">{coreFeatures[activeFeature].title}</h3>
-              <p className="feature-detail-desc">{coreFeatures[activeFeature].description}</p>
+              <div className="feature-icon-large" style={{ color: coreFeatures[currentFeatureIndex].color }}>
+                {coreFeatures[currentFeatureIndex].icon}
+              </div>
+              <h3 className="feature-detail-title">{coreFeatures[currentFeatureIndex].title}</h3>
+              <p className="feature-detail-desc">{coreFeatures[currentFeatureIndex].description}</p>
               <ul className="feature-benefits">
                 <li><CheckCircle size={18} /> Understand how concepts work in real life scenarios</li>
                 <li><CheckCircle size={18} /> Apply every new concept to improve your workplace</li>
@@ -507,7 +547,7 @@ export default function LandingPage() {
               </ul>
               <button 
                 className="learn-more-btn"
-                onClick={() => handleFeatureDemo(activeFeature)}
+                onClick={() => handleFeatureDemo(currentFeatureIndex)}
               >
                 <PlayCircle size={16} />
                 Watch Feature Demo <ArrowRight size={16} />
@@ -518,22 +558,22 @@ export default function LandingPage() {
                 <div className="demo-video-placeholder">
                   <div 
                     className="demo-play-button"
-                    onClick={() => handleFeatureDemo(activeFeature)}
+                    onClick={() => handleFeatureDemo(currentFeatureIndex)}
                   >
                     <div className="play-icon-wrapper">
                       <PlayCircle size={48} />
                     </div>
                     <div className="demo-text">
-                      <h4>Watch {coreFeatures[activeFeature].title} Demo</h4>
+                      <h4>Watch {coreFeatures[currentFeatureIndex].title} Demo</h4>
                       <p>See how this feature works in action</p>
                     </div>
                   </div>
                   <div className="demo-thumbnail">
                     {/* Use YouTube thumbnail if available, otherwise fallback to local */}
-                    {coreFeatures[activeFeature].youtubeId ? (
+                    {coreFeatures[currentFeatureIndex].youtubeId ? (
                       <img 
-                        src={getYouTubeThumbnailUrl(coreFeatures[activeFeature].youtubeId, "maxresdefault")}
-                        alt={`${coreFeatures[activeFeature].title} Demo`}
+                        src={getYouTubeThumbnailUrl(coreFeatures[currentFeatureIndex].youtubeId, "maxresdefault")}
+                        alt={`${coreFeatures[currentFeatureIndex].title} Demo`}
                         onError={(e) => {
                           // Fallback to local thumbnail if YouTube fails
                           e.currentTarget.src = FeatureDemoThumbnail;
@@ -542,7 +582,7 @@ export default function LandingPage() {
                     ) : (
                       <img 
                         src={FeatureDemoThumbnail} 
-                        alt={`${coreFeatures[activeFeature].title} Demo`} 
+                        alt={`${coreFeatures[currentFeatureIndex].title} Demo`} 
                       />
                     )}
                   </div>
@@ -550,10 +590,22 @@ export default function LandingPage() {
               </div>
             </div>
           </div>
+          
+          {/* Feature Indicators */}
+          <div className="feature-indicators">
+            {coreFeatures.map((_, index) => (
+              <button
+                key={index}
+                className={`feature-dot ${index === currentFeatureIndex ? 'active' : ''}`}
+                onClick={() => setCurrentFeatureIndex(index)}
+                aria-label={`View feature ${index + 1}`}
+              />
+            ))}
+          </div>
         </div>
       </section>
 
-      {/* Who It's For */}
+      {/* Who It's For - Now visible on all devices */}
       <section
         id="who-its-for"
         ref={audienceRef}
@@ -784,7 +836,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Footer */}
+      {/* Footer - Updated with responsive 2-column layout for mobile */}
       <footer className="footer">
         <div className="container">
           <div className="footer-content">

@@ -33,27 +33,28 @@ const InputField: React.FC<InputFieldProps> = ({
   const [attachedFiles, setAttachedFiles] = useState<AttachedFile[]>([]);
   const [processingFiles, setProcessingFiles] = useState(false);
   const [isListening, setIsListening] = useState(false);
-  const [recognition, setRecognition] = useState<any>(null);
   const [interimTranscript, setInterimTranscript] = useState('');
+  
+  // ===== FIXED: Use useRef for recognition instance =====
+  const recognitionRef = useRef<any>(null);
+  const finalTranscriptRef = useRef<string>('');
 
-  // Initialize speech recognition
+  // ===== FIXED: Initialize speech recognition only once =====
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
       
-      if (SpeechRecognition) {
+      if (SpeechRecognition && !recognitionRef.current) {
         const recognitionInstance = new SpeechRecognition();
         recognitionInstance.continuous = true;
         recognitionInstance.interimResults = true;
         recognitionInstance.lang = 'en-US';
         recognitionInstance.maxAlternatives = 3;
 
-        let finalTranscript = '';
-
         recognitionInstance.onstart = () => {
           setIsListening(true);
           setInterimTranscript('');
-          finalTranscript = '';
+          finalTranscriptRef.current = '';
         };
 
         recognitionInstance.onresult = (event: any) => {
@@ -61,8 +62,8 @@ const InputField: React.FC<InputFieldProps> = ({
           for (let i = event.resultIndex; i < event.results.length; i++) {
             const transcript = event.results[i][0].transcript;
             if (event.results[i].isFinal) {
-              finalTranscript += transcript + ' ';
-              onChange(value + finalTranscript);
+              finalTranscriptRef.current += transcript + ' ';
+              onChange(value + finalTranscriptRef.current);
             } else {
               interim += transcript;
             }
@@ -75,6 +76,7 @@ const InputField: React.FC<InputFieldProps> = ({
           console.error('Speech recognition error:', event.error);
           setIsListening(false);
           setInterimTranscript('');
+          finalTranscriptRef.current = '';
           
           if (event.error === 'not-allowed') {
             alert('Microphone access denied. Please allow microphone permissions to use speech-to-text.');
@@ -86,50 +88,64 @@ const InputField: React.FC<InputFieldProps> = ({
         recognitionInstance.onend = () => {
           setIsListening(false);
           setInterimTranscript('');
+          finalTranscriptRef.current = '';
         };
 
-        setRecognition(recognitionInstance);
+        recognitionRef.current = recognitionInstance;
       }
     }
 
     return () => {
-      if (recognition) {
-        recognition.stop();
+      if (recognitionRef.current) {
+        recognitionRef.current.stop();
       }
     };
-  }, [onChange, recognition, value]);
+  }, [onChange, value]); // ===== FIXED: Removed recognition from deps =====
 
-  // Auto-resize textarea with much smaller max height
+  // ===== FIXED: Auto-resize textarea with proper cleanup =====
   useEffect(() => {
     if (textareaRef.current) {
-      textareaRef.current.style.height = 'auto';
-      // Reduced max height to 60px (about 2-3 lines of text)
-      textareaRef.current.style.height = Math.min(textareaRef.current.scrollHeight, 60) + 'px';
+      const timeoutId = setTimeout(() => {
+        if (textareaRef.current) {
+          textareaRef.current.style.height = 'auto';
+          textareaRef.current.style.height = Math.min(textareaRef.current.scrollHeight, 60) + 'px';
+        }
+      }, 10);
+      
+      return () => clearTimeout(timeoutId);
     }
   }, [value, interimTranscript]);
 
+  // ===== FIXED: Memoize toggle function =====
   const toggleSpeechToText = useCallback(() => {
-    if (!recognition) {
+    if (!recognitionRef.current) {
       alert('Speech recognition is not supported in your browser. Please use Chrome, Edge, or Safari.');
       return;
     }
 
     try {
       if (isListening) {
-        recognition.stop();
+        recognitionRef.current.stop();
         setIsListening(false);
         setInterimTranscript('');
+        finalTranscriptRef.current = '';
       } else {
+        // Reset transcript before starting
+        finalTranscriptRef.current = '';
+        setInterimTranscript('');
         setTimeout(() => {
-          recognition.start();
+          if (recognitionRef.current) {
+            recognitionRef.current.start();
+          }
         }, 100);
       }
     } catch (error) {
       console.error('Error toggling speech recognition:', error);
       setIsListening(false);
       setInterimTranscript('');
+      finalTranscriptRef.current = '';
     }
-  }, [recognition, isListening]);
+  }, [isListening]);
 
   const extractTextFromImage = async (file: File): Promise<string> => {
     try {
@@ -337,7 +353,7 @@ const InputField: React.FC<InputFieldProps> = ({
               <button
                 type="button"
                 onClick={toggleSpeechToText}
-                disabled={disabled || !recognition}
+                disabled={disabled || !recognitionRef.current}
                 className={`control-button speech-button ${isListening ? 'listening' : ''}`}
                 title={isListening ? 'Stop listening' : 'Start speech to text'}
               >

@@ -1,4 +1,5 @@
-import React, {useState, useRef} from 'react';
+/* eslint-disable @typescript-eslint/no-unused-vars */
+import React, {useState, useRef, useMemo} from 'react';
 import {ChatMessage as ChatMessageType} from '../../types';
 import MarkdownRenderer from './MarkdownRenderer';
 import {latexToSpeechText} from '../../utils/mathUtils';
@@ -48,54 +49,58 @@ const ChatMessage: React.FC<ChatMessageProps> = ({
   const contentRef = useRef<HTMLDivElement>(null);
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
 
-  // Convert content to natural speech text, handling LaTeX and markdown
-  const convertToSpeechText = (text: string): string => {
-    if (!text) return 'No readable content';
-
-    // Use latexToSpeechText to handle LaTeX expressions
-    let speechText = latexToSpeechText(text);
-
-    // Clean up markdown and symbols for natural speech
-    speechText = speechText
-      .replace(/^#{1,6}\s*([^\n]*)$/gm, '$1. ') // Headers (remove #, ##, ###, etc.)
-      .replace(/#{1,6}\s*/g, '') // Remove stray or standalone # symbols
-      .replace(/\$/g, '') // Remove $ symbols
-      // Fix: Remove markdown formatting without adding extra spaces
-      .replace(/\*\*\*(.+?)\*\*\*/g, '$1') // Bold and italic
-      .replace(/\*\*(.+?)\*\*/g, '$1') // Bold
-      .replace(/\*(.+?)\*/g, '$1') // Italic
-      .replace(/___(.+?)___/g, '$1') // Bold and italic with underscores
-      .replace(/__(.+?)__/g, '$1') // Bold with underscores
-      .replace(/_(.+?)_/g, '$1') // Italic with underscores
-      .replace(/```[\s\S]*?```/g, '') // Code blocks
-      .replace(/`([^`]+)`/g, '$1') // Inline code
-      .replace(/^[\s]*[-*+]\s+/gm, '') // Lists
+  // ===== FIXED: Memoize the speech text conversion =====
+  const speechText = useMemo(() => {
+    if (!message.content) return 'No readable content';
+    
+    let text = latexToSpeechText(message.content);
+    text = text
+      .replace(/^#{1,6}\s*([^\n]*)$/gm, '$1. ')
+      .replace(/#{1,6}\s*/g, '')
+      .replace(/\$/g, '')
+      .replace(/\*\*\*(.+?)\*\*\*/g, '$1')
+      .replace(/\*\*(.+?)\*\*/g, '$1')
+      .replace(/\*(.+?)\*/g, '$1')
+      .replace(/___(.+?)___/g, '$1')
+      .replace(/__(.+?)__/g, '$1')
+      .replace(/_(.+?)_/g, '$1')
+      .replace(/```[\s\S]*?```/g, '')
+      .replace(/`([^`]+)`/g, '$1')
+      .replace(/^[\s]*[-*+]\s+/gm, '')
       .replace(/^\d+\.\s+/gm, '')
-      .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1') // Links
-      .replace(/!\[([^\]]*)\]\([^)]+\)/g, 'image: $1') // Images
-      .replace(/\|[-:|\s]+\|/g, '') // Table separators
-      .replace(/-{2,}/g, '') // Markdown demarcation lines
-      // Handle symbols in text context
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+      .replace(/!\[([^\]]*)\]\([^)]+\)/g, 'image: $1')
+      .replace(/\|[-:|\s]+\|/g, '')
+      .replace(/-{2,}/g, '')
       .replace(/(?<!\d)-{1}(?!\d)/g, ' ')
       .replace(/\+/g, ' plus ')
       .replace(/=/g, ' equals ')
       .replace(/</g, ' less than ')
       .replace(/>/g, ' greater than ')
-      // Remove extra spaces around punctuation and words
-      .replace(/\s+([.,!?])/g, '$1') // Remove space before punctuation
-      .replace(/([.,!?])\s+/g, '$1 ') // Ensure space after punctuation
-      .replace(/\s+/g, ' ') // Collapse multiple spaces
-      .replace(/^\s+|\s+$/g, '') // Trim
-      // Final cleanup for natural speech
+      .replace(/\s+([.,!?])/g, '$1')
+      .replace(/([.,!?])\s+/g, '$1 ')
+      .replace(/\s+/g, ' ')
+      .replace(/^\s+|\s+$/g, '')
       .replace(/([.!?])\s*([.!?])/g, '$1 ')
       .replace(/([.!?])\s*$/g, '$1');
+    
+    return text || 'No readable content';
+  }, [message.content]);
 
-    return speechText || 'No readable content';
+  // ===== FIXED: Memoize words array =====
+  const words = useMemo(() => {
+    return speechText.split(/(\s+|[.,!?])/).filter((word) => word.trim().length > 0);
+  }, [speechText]);
+
+  // Convert content to natural speech text (kept for backward compatibility)
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const convertToSpeechText = (text: string): string => {
+    return speechText;
   };
 
-  // Split text into words for highlighting
+  // Split text into words for highlighting (kept for backward compatibility)
   const getWords = (text: string): string[] => {
-    return text.split(/(\s+|[.,!?])/).filter((word) => word.trim().length > 0);
+    return words;
   };
 
   // Handle TTS play, pause, and stop
@@ -110,7 +115,6 @@ const ChatMessage: React.FC<ChatMessageProps> = ({
       window.speechSynthesis.pause();
       if (onSpeak) onSpeak('', message.id || '', speechRate, 'pause');
     } else if ((action === 'play' && !isSpeaking) || (action === 'play' && isPaused)) {
-      const speechText = convertToSpeechText(message.content);
       if (onSpeak) {
         onSpeak(speechText, message.id || '', speechRate, 'play');
         setShowTTSPopup(true);
@@ -119,7 +123,6 @@ const ChatMessage: React.FC<ChatMessageProps> = ({
         utterance.rate = speechRate;
         utteranceRef.current = utterance;
 
-        const words = getWords(speechText);
         let currentWordIndex = 0;
 
         utterance.onboundary = (event) => {
@@ -150,7 +153,6 @@ const ChatMessage: React.FC<ChatMessageProps> = ({
     setSpeechRate(newRate);
     if (isSpeaking && onSpeak) {
       window.speechSynthesis.cancel();
-      const speechText = convertToSpeechText(message.content);
       onSpeak(speechText, message.id || '', newRate, 'play');
       setShowTTSPopup(true);
 
@@ -164,7 +166,7 @@ const ChatMessage: React.FC<ChatMessageProps> = ({
         if (event.name === 'word') {
           setHighlightedWordIndex(currentWordIndex);
           currentWordIndex++;
-          if (currentWordIndex >= getWords(speechText).length) {
+          if (currentWordIndex >= words.length) {
             currentWordIndex = 0;
           }
         }
@@ -243,31 +245,29 @@ const ChatMessage: React.FC<ChatMessageProps> = ({
     }
   };
 
-  // Highlight text based on current word index
-  const renderHighlightedContent = () => {
+  // ===== FIXED: Memoize the highlighted content =====
+  const renderedContent = useMemo(() => {
     if (!isSpeaking || highlightedWordIndex < 0) {
       return <MarkdownRenderer content={message.content} />;
     }
 
-    // Split markdown content into words for highlighting
-    const renderedContent = message.content
-      .split(/(\s+|[.,!?])/)
-      .filter((word) => word.trim().length > 0)
-      .map((word, index) => {
-        const isHighlighted = index === highlightedWordIndex;
-        return (
+    // Split the content into words for highlighting
+    const contentWords = message.content.split(/(\s+|[.,!?])/).filter(word => word.trim().length > 0);
+    
+    return (
+      <div ref={contentRef}>
+        {contentWords.map((word, index) => (
           <span
-            key={index}
-            className={isHighlighted ? 'tts-highlight' : ''}
+            key={`${index}-${word}`}
+            className={index === highlightedWordIndex ? 'tts-highlight' : ''}
             style={{display: 'inline'}}
           >
             {word}
           </span>
-        );
-      });
-
-    return <div ref={contentRef}>{renderedContent}</div>;
-  };
+        ))}
+      </div>
+    );
+  }, [message.content, isSpeaking, highlightedWordIndex]); // Proper dependencies
 
   return (
     <div className={`chat-message ${message.role === 'user' ? 'user-message' : 'assistant-message'}`}>
@@ -290,7 +290,7 @@ const ChatMessage: React.FC<ChatMessageProps> = ({
               </div>
             </div>
           ) : (
-            renderHighlightedContent()
+            renderedContent
           )}
           {showTTSPopup && (
             <div className="tts-popup">

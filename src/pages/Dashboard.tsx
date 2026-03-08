@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { getDailyQuote, getQuotePhase } from './quotes';
 import { useUserProfile } from '../hooks/useUserProfile';
+import { supabase } from '../services/supabase';
 import './Dashboard.css';
 
 interface DashboardProps {
@@ -17,7 +18,7 @@ const Dashboard: React.FC<DashboardProps> = ({ sessionId }) => {
   const [sidebarOpen, setSidebarOpen] = useState(window.innerWidth > 768);
   const [theme, setTheme] = useState<'light' | 'dark'>('dark');
   
-  // Credit and subscription states
+  // Credit and subscription states - now properly synced with backend
   const [userCredits, setUserCredits] = useState<number>(0);
   const [subscriptionTier, setSubscriptionTier] = useState<string>('free');
   const [isLoadingCredits, setIsLoadingCredits] = useState(true);
@@ -41,28 +42,62 @@ const Dashboard: React.FC<DashboardProps> = ({ sessionId }) => {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  // Load user credits and subscription info
+  // Load user credits and subscription info from Supabase
   const loadUserCredits = async () => {
     try {
-      // Simulate API call - replace with actual API call
-      // For now, we'll use localStorage or mock data
+      setIsLoadingCredits(true);
+      
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) {
+        console.log('User not authenticated');
+        // Fallback to localStorage for demo purposes
+        const storedCredits = localStorage.getItem('userCredits');
+        const storedTier = localStorage.getItem('subscriptionTier');
+        
+        if (storedCredits && storedTier) {
+          setUserCredits(parseInt(storedCredits));
+          setSubscriptionTier(storedTier);
+        } else {
+          setUserCredits(15);
+          setSubscriptionTier('free');
+        }
+        setIsLoadingCredits(false);
+        return;
+      }
+
+      // Get real credit data from Supabase
+      const { data: profile, error } = await supabase
+        .from('profiles')
+        .select('credits, subscription_tier')
+        .eq('id', user.id)
+        .single();
+
+      if (error) {
+        console.error('Error loading user credits:', error);
+        // Fallback to localStorage
+        const storedCredits = localStorage.getItem('userCredits');
+        const storedTier = localStorage.getItem('subscriptionTier');
+        
+        if (storedCredits && storedTier) {
+          setUserCredits(parseInt(storedCredits));
+          setSubscriptionTier(storedTier);
+        }
+      } else {
+        setUserCredits(profile?.credits || 0);
+        setSubscriptionTier(profile?.subscription_tier || 'free');
+      }
+      
+      setIsLoadingCredits(false);
+    } catch (error) {
+      console.error('Error loading credits:', error);
+      // Fallback to localStorage
       const storedCredits = localStorage.getItem('userCredits');
       const storedTier = localStorage.getItem('subscriptionTier');
       
       if (storedCredits && storedTier) {
         setUserCredits(parseInt(storedCredits));
         setSubscriptionTier(storedTier);
-      } else {
-        // Default values
-        setUserCredits(15); // Free tier gets 15 credits
-        setSubscriptionTier('free');
-        localStorage.setItem('userCredits', '15');
-        localStorage.setItem('subscriptionTier', 'free');
       }
-      
-      setIsLoadingCredits(false);
-    } catch (error) {
-      console.error('Error loading credits:', error);
       setIsLoadingCredits(false);
     }
   };
@@ -92,15 +127,13 @@ const Dashboard: React.FC<DashboardProps> = ({ sessionId }) => {
       localStorage.removeItem('sb-auth-token');
 
       window.location.href = '/';
-
     } catch (err) {
       console.error('Logout failed:', err);
       window.location.href = '/';
-
     }
   };
 
-  // Render Credit Display Component
+  // Render Credit Display Component - now using real data
   const renderCreditDisplay = () => (
     <div className="credit-display">
       <div className="credit-info">
@@ -147,6 +180,15 @@ const Dashboard: React.FC<DashboardProps> = ({ sessionId }) => {
       creditCost: 1
     },
     { 
+      id: 'document-question-extractor', 
+      name: 'Document Question Extractor',
+      icon: '📄',
+      description: 'Extract and analyze questions from documents',
+      color: 'orange',
+      creditCost: 1
+    },
+    
+    { 
       id: 'adaptive-tutor', 
       name: 'Adaptive Tutor',
       icon: '⚡',
@@ -162,8 +204,9 @@ const Dashboard: React.FC<DashboardProps> = ({ sessionId }) => {
     return (
       <Link
         key={feature.id}
-        to={`/chat/${feature.id}`}
+        to={hasEnoughCredits ? `/chat/${feature.id}` : '#'}
         className={`feature-card ${feature.color} main-feature ${!hasEnoughCredits ? 'disabled' : ''}`}
+        onClick={(e) => !hasEnoughCredits && e.preventDefault()}
       >
         <div className="feature-card-header">
           <div className="feature-icon">{feature.icon}</div>
@@ -229,12 +272,22 @@ const Dashboard: React.FC<DashboardProps> = ({ sessionId }) => {
         <div className="sidebar-header">
           <div className="logo">🏠</div>
           {sidebarOpen && <span className="app-name">Dashboard</span>}
-          <button
-            className="theme-toggle-sidebar"
-            onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-          >
-            {theme === 'dark' ? '☀️' : '🌙'}
-          </button>
+          <div className="sidebar-header-controls">
+            <button
+              className="theme-toggle-sidebar"
+              onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+            >
+              {theme === 'dark' ? '☀️' : '🌙'}
+            </button>
+            {/* Sidebar toggle button inside sidebar when open */}
+            <button
+              className="sidebar-toggle-inside"
+              onClick={() => setSidebarOpen(false)}
+              title="Close sidebar"
+            >
+              ◀
+            </button>
+          </div>
         </div>
         
         {sidebarOpen && (
@@ -244,7 +297,9 @@ const Dashboard: React.FC<DashboardProps> = ({ sessionId }) => {
                 {userProfile.name?.charAt(0) || 'U'}
               </div>
               <div className="user-info">
-                <div className="user-name">{userProfile.name}</div>
+                <div className="user-name" title={userProfile.name}>
+                  {userProfile.name}
+                </div>
                 <div className="user-level">{userProfile.level || 'Beginner'}</div>
               </div>
             </div>
@@ -261,9 +316,10 @@ const Dashboard: React.FC<DashboardProps> = ({ sessionId }) => {
                   return (
                     <Link 
                       key={feature.id} 
-                      to={`/chat/${feature.id}`} 
+                      to={hasEnoughCredits ? `/chat/${feature.id}` : '#'}
                       className={`sidebar-nav-item ${!hasEnoughCredits ? 'disabled' : ''}`}
                       title={!hasEnoughCredits ? `Need ${feature.creditCost} credit` : ''}
+                      onClick={(e) => !hasEnoughCredits && e.preventDefault()}
                     >
                       <span className="sidebar-nav-icon">{feature.icon}</span>
                       <span className="sidebar-nav-text">{feature.name}</span>
@@ -291,10 +347,6 @@ const Dashboard: React.FC<DashboardProps> = ({ sessionId }) => {
                   <span className="sidebar-nav-icon">📜</span>
                   <span className="sidebar-nav-text">History</span>
                 </Link>
-                <Link to="/supportus" className="sidebar-nav-item">
-                  <span className="sidebar-nav-icon">❤️</span>
-                  <span className="sidebar-nav-text">Support Us</span>
-                </Link>
                 <button onClick={handleLogout} className="sidebar-nav-item logout-btn">
                   <span className="sidebar-nav-icon">🚪</span>
                   <span className="sidebar-nav-text">Log Out</span>
@@ -305,13 +357,18 @@ const Dashboard: React.FC<DashboardProps> = ({ sessionId }) => {
         )}
       </div>
 
+      {/* Main content area */}
       <div className="main-content">
-        <button
-          className="sidebar-toggle"
-          onClick={() => setSidebarOpen(!sidebarOpen)}
-        >
-          {sidebarOpen ? '◀' : '▶'}
-        </button>
+        {/* Sidebar toggle button for when sidebar is closed - positioned at top left */}
+        {!sidebarOpen && (
+          <button
+            className="sidebar-toggle"
+            onClick={() => setSidebarOpen(true)}
+            title="Open sidebar"
+          >
+            ▶
+          </button>
+        )}
 
         {/* Header with greeting */}
         <div className="chatbot-header">
@@ -328,12 +385,7 @@ const Dashboard: React.FC<DashboardProps> = ({ sessionId }) => {
           </div>
           
           <div className="header-controls">
-            <button
-              className="theme-toggle"
-              onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-            >
-        
-            </button>
+            {/* Theme toggle is now in sidebar */}
           </div>
         </div>
 
@@ -415,7 +467,7 @@ const Dashboard: React.FC<DashboardProps> = ({ sessionId }) => {
           )}
         </div>
 
-        {/* Footer Navigation */}
+        {/* Footer Navigation - All buttons in a straight line */}
         <div className="dashboard-footer">
           <div className="footer-navigation">
             <Link to="/subscription" className="footer-nav-item">
@@ -433,7 +485,7 @@ const Dashboard: React.FC<DashboardProps> = ({ sessionId }) => {
               <span className="footer-nav-text">History</span>
             </Link>
 
-            {/* Updated: Use onClick handler for logout */}
+
             <button onClick={handleLogout} className="footer-nav-item">
               <span className="footer-nav-icon">🚪</span>
               <span className="footer-nav-text">Log Out</span>

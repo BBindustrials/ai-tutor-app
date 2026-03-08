@@ -14,6 +14,7 @@ import AdaptiveTutor from '../components/chatbot/AdaptiveTutor';
 import '../styles/components/ChatPage.css';
 import MCQExamSimulator from '../components/chatbot/MCQExamSimulator';
 import TheoryExamSimulator from '../components/chatbot/TheoryExamSimulator';
+import DocumentQuestionExtractor from '../components/chatbot/DocumentQuestionExtractor';
 
 const ChatPage: React.FC = () => {
   const { chatType } = useParams<{ chatType: string }>();
@@ -133,8 +134,11 @@ const ChatPage: React.FC = () => {
         return <BBPreneur {...commonProps} />; */
       case 'mcq-exam-simulator':
         return <MCQExamSimulator {...commonProps} />;
-        case 'theory-exam-simulator':
+      case 'theory-exam-simulator':
         return <TheoryExamSimulator {...commonProps} />;
+      case 'document-question-extractor':
+        return <DocumentQuestionExtractor {...commonProps} />;
+        
       default:
         return <div className="error-message">Chat type "{chatType}" not found</div>;
     }

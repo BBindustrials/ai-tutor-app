@@ -206,6 +206,8 @@ const History: React.FC = () => {
         return '📝';
       case 'theory-exam':
         return '📘';
+      case 'document-question-extractor':
+        return '📚';
       default:
         return '💬';
     }

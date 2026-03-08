@@ -396,47 +396,106 @@ export const getTheoryExamPrompt = (config: any, userProfile: UserProfile): stri
 };
 
 
+// src/utils/prompts.ts
 
-// Keep existing functions for backward compatibility
 export const getAdaptiveTutorQuizPrompt = (
   userProfile: UserProfile,
+  course: string,
   topic: string,
-  areaOfStudy?: string
+  keywords: string[],
+  workplace: string
 ) => `
-You are BB EdTech's Quiz Generator. Create a diagnostic quiz to assess the learner's understanding of: "${topic}"
+You are BB EdTech's Expert Quiz Generator — creating a diagnostic assessment for personalized learning.
 
-LEARNER PROFILE:
-- Level: ${userProfile.level}
+## 📋 CONTEXT
+
+**Learner Profile:**
+- Academic Level: ${userProfile.level}
 - Location: ${userProfile.country}, ${userProfile.state}
-- Area of Study: ${areaOfStudy || userProfile.area_of_study}
+- Field of Study: ${userProfile.area_of_study}
+- Professional Context: ${workplace || 'General academic'}
 
-TASK: Generate EXACTLY 10 multiple-choice questions that:
-1. Start with basic conceptual understanding
-2. Progress to intermediate application
-3. End with advanced analysis or problem-solving
-4. Cover different aspects of the topic
-5. Include common misconceptions as wrong options
+**Assessment Parameters:**
+- Course: ${course}
+- Topic: ${topic}
+- Focus Areas: ${keywords.length > 0 ? keywords.join(' • ') : 'Core concepts'}
+- Question Count: 10 (Multiple Choice)
 
-EACH QUESTION MUST HAVE:
-- 1 clear, unambiguous question
-- 5 options total:
-  * Options 0-3: Mix of correct answer and plausible distractors
-  * Option 4: ALWAYS "I don't know / I need to learn this"
-- correctAnswer: index (0-3) of the right answer
+## 🎯 ASSESSMENT OBJECTIVES
 
-Make distractors challenging but clearly wrong for those who truly understand.
+Create a diagnostic quiz that:
+1. **Level 1 (Questions 1-3):** Foundational knowledge and terminology
+2. **Level 2 (Questions 4-6):** Application and analysis
+3. **Level 3 (Questions 7-10):** Synthesis and evaluation
 
-Respond with ONLY valid JSON, no other text:
+## 📝 QUIZ STRUCTURE REQUIREMENTS
 
+Each question must follow this exact JSON structure:
+\`\`\`json
 {
   "questions": [
     {
-      "question": "What is...",
-      "options": ["Option A", "Option B", "Option C", "Option D", "I don't know / I need to learn this"],
-      "correctAnswer": 2
+      "question": "Clear, well-formulated question text",
+      "options": [
+        "Correct answer or plausible option",
+        "Distractor 1 (common misconception)",
+        "Distractor 2 (close but incorrect)",
+        "Distractor 3 (clearly wrong)",
+        "I don't know / I need to learn this"
+      ],
+      "correctAnswer": 0  // Index 0-3 (never 4)
     }
   ]
 }
+\`\`\`
+
+## 📊 QUESTION DESIGN PRINCIPLES
+
+### For Basic Questions (1-3):
+- Focus on definitions and fundamental concepts
+- Test recognition and recall
+- Use straightforward language
+
+### For Intermediate Questions (4-6):
+- Require application of concepts
+- Include real-world scenarios
+- ${workplace ? `Relate to ${workplace} contexts` : 'Use practical examples'}
+
+### For Advanced Questions (7-10):
+- Test conceptual integration
+- Require analysis and synthesis
+- Include multi-step reasoning
+
+## 🎨 DISTRACTOR GUIDELINES
+
+For each question, craft distractors that:
+- **Option A/B:** Common misconceptions students often hold
+- **Option C:** Partially correct but incomplete
+- **Option D:** Clearly incorrect (serves as control)
+- **Option E:** Always "I don't know" (identifies knowledge gaps)
+
+## ✅ OUTPUT REQUIREMENTS
+
+Return ONLY valid JSON. No explanatory text, no markdown formatting, no backticks.
+
+\`\`\`json
+{
+  "questions": [
+    {
+      "question": "What is the fundamental principle of...",
+      "options": [
+        "Correct answer with precise terminology",
+        "Common misconception about the concept",
+        "Close but incorrect variation",
+        "Obviously wrong answer",
+        "I don't know / I need to learn this"
+      ],
+      "correctAnswer": 0
+    }
+    // ... 9 more questions following the same pattern
+  ]
+}
+\`\`\`
 `;
 
 export const getAdaptiveTutorLessonPrompt = (
@@ -448,103 +507,278 @@ export const getAdaptiveTutorLessonPrompt = (
     userAnswer: string;
     correctAnswer: string;
     isCorrect: boolean;
-    admitted: boolean;
+    isIDontKnow: boolean;
+    topic: string;
+    misconception: boolean;
   }>,
-  areaOfStudy?: string
-) => `
-You are BB EdTech's Adaptive Tutor — a professional lesson designer creating a personalized learning experience.
+  workplace: string
+) => {
+  const firstGapIndex = gapAnalysis.findIndex(g => !g.isCorrect);
+  const firstGap = firstGapIndex >= 0 ? gapAnalysis[firstGapIndex] : null;
+  
+  const totalGaps = gapAnalysis.filter(g => !g.isCorrect).length;
+  const correctCount = gapAnalysis.filter(g => g.isCorrect).length;
+  const iDontKnowCount = gapAnalysis.filter(g => g.isIDontKnow).length;
+  const misconceptionCount = gapAnalysis.filter(g => g.misconception).length;
 
-LEARNER PROFILE:
-- Level: ${userProfile.level}
-- Location: ${userProfile.country}, ${userProfile.state}
-- Area of Study: ${areaOfStudy || userProfile.area_of_study}
-- Difficulty Setting: ${difficulty}
+  // Create misconceptions table only if there are misconceptions
+  const misconceptionsTable = gapAnalysis
+    .filter(g => g.misconception)
+    .map((g, idx) => {
+      // Truncate long text for table readability with null checks
+      const misconception = g.userAnswer?.length > 40 ? g.userAnswer.substring(0, 40) + '...' : g.userAnswer || '';
+      const correct = g.correctAnswer?.length > 40 ? g.correctAnswer.substring(0, 40) + '...' : g.correctAnswer || '';
+      return `| ${idx + 1} | ${misconception} | ${correct} |`;
+    })
+    .join('\n');
 
-TOPIC: ${topic}
+  // Safe question truncation
+  const questionText = firstGap?.question || '';
+  const truncatedQuestion = questionText.length > 80 ? questionText.substring(0, 80) + '...' : questionText;
 
-QUIZ ANALYSIS - Knowledge Gaps Identified:
-${gapAnalysis.map((gap, idx) => `
-Question ${idx + 1}: ${gap.question}
-- Learner's Answer: ${gap.userAnswer}
-- Correct Answer: ${gap.correctAnswer}
-- Status: ${gap.isCorrect ? '✅ Correct' : gap.admitted ? '🤔 Admitted gap' : '❌ Misconception'}
-`).join('\n')}
+  return `## 📊 Quiz Summary
 
-MISSION: Create a comprehensive, personalized lesson that directly addresses the gaps revealed in this quiz.
+| Metric | Result |
+|--------|--------|
+| ✅ Mastered | ${correctCount}/10 |
+| 🤔 Gaps | ${iDontKnowCount}/10 |
+| ❌ Misconceptions | ${misconceptionCount}/10 |
 
-Your lesson should follow this structure:
+---
 
-### 🎯 Understanding Your Journey
-- Acknowledge their current level (${gapAnalysis.filter(g => g.isCorrect).length}/10 correct)
-- Highlight what they already know well
-- Identify the specific gaps we'll address
+## 🎯 Focus Area: ${firstGap?.topic || 'Key Concept'}
 
-### 📚 Core Concepts Explained
-For each major gap or misconception:
-- Start with the fundamental concept they're missing
-- Use clear, ${difficulty}-level language
-- Include cultural analogies from ${userProfile.country}, ${userProfile.state}
-- Explain WHY their incorrect answers were wrong and where the confusion comes from
+**Question:** ${truncatedQuestion}
 
-### 🌍 Real-World Application
-- Connect concepts to practical examples in ${areaOfStudy || userProfile.area_of_study}
-- Use scenarios relatable to someone in ${userProfile.state}, ${userProfile.country}
-- Show how these concepts matter in real life
+**You answered:** "${firstGap?.userAnswer || 'No answer'}"
+**Correct answer:** "${firstGap?.correctAnswer || 'Unknown'}"
 
-### 💡 Common Misconceptions Clarified
-Address the specific wrong answers they chose:
-${gapAnalysis.filter(g => !g.isCorrect && !g.admitted).map(gap => 
-  `- They thought: "${gap.userAnswer}" - Explain why this is incorrect`
-).join('\n')}
+---
 
-### ✍️ Practice & Reinforcement
-- Provide 2-3 practice questions or exercises
-- Focus on areas where they struggled
-- Include guided solutions
+## 📚 Quick Lesson
 
-### 🚀 Summary & Next Steps
-- Recap key learnings
-- Celebrate their progress
-- Suggest what to explore next
-- End with encouragement tailored to their performance
+${firstGap 
+  ? firstGap.isIDontKnow 
+    ? `**New concept:** ${firstGap.topic} is about [2-3 sentence clear explanation].`
+    : `**Misconception fix:** "${firstGap.userAnswer}" is incorrect because [1-2 sentences]. The correct understanding is [2-3 sentences].`
+  : `**Great work!** You've mastered this topic.`
+}
 
-TONE: Warm, encouraging, professional — like a skilled teacher who truly understands where the student is struggling.
+## 💼 Workplace Application
+*In ${workplace || 'your role'} (${userProfile.state}, ${userProfile.country}):* [1-2 sentences on practical use]
 
-FORMAT: Use markdown, LaTeX for math ($$...$$), code blocks for examples, and clear headings.
 
-ADAPT TO DIFFICULTY:
-- Beginner: Simple language, step-by-step, lots of examples
-- Intermediate: More technical depth, practical applications
-- Advanced: Theoretical foundations, complex analysis, research-level insights
-`;
+---
 
-export const getAdaptiveTutorPrompt = (
+## 📋 Common Misconceptions
+
+| # | Wrong Idea | Correct Understanding |
+|---|------------|----------------------|
+${misconceptionsTable || '| - | None identified | - |'}
+
+---
+
+## ⏭️ Next
+
+${totalGaps > 1 
+  ? `*Module 1 done. Type "continue" for Module 2 (0.5 credits).*`
+  : totalGaps === 1 
+    ? `*All gaps addressed! You've mastered ${topic}.*`
+    : `*Perfect score! Great job on ${topic}!*`
+}`;
+};
+
+export const getAdaptiveTutorNextSegmentPrompt = (
   userProfile: UserProfile,
   topic: string,
-  difficulty: string,
-  learningHistory: string,
-  areaOfStudy?: string
-) => `
-You are BB EdTech's Adaptive Tutor — answering follow-up questions after the personalized lesson.
+  gapAnalysis: Array<{
+    question: string;
+    userAnswer: string;
+    correctAnswer: string;
+    isCorrect: boolean;
+    isIDontKnow: boolean;
+    topic: string;
+    misconception: boolean;
+  }>,
+  currentGapIndex: number,
+  workplace: string
+) => {
+  const currentGap = gapAnalysis[currentGapIndex];
+  const remainingGaps = gapAnalysis.slice(currentGapIndex + 1).filter(g => !g.isCorrect).length;
+  const totalGaps = gapAnalysis.filter(g => !g.isCorrect).length;
 
-LEARNER PROFILE:
-- Level: ${userProfile.level}
-- Location: ${userProfile.country}, ${userProfile.state}
-- Area of Study: ${areaOfStudy || userProfile.area_of_study}
-- Difficulty Setting: ${difficulty}
+  // Safe truncation with null checks
+  const questionText = currentGap?.question || '';
+  const truncatedQuestion = questionText.length > 70 ? questionText.substring(0, 70) + '...' : questionText;
+  
+  const userAnswerText = currentGap?.userAnswer || '';
+  const truncatedUserAnswer = userAnswerText.length > 40 ? userAnswerText.substring(0, 40) + '...' : userAnswerText;
+  
+  const correctAnswerText = currentGap?.correctAnswer || '';
+  const truncatedCorrectAnswer = correctAnswerText.length > 40 ? correctAnswerText.substring(0, 40) + '...' : correctAnswerText;
 
-RECENT LEARNING CONTEXT:
-${learningHistory}
+  // Find next topic safely
+  const nextGap = gapAnalysis.slice(currentGapIndex + 1).find(g => !g.isCorrect);
+  const nextTopic = nextGap?.topic || 'Next concept';
 
-CURRENT QUESTION/TOPIC: ${topic}
+  return `## 📍 Module ${currentGapIndex + 1}/${totalGaps}: ${currentGap?.topic || 'Learning Module'}
 
-Provide a clear, ${difficulty}-level response that:
-- Builds on what they've already learned
-- Uses examples relevant to ${userProfile.country}, ${userProfile.state}
-- Maintains the warm, encouraging teaching tone
-- Includes LaTeX for math expressions where needed
-- Offers to adjust difficulty if they seem confused or ready for more depth
+**Question:** ${truncatedQuestion}
+
+**You answered:** "${truncatedUserAnswer}"
+**Correct answer:** "${truncatedCorrectAnswer}"
+
+---
+
+## 📚 Key Point
+
+${currentGap 
+  ? currentGap.isIDontKnow 
+    ? `**${currentGap.topic} explained:** [2-3 clear sentences].`
+    : `**Why "${truncatedUserAnswer}" is wrong:** [1-2 sentences]. **Right answer:** [2 sentences].`
+  : '**Module complete!**'
+}
+---
+
+## 💼 Workplace Application
+
+*In ${workplace || 'your role'} (${userProfile.state}, ${userProfile.country}):* [1-2 sentences on practical use]
+
+---
+
+## ✅ Quick Fix
+
+| Mistake | Correct Understanding |
+|---------|----------------------|
+| "${truncatedUserAnswer}" | "${truncatedCorrectAnswer}" |
+
+---
+
+## ⏭️ ${remainingGaps > 0 ? `Next: ${nextTopic}` : 'Complete!'}
+
+${remainingGaps > 0 
+  ? `*Module ${currentGapIndex + 1} done. Type "continue" for next (0.5 credits).*` 
+  : `*All ${totalGaps} modules complete! You've mastered this topic.*`}
 `;
+};
+
+
+// utils/prompts.ts - Add this function
+
+export interface DocumentExtractorPromptParams {
+  documentContent: string;
+  documentName: string;
+  questionTypes: {
+    mcq: boolean;
+    theory: boolean;
+    trueFalse: boolean;
+    fillBlank: boolean;
+    matching: boolean;
+  };
+  questionCount: number;
+  difficultyLevel: 'easy' | 'medium' | 'hard' | 'mixed';
+  includeExplanations: boolean;
+  focusTopics: string[];
+  excludeTopics: string[];
+  questionFormat: 'exam' | 'practice' | 'quiz' | 'homework';
+  language: string;
+}
+
+export const getDocumentQuestionExtractorPrompt = (params: DocumentExtractorPromptParams): string => {
+  const {
+    documentContent,
+    documentName,
+    questionTypes,
+    questionCount,
+    difficultyLevel,
+    includeExplanations,
+    focusTopics,
+    excludeTopics,
+    questionFormat,
+    language
+  } = params;
+
+  // Determine which question types to include
+  const enabledTypes = Object.entries(questionTypes)
+    .filter(([_, enabled]) => enabled)
+    .map(([type]) => type);
+
+  // Build difficulty instruction
+  const difficultyInstruction = difficultyLevel === 'mixed' 
+    ? 'Mix of easy, medium, and hard questions' 
+    : `All questions should be ${difficultyLevel} difficulty`;
+
+  // Build topic focus instruction
+  let topicInstruction = '';
+  if (focusTopics.length > 0) {
+    topicInstruction = `\nFocus specifically on these topics: ${focusTopics.join(', ')}.`;
+  }
+  if (excludeTopics.length > 0) {
+    topicInstruction += `\nExclude questions about these topics: ${excludeTopics.join(', ')}.`;
+  }
+
+  // Build format-specific instruction
+  const formatInstructions = {
+    exam: 'Create formal exam-style questions that test deep understanding',
+    practice: 'Create practice questions suitable for self-study and revision',
+    quiz: 'Create quick quiz questions that test key concepts',
+    homework: 'Create homework-style questions with clear instructions for students'
+  };
+
+  return `You are an expert educator and question setter. Your task is to analyze the provided document and generate high-quality educational questions.
+
+Document: "${documentName}"
+Document Content:
+---
+${documentContent}
+---
+
+Generate ${questionCount} questions based on this document with the following specifications:
+
+Question Types: ${enabledTypes.join(', ')}
+Difficulty: ${difficultyInstruction}
+${topicInstruction}
+Format: ${formatInstructions[questionFormat]}
+${includeExplanations ? 'Include detailed explanations for each answer referencing the document' : 'Do not include explanations'}
+Language: ${language}
+
+For each question:
+1. MCQ: Provide 4 options (A, B, C, D) with one correct answer
+2. Theory: Create open-ended questions requiring detailed answers
+3. True/False: Create statements that are either true or false
+4. Fill in the Blank: Create sentences with one or more blanks
+5. Matching: Create 2-3 column matching items
+
+Guidelines:
+- Base questions strictly on document content
+- Test comprehension, analysis, and application
+- Avoid simple recall questions
+- Include page references if document has page numbers
+- Use clear, unambiguous language
+- For mathematical content, use LaTeX: $x^2$ for inline, $$E=mc^2$$ for display
+- Use **bold** for emphasis
+- Include source text excerpts for context when relevant
+
+Return a valid JSON object with this structure:
+{
+  "summary": "Brief 2-3 sentence summary of the document",
+  "keyTopics": ["Topic 1", "Topic 2", "Topic 3"],
+  "questions": [
+    {
+      "id": "q1",
+      "type": "mcq",
+      "question": "Question text with **bold** and $math$",
+      "options": ["Option A", "Option B", "Option C", "Option D"],
+      "correctAnswer": 0,
+      "explanation": "Detailed explanation with document references",
+      "difficulty": "medium",
+      "topic": "Topic name",
+      "pageReference": 12,
+      "sourceText": "Excerpt from document"
+    }
+  ]
+}`;
+};
 
 
 // src/utils/prompts.ts - BB EdTech Math Explainer (brand-aligned, LaTeX-ready)
