@@ -1,7 +1,6 @@
 // src/utils/prompts.ts
 
 import { UserProfile, BusinessProfile, ProfessionalProfile, QuizQuestion } from '../types';
-import { ExamConfig } from '../types';
 
 export const getDashboardPrompt = (
   userProfile: UserProfile,
@@ -225,118 +224,273 @@ Start with a brief analysis of their performance, then introduce one provocative
 `;
 
 
-
-// Add these new functions to your existing src/utils/prompts.ts file
-
 // src/utils/prompts.ts
-
+interface ExamConfig {
+  examLevel: 'secondary' | 'university';
+  questionCount: number;
+  duration: number;
+  
+  secondary?: {
+    class: string;
+    subject: string;
+    topics: string[];
+    keywords: string[];
+    examBody?: string[];
+  };
+  
+  university?: {
+    fieldOfStudy: string;
+    level: 'Undergraduate' | 'Postgraduate' | 'Researcher';
+    course: string;
+    topics: string[];
+    keywords: string[];
+  };
+}
 
 export const getMCQExamPrompt = (
   config: ExamConfig,
   userProfile: UserProfile
-) => `
-You are BB EdTech's Exam Generator. Create a comprehensive MCQ practice exam based on the following configuration:
+) => {
+  const { examLevel, questionCount, duration } = config;
+  
+  // Build base prompt
+  let prompt = `You are BB EdTech's Exam Generator. Create a comprehensive MCQ practice exam based on the following configuration:
 
 EXAM CONFIGURATION:
-- Exam Level: ${config.examLevel.toUpperCase()}
-- Number of Questions: ${config.questionCount}
-- Duration: ${config.duration} minutes
-- User Level: ${userProfile.level}
+- Exam Level: ${examLevel.toUpperCase()}
+- Number of Questions: ${questionCount}
+- Duration: ${duration} minutes
+- User Level: ${userProfile.level || 'Intermediate'}
 
-${
-  config.examLevel === 'secondary' && config.secondary 
-    ? `SECONDARY SCHOOL EXAM DETAILS:
-- Class/Grade: ${config.secondary.class}
-- Subject: ${config.secondary.subject}
-${config.secondary.topics.length > 0 ? `- Topics: ${config.secondary.topics.join(', ')}\n` : ''}
-${config.secondary.keywords.length > 0 ? `- Keywords: ${config.secondary.keywords.join(', ')}\n` : ''}
-${config.secondary.examBody && config.secondary.examBody.length > 0 
-  ? `- Exam Body Format: ${config.secondary.examBody.join(', ')}\n` 
-  : ''}`
-  : ''
-}
+`;
 
-${
-  config.examLevel === 'university' && config.university 
-    ? `UNIVERSITY EXAM DETAILS:
-- Field of Study: ${config.university.fieldOfStudy}
-- Academic Level: ${config.university.level}
-- Course/Module: ${config.university.course}
-${config.university.topics.length > 0 ? `- Topics: ${config.university.topics.join(', ')}\n` : ''}
-${config.university.keywords.length > 0 ? `- Keywords: ${config.university.keywords.join(', ')}\n` : ''}`
-  : ''
-}
+  // Add secondary school details
+  if (examLevel === 'secondary' && config.secondary) {
+    prompt += `SECONDARY SCHOOL EXAM DETAILS:
+- Class/Grade: ${config.secondary.class || 'General Secondary'}
+- Subject: ${config.secondary.subject || 'General'}
+`;
+    
+    if (config.secondary.topics && config.secondary.topics.length > 0) {
+      prompt += `- Topics: ${config.secondary.topics.join(', ')}
+`;
+    }
+    
+    if (config.secondary.keywords && config.secondary.keywords.length > 0) {
+      prompt += `- Keywords: ${config.secondary.keywords.join(', ')}
+`;
+    }
+    
+    if (config.secondary.examBody && config.secondary.examBody.length > 0) {
+      prompt += `- Exam Body Format: ${config.secondary.examBody.join(', ')}
+`;
+    }
+    
+    prompt += `
+TASK: Generate ${questionCount} multiple-choice questions for a SECONDARY SCHOOL PRACTICE EXAM that:
 
-${
-  config.examLevel === 'professional' && config.professional 
-    ? `PROFESSIONAL EXAM DETAILS:
-- Field of Study: ${config.professional.fieldOfStudy}
-- Professional Body: ${config.professional.professionalBody}
-- Examination: ${config.professional.examName}
-${config.professional.expectedAreas.length > 0 ? `- Expected Areas: ${config.professional.expectedAreas.join(', ')}\n` : ''}
-${config.professional.keywords.length > 0 ? `- Keywords: ${config.professional.keywords.join(', ')}\n` : ''}`
-  : ''
-}
+1. Align with ${config.secondary.class || 'the specified grade level'} curriculum standards
+2. Match the difficulty appropriate for secondary school students
+3. Mix conceptual understanding with practical application questions
+4. Use age-appropriate language and relatable examples
+5. Test both foundational knowledge and critical thinking skills
 
-TASK: Generate EXACTLY ${config.questionCount} multiple-choice questions for a PRACTICE EXAM that:
+`;
+  }
+  
+  // Add university details
+  else if (examLevel === 'university' && config.university) {
+    prompt += `UNIVERSITY EXAM DETAILS:
+- Field of Study: ${config.university.fieldOfStudy || 'General Studies'}
+- Academic Level: ${config.university.level || 'Undergraduate'}
+- Course/Module: ${config.university.course || 'Core Course'}
+`;
+    
+    if (config.university.topics && config.university.topics.length > 0) {
+      prompt += `- Topics: ${config.university.topics.join(', ')}
+`;
+    }
+    
+    if (config.university.keywords && config.university.keywords.length > 0) {
+      prompt += `- Keywords: ${config.university.keywords.join(', ')}
+`;
+    }
+    
+    prompt += `
+TASK: Generate ${questionCount} multiple-choice questions for a UNIVERSITY LEVEL PRACTICE EXAM that:
 
-FOR SECONDARY LEVEL:
-- Align with ${config.secondary?.class || 'grade level'} curriculum
-- Mix conceptual understanding and application questions
-- Include questions suitable for exam bodies like ${config.secondary?.examBody?.join(', ') || 'standard examinations'}
-- Use age-appropriate language and examples
+1. Match ${config.university.level || 'undergraduate'} academic rigor and depth
+2. Test both theoretical knowledge and practical application
+3. Include scenario-based questions relevant to ${config.university.fieldOfStudy || 'the field'}
+4. Challenge students to apply concepts to real-world situations
+5. Prepare students for university-level assessments and examinations
 
-FOR UNIVERSITY LEVEL:
-- Match ${config.university?.level || 'undergraduate'} academic rigor
-- Test both theoretical knowledge and practical application
-- Include scenario-based questions relevant to ${config.university?.fieldOfStudy || 'the field'}
-- Prepare students for university-level assessments
+`;
+  }
 
-FOR PROFESSIONAL LEVEL:
-- Simulate real ${config.professional?.professionalBody || 'professional'} examination style
-- Focus on practical, real-world applications
-- Include case studies and scenario analyses
-- Test professional judgment and decision-making
-
-QUESTION GENERATION GUIDELINES:
+  // Add common requirements for all exam levels
+  prompt += `QUESTION GENERATION GUIDELINES:
 1. Create a balanced mix of difficulty levels (30% easy, 40% medium, 30% hard)
 2. Each question must test understanding, not just recall
 3. Make wrong options plausible but clearly incorrect
 4. Avoid trick questions - focus on genuine learning assessment
 5. Progress from foundational to more complex concepts
+6. Ensure questions are self-contained and clearly worded
+7. Include a variety of question types:
+   - Direct knowledge questions
+   - Application-based questions
+   - Scenario/case study questions
+   - Analysis and evaluation questions
+
+FORMAT REQUIREMENTS:
+- Use LaTeX for mathematical expressions: $x^2$ for inline, $$E = mc^2$$ for display
+- For technical fields: include code blocks where appropriate
+- Use proper Markdown formatting: **bold** for emphasis, *italics* for terms
+- Maintain formal, exam-appropriate language
 
 EACH QUESTION MUST HAVE:
-- 1 clear, well-formulated question
-- 4 options (A, B, C, D) - exactly 4, no more, no less
+- 1 clear, well-formulated question text
+- Exactly 4 options (A, B, C, D)
 - 1 correct answer (index 0-3)
 - Detailed explanation of why the correct answer is right
 
-FORMAT REQUIREMENTS:
-- Use LaTeX for mathematical expressions: $$E = mc^2$$
-- For technical fields: include code blocks where appropriate
-- For professional exams: reference real regulations/standards
-- Maintain formal, exam-appropriate language
+EXPLANATION REQUIREMENTS:
+- Explain the concept clearly
+- Reference relevant theories or principles
+- Address common misconceptions
+- Connect to real-world applications when applicable
 
-Respond with ONLY valid JSON, no markdown, no backticks:
+CRITICAL: Respond with ONLY valid JSON, no markdown code blocks, no backticks, just the raw JSON object.
 
+EXAMPLE RESPONSE FORMAT:
 {
   "questions": [
     {
-      "question": "Clear, well-structured question text here?",
-      "options": ["Option A", "Option B", "Option C", "Option D"],
-      "correctAnswer": 0,
-      "explanation": "Detailed explanation of the correct answer, including why other options are incorrect. Reference key concepts and practical applications."
+      "question": "What is the primary function of mitochondria in a cell?",
+      "options": [
+        "Protein synthesis",
+        "Energy production (ATP)",
+        "DNA replication",
+        "Cell division"
+      ],
+      "correctAnswer": 1,
+      "explanation": "Mitochondria are known as the powerhouse of the cell because they generate adenosine triphosphate (ATP), the cell's main energy currency. While other organelles perform different functions, energy production is the primary role of mitochondria."
     }
   ]
 }
 
-IMPORTANT:
-- Generate EXACTLY ${config.questionCount} questions
-- All questions must be relevant to the configuration above
+IMPORTANT REMINDERS:
+- Generate EXACTLY ${questionCount} questions
+- All questions must be relevant to the specified subject and topics
 - Ensure explanations are educational and helpful for learning
 - Questions should progressively test deeper understanding
 - Include real-world scenarios where appropriate
-`;
+- Double-check all answers for accuracy
+- Ensure options are clearly distinguishable
+
+Now, generate ${questionCount} high-quality multiple-choice questions for the ${examLevel.toUpperCase()} level exam as specified above.`;
+
+  return prompt;
+};
+
+// Alternative: Simplified version with better JSON handling for large-scale use
+export const getMCQExamPromptSimple = (
+  config: ExamConfig,
+  userProfile: UserProfile
+) => {
+  const { examLevel, questionCount } = config;
+  
+  let subjectInfo = '';
+  let topicsList = '';
+  let keywordsList = '';
+  
+  if (examLevel === 'secondary' && config.secondary) {
+    subjectInfo = `${config.secondary.class} ${config.secondary.subject}`;
+    topicsList = config.secondary.topics?.join(', ') || '';
+    keywordsList = config.secondary.keywords?.join(', ') || '';
+  } else if (examLevel === 'university' && config.university) {
+    subjectInfo = `${config.university.level} ${config.university.fieldOfStudy} - ${config.university.course}`;
+    topicsList = config.university.topics?.join(', ') || '';
+    keywordsList = config.university.keywords?.join(', ') || '';
+  }
+  
+  return `Create ${questionCount} MCQ questions for ${subjectInfo}.
+
+Topics: ${topicsList || 'General curriculum'}
+Focus: ${keywordsList || 'Core concepts'}
+
+Rules:
+- Exactly 4 options per question
+- 1 correct answer per question
+- Include explanations
+
+Return ONLY JSON:
+{"questions":[{"question":"text","options":["A","B","C","D"],"correctAnswer":0,"explanation":"text"}]}`;
+};
+
+// Enhanced version with error handling guidance
+export const getMCQExamPromptRobust = (
+  config: ExamConfig,
+  userProfile: UserProfile
+) => {
+  const { examLevel, questionCount } = config;
+  
+  // Build subject context
+  let subjectContext = '';
+  let topicConstraints = '';
+  let keywordConstraints = '';
+  
+  if (examLevel === 'secondary' && config.secondary) {
+    subjectContext = `${config.secondary.class} ${config.secondary.subject}`;
+    if (config.secondary.topics?.length) {
+      topicConstraints = `Focus specifically on these topics: ${config.secondary.topics.join(', ')}.`;
+    }
+    if (config.secondary.keywords?.length) {
+      keywordConstraints = `Incorporate these key concepts: ${config.secondary.keywords.join(', ')}.`;
+    }
+    if (config.secondary.examBody?.length) {
+      keywordConstraints += ` Match the style of ${config.secondary.examBody.join(', ')} examinations.`;
+    }
+  } else if (examLevel === 'university' && config.university) {
+    subjectContext = `${config.university.level} ${config.university.fieldOfStudy} - ${config.university.course}`;
+    if (config.university.topics?.length) {
+      topicConstraints = `Cover these specific topics: ${config.university.topics.join(', ')}.`;
+    }
+    if (config.university.keywords?.length) {
+      keywordConstraints = `Emphasize these concepts: ${config.university.keywords.join(', ')}.`;
+    }
+  }
+  
+  return `Generate ${questionCount} multiple-choice questions for ${subjectContext}.
+
+${topicConstraints}
+${keywordConstraints}
+
+REQUIREMENTS:
+1. Each question must have exactly 4 options (A, B, C, D)
+2. Only ONE correct answer per question
+3. Include a detailed explanation for each correct answer
+4. Use proper formatting: **bold** for emphasis, $formulas$ for math
+5. Vary difficulty: 30% easy, 40% medium, 30% hard
+6. Include scenario-based questions where appropriate
+
+CRITICAL FORMAT INSTRUCTION:
+Return ONLY valid JSON. Do NOT include any text before or after the JSON. Do NOT use markdown code blocks. Start directly with { and end with }.
+
+JSON STRUCTURE:
+{
+  "questions": [
+    {
+      "question": "Clear question text here",
+      "options": ["Option A text", "Option B text", "Option C text", "Option D text"],
+      "correctAnswer": 0,
+      "explanation": "Detailed explanation of why this is correct, including key concepts and why other options are wrong"
+    }
+  ]
+}
+
+Generate ${questionCount} questions now.`;
+};
 
 
 // Update the getTheoryExamPrompt function to handle undefined arrays safely
@@ -391,8 +545,99 @@ export const getTheoryExamPrompt = (config: any, userProfile: UserProfile): stri
   prompt += `5. Questions should test analysis, application, and evaluation skills\n`;
   prompt += `6. Use proper academic language for the level\n`;
   prompt += `7. Include mathematical expressions in LaTeX where needed\n`;
+  prompt += `8. For each question, ensure the model answer is detailed and structured as an examiner would expect\n`;
   
   return prompt;
+};
+
+// Add a new function for generating enhanced grading feedback
+export const getTheoryGradingPrompt = (
+  question: string,
+  questionType: string,
+  maxMarks: number,
+  markingCriteria: string[],
+  userAnswer: string,
+  modelAnswer: string
+): string => {
+  return `You are an expert examiner grading a theory answer. Provide detailed, structured feedback in JSON format.
+
+QUESTION DETAILS:
+- Question: ${question}
+- Question Type: ${questionType}
+- Max Marks: ${maxMarks}
+- Marking Criteria: ${markingCriteria.join(', ')}
+
+STUDENT'S ANSWER:
+${userAnswer.substring(0, 3000)}${userAnswer.length > 3000 ? '... [truncated]' : ''}
+
+MODEL ANSWER (for reference):
+${modelAnswer.substring(0, 2000)}${modelAnswer.length > 2000 ? '... [truncated]' : ''}
+
+IMPORTANT: Return ONLY valid JSON. No text before or after.
+
+Your feedback MUST follow this exact structure:
+
+{
+  "performance": {
+    "score": number (0-${maxMarks}),
+    "percentage": number (0-100),
+    "readinessScore": number (0-100),
+    "predictedOutcome": "Fail Risk" | "Borderline" | "Likely Pass"
+  },
+  "markingBreakdown": [
+    {
+      "criteria": "string (one of the marking criteria)",
+      "maxScore": number,
+      "scoreAwarded": number,
+      "examinerExpectation": "What the examiner expected to see for this criteria",
+      "userPerformance": "What the student actually provided for this criteria",
+      "marksLostReason": "Specific reason marks were lost for this criteria"
+    }
+  ],
+  "cognitiveAnalysis": {
+    "structure": number (0-10, how well structured was the answer),
+    "clarity": number (0-10, how clear and easy to understand),
+    "conceptDepth": number (0-10, depth of understanding shown),
+    "blankRisk": number (0-100, percentage of missing/weak content)
+  },
+  "missingPoints": [
+    "Key point 1 that was missing or insufficiently covered",
+    "Key point 2 that was missing or insufficiently covered"
+  ],
+  "strongPoints": [
+    "What the student did well - point 1",
+    "What the student did well - point 2"
+  ],
+  "modelAnswer": "Full model answer as it should be structured",
+  "examinerComment": "Overall personalized comment on the answer",
+  "studyPlan": {
+    "focusAreas": [
+      "Specific area to focus on for improvement 1",
+      "Specific area to focus on for improvement 2"
+    ],
+    "actions": [
+      "Actionable step 1 to improve",
+      "Actionable step 2 to improve"
+    ],
+    "estimatedImprovement": "X/X marks improvement possible"
+  },
+  "retestPlan": {
+    "recommended": boolean,
+    "instructions": "Specific instructions for retaking this question"
+  }
+}
+
+GRADING GUIDELINES:
+- Be specific and actionable in your feedback
+- Explain WHY marks were awarded or lost
+- Provide concrete examples of what was missing
+- Suggest clear steps for improvement
+- The model answer should be comprehensive and well-structured
+- The examiner comment should be personalized and constructive
+- The study plan should be practical and achievable
+- Recommend retest if the student scored below 60% or showed significant gaps
+
+Generate detailed, constructive feedback that will help the student improve.`;
 };
 
 

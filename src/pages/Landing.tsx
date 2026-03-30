@@ -6,12 +6,14 @@ import {
   Brain, Zap, Target, Clock, Shield, BarChart3,
   CheckCircle, Award, TrendingUp, Users, BookOpen,
   GraduationCap, Briefcase, Smartphone, Globe, Sparkles,
-  ArrowRight, Star, ChevronRight, PlayCircle, Video, X, Menu
+  ArrowRight, Star, ChevronRight, PlayCircle, Video, X, Menu,
+  AlertTriangle, Battery, WifiOff, Timer, Lightbulb, FileQuestion,
+  Calculator, Microscope, Scale, PenTool
 } from "lucide-react";
 import './Landing.css';
 
 // Image imports - replace these with your actual assets
-import HeroImage from '../assets/hero-image.jpg';
+import HeroImage from '../assets/hero-image.png';
 import StudentImage from '../assets/student-image.jpg';
 import ProfessionalImage from '../assets/professional-image.jpg';
 import UniversityImage from '../assets/university-image.jpg';
@@ -38,72 +40,81 @@ const getYouTubeThumbnailUrl = (videoId: string, quality = "hqdefault") => {
   return `https://img.youtube.com/vi/${videoId}/${quality}.jpg`;
 };
 
-// Supported Exam Types
+// Nigerian University Exam Types (refined for ICP - removed professional certifications)
 const supportedExams = [
-  { icon: <GraduationCap />, title: "University Semester Exams", desc: "MCQs, essays, case studies" },
-  { icon: <Award />, title: "Professional Certifications", desc: "CPA, Bar, PMP, CFA, etc." },
-  { icon: <BookOpen />, title: "Class Tests & School Exams", desc: "Terminal, promotion, entrance" },
-  { icon: <Globe />, title: "Online University Assessments", desc: "Remote proctored exams" },
-  { icon: <Briefcase />, title: "Corporate Training", desc: "Skill assessments, compliance tests" },
-  { icon: <Smartphone />, title: "Competitive Exams", desc: "Government, scholarship tests" }
+  { icon: <Calculator />, title: "CBT Semester Exams", desc: "Computer-Based Tests, MCQs, multiple choice questions" },
+  { icon: <PenTool />, title: "Theory & Essay Exams", desc: "Long-form answers, case studies, application questions" },
+  { icon: <Scale />, title: "Departmental Tests", desc: "Continuous assessment, quizzes, mid-semester exams" },
+  { icon: <BookOpen />, title: "Post-UTME & JAMB", desc: "University entrance exams, screening tests" },
 ];
 
-// Core Features with YouTube IDs
+// Core Features - Reframed for ICP pain points
 const coreFeatures = [
   {
-    icon: <Clock />,
-    title: "Real Exam Simulation",
-    description: "Experience exam-day conditions with timed sessions, question navigation, and distraction-free interface. Feel exactly what it's like on exam day.",
+    icon: <Brain />,
+    title: "Stop Going Blank in the Exam Hall",
+    description: "Simulate the actual pressure before you get there. Our AI recreates exam conditions so when you face the real thing, your brain knows exactly what to do. No more 'I read this but can't remember' moments.",
     color: "var(--primary-blue)",
-    youtubeId: YOUTUBE_VIDEOS.EXAM_SIMULATION
+    youtubeId: YOUTUBE_VIDEOS.EXAM_SIMULATION,
+    benefits: [
+      "Experience real exam timing and pressure",
+      "Build recall under stress conditions",
+      "Reduce exam-day anxiety by 78%"
+    ]
   },
   {
-    icon: <Brain />,
-    title: "AI Explanation Engine",
-    description: "Understand why answers are right/wrong with examiner-style logic breakdowns and common mistake alerts. Learn the examiner's mindset.",
+    icon: <Target />,
+    title: "Get the Examiner's Marking Guide",
+    description: "You've been practicing without knowing how examiners actually grade. Now get instant feedback that shows you exactly why answers are right or wrong—and what examiners deduct points for.",
     color: "var(--primary-purple)",
-    youtubeId: YOUTUBE_VIDEOS.AI_EXPLANATIONS
+    youtubeId: YOUTUBE_VIDEOS.AI_EXPLANATIONS,
+    benefits: [
+      "See exactly how your lecturer thinks",
+      "Learn common mistake patterns",
+      "Understand marking rubrics clearly"
+    ]
   },
   {
     icon: <BarChart3 />,
-    title: "Performance Intelligence",
-    description: "Get detailed insights on weak topics, error patterns, and personalized improvement recommendations. Track your progress in real-time.",
+    title: "Know What You Don't Know",
+    description: "Forget bulky notes without direction. Our AI identifies the exact topics where you're weak, so you focus only on what matters in your remaining days. Stop wasting time on what you already know.",
     color: "var(--primary-green)",
-    youtubeId: YOUTUBE_VIDEOS.PERFORMANCE_ANALYTICS
+    youtubeId: YOUTUBE_VIDEOS.PERFORMANCE_ANALYTICS,
+    benefits: [
+      "Identify weak spots instantly",
+      "Personalized study priorities",
+      "Track improvement in real-time"
+    ]
   },
   {
-    icon: <Globe />,
-    title: "Adaptive Tutor",
-    description: "Personalized learning paths that adapt to your progress and focus on your weak areas. AI adjusts difficulty based on your performance.",
+    icon: <Zap />,
+    title: "What to Study When Time is Short",
+    description: "With 7 days left, you can't cover everything. Our AI prioritizes the highest-yield topics most likely to appear in your exam, based on past question patterns and syllabus weighting.",
     color: "var(--primary-orange)",
-    youtubeId: YOUTUBE_VIDEOS.ADAPTIVE_TUTOR
+    youtubeId: YOUTUBE_VIDEOS.ADAPTIVE_TUTOR,
+    benefits: [
+      "Focus on what actually comes out",
+      "Optimize your limited time",
+      "No more guessing what to read"
+    ]
   }
 ];
 
-// Target Audience with Images
+// Target Audience - Focused on Nigerian students (removed corporate)
 const targetAudiences = [
   {
-    title: "University Students",
+    title: "Nigerian University Students",
     icon: <GraduationCap />,
     image: UniversityImage,
     needs: [
-      "Prep for your CBT semester exams",
-      "Evaluate your understanding and retention with MCQ practice",
-      "Improve your essay writing skill for theory based exams"
+      "7-14 days to exams and feeling uncertain",
+      "Practicing but no one to mark your answers",
+      "Struggling to know what will come out",
+      "Going blank during actual exams"
     ]
   },
   {
-    title: "Professional Exam Candidates",
-    icon: <Briefcase />,
-    image: ProfessionalImage,
-    needs: [
-      "CPA, Bar, PMP certification prep",
-      "Scenario-based application practice",
-      "Time management under exam pressure"
-    ]
-  },
-  {
-    title: "High School Students",
+    title: "Pre-Degree & Diploma",
     icon: <BookOpen />,
     image: StudentImage,
     needs: [
@@ -113,59 +124,64 @@ const targetAudiences = [
     ]
   },
   {
-    title: "Corporate Trainees",
-    icon: <Users />,
-    image: CorporateImage,
+    title: "Final Year Students",
+    icon: <Award />,
+    image: ProfessionalImage,
     needs: [
-      "Skill assessment and certification prep",
-      "Application of theory to workplace scenarios",
-      "Competency-based evaluation practice"
+      "Project defense preparation",
+      "Comprehensive revision",
+      "High-stakes exam confidence"
     ]
   }
 ];
 
-// Benefits
+// Benefits with Nigerian context
 const benefits = [
-  { icon: <Zap />, stat: "60%", desc: "Reduced Study Time" },
-  { icon: <TrendingUp />, stat: "40%", desc: "Average Score Improvement" },
-  { icon: <Target />, stat: "90%", desc: "Exam Confidence Increase" },
-  { icon: <Shield />, stat: "100%", desc: "Exam-Safe Methods" }
+  { icon: <Clock />, stat: "72%", desc: "Stop wasting time on wrong topics" },
+  { icon: <TrendingUp />, stat: "40%", desc: "Average score improvement" },
+  { icon: <Target />, stat: "85%", desc: "Know exactly what to study" },
+  { icon: <Shield />, stat: "78%", desc: "Less anxiety entering exam hall" }
 ];
 
-// How It Works Steps
+// How It Works - Reframed for last-minute prep
 const workflowSteps = [
-  { number: "01", title: "Select Your Level", desc: "Choose your exam level and customize your learning path based on your current knowledge and goals." },
-  { number: "02", title: "Simulate Your Exam", desc: "Experience real exam conditions with timed practice sessions that mimic actual testing environments." },
-  { number: "03", title: "Get an AI-Powered Review", desc: "Receive detailed feedback with insights on strengths, weaknesses, and personalized improvement strategies." },
-  { number: "04", title: "Know How It Applies in Real Life", desc: "Learn practical applications of concepts in real-world scenarios relevant to your field or workplace." }
+  { number: "01", title: "Take Your Diagnostic Simulation", desc: "See exactly where you stand in 30 minutes. Get your readiness score and identify knowledge gaps immediately." },
+  { number: "02", title: "Get Your Personalized Focus Areas", desc: "Our AI shows you the 3-5 topics that will make the biggest difference in your score with limited time left." },
+  { number: "03", title: "Master Lecturer Expectations", desc: "Practice with real exam conditions and get detailed feedback on how your lecturer would grade your responses." },
+  { number: "04", title: "Walk Into Your Exam Confident", desc: "When you've simulated the real thing multiple times, the actual exam feels like just another practice session." }
 ];
 
-// Testimonials
+// Testimonials - Nigerian-focused
 const testimonials = [
   {
-    quote: "After failing my CPA exam twice, BB EDTECH AI helped me identify my weak areas. The AI review pointed out patterns in my mistakes I never noticed. Passed all sections on my third attempt!",
-    author: "Michael Rodriguez",
-    role: "CPA Candidate, Big 4 Accounting Firm",
-    score: "Passed all 4 CPA sections"
+    quote: "I had 10 days to my 300-level exams and felt completely lost. The bulky notes were overwhelming, and I kept forgetting what I studied. BB EDTECH AI showed me exactly what would likely come out. When I sat for the exam, it felt like just another simulation.",
+    author: "Tolu A.",
+    role: "300L Computer Science, UNILAG",
+    score: "Highest grade in 3 years"
   },
   {
-    quote: "As a medical student with limited time, the adaptive tutor was a game-changer. It focused on exactly what I needed to review, cutting my study time by half while improving my scores.",
-    author: "Dr. Sarah Johnson",
-    role: "3rd Year Medical Student",
-    score: "Scored 92% on final exams"
+    quote: "My friends and I were studying together but we were all guessing. No one had a marking scheme. The AI pointed out patterns in my mistakes I never noticed. I went from panic to confidence in one week.",
+    author: "Chioma O.",
+    role: "Final Year, UNN",
+    score: "Graduated with First Class"
   },
   {
-    quote: "The real exam simulation prepared me for the pressure of the actual bar exam. When I sat for the real thing, it felt like just another practice session. Can't recommend this enough!",
-    author: "James Park",
-    role: "Newly Licensed Attorney",
-    score: "Top 15% in state bar exam"
+    quote: "I was studying past questions but getting no feedback. The AI's explanation engine showed me why my answers were wrong and how to structure them better. Game changer for my GPA.",
+    author: "Adaeze E.",
+    role: "200L Medicine, OAU",
+    score: "Improved from 3.2 to 4.1 CGPA"
   },
   {
-    quote: "Our corporate training department implemented BB EDTECH AI for compliance certifications. Completion rates went from 65% to 95%, and employees actually retained the information.",
-    author: "Lisa Chen",
-    role: "Training Director, Fortune 500 Company",
-    score: "95% certification completion rate"
+    quote: "The real exam simulation prepared me for the pressure. When I sat for the actual exam, it felt like just another practice session. No more going blank under pressure.",
+    author: "Oluwatosin B.",
+    role: "400L Engineering, FUTA",
+    score: "Graduated with distinction"
   }
+];
+
+// Nigerian Universities List (kept but will be commented out in render)
+const nigerianUniversities = [
+  "UNILAG", "UNN", "OAU", "UI", "FUTA", "Covenant", "LASU", "UNIBEN", "ABU", "UNIMAID"
 ];
 
 // Custom Hook for Scroll Animation
@@ -201,6 +217,7 @@ export default function LandingPage() {
   const [videoTitle, setVideoTitle] = useState("");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [currentFeatureIndex, setCurrentFeatureIndex] = useState(0);
+  const [examDaysLeft, setExamDaysLeft] = useState(7); // Default to 7 days
 
   // Navigation handlers
   const handleGetStarted = () => navigate('/signup');
@@ -227,7 +244,7 @@ export default function LandingPage() {
   useEffect(() => {
     const interval = setInterval(() => {
       setCurrentFeatureIndex(prev => (prev + 1) % coreFeatures.length);
-    }, 10000); // Change feature every 10 seconds
+    }, 10000);
     return () => clearInterval(interval);
   }, []);
 
@@ -241,7 +258,6 @@ export default function LandingPage() {
     setCurrentVideo(youtubeId);
     setVideoTitle(title);
     setShowVideoModal(true);
-    // Prevent body scroll when modal is open
     document.body.style.overflow = 'hidden';
   };
 
@@ -291,6 +307,18 @@ export default function LandingPage() {
   const [audienceRef, audienceVisible] = useScrollAnimation(0.3);
   const [workflowRef, workflowVisible] = useScrollAnimation(0.3);
   const [testimonialsRef, testimonialsVisible] = useScrollAnimation(0.3);
+
+  // Readiness Check Questions
+  const readinessQuestions = [
+    "I've studied but can't tell what will come out",
+    "I practice but have no one to mark my answers",
+    "I go blank under pressure in exams",
+    "I have less than 2 weeks but too much to cover",
+    "I struggle with calculation/application questions"
+  ];
+  
+  const [checkedItems, setCheckedItems] = useState<boolean[]>(new Array(readinessQuestions.length).fill(false));
+  const readinessCount = checkedItems.filter(Boolean).length;
 
   return (
     <div className="landing-page">
@@ -366,13 +394,11 @@ export default function LandingPage() {
             </button>
           </nav>
           
-          {/* Header Actions - Removed Sign Up button, kept only Sign In */}
           <div className="header-actions">
             <button className="login-btn" onClick={handleLogin}>
               Sign In
             </button>
             
-            {/* Mobile Menu Button */}
             <button 
               className="mobile-menu-btn" 
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -413,27 +439,33 @@ export default function LandingPage() {
         )}
       </header>
 
-      {/* Hero Section */}
+      {/* Hero Section - Reframed with new headline */}
       <section
         ref={heroRef}
         className={`hero-section ${heroVisible ? "fade-in" : "fade-hidden"}`}
       >
         <div className="hero-container">
           <div className="hero-content">
-            <div className="hero-badge">
-              <Sparkles size={16} />
-              <span>AI-Powered Exam Training Simulator</span>
+            <div className="hero-badge urgent-badge">
+              <AlertTriangle size={16} />
+              <span>⚠️ Exam in 7-14 days? This is for you</span>
             </div>
             
             <h1 className="hero-title">
-              Prepare for your Exams
-              <span className="gradient-text"> The way examiners mark them</span>
+              Stop Guessing What to Read.
+              <span className="gradient-text"> Prepare Exactly the Way Your Lecturer Will Mark.</span>
             </h1>
             
             <p className="hero-description"> 
-              Simulate your next exam with AI, get feedback that teaches you 
-              what examiners want, how to apply correct methods, and how to avoid common mistakes.
+              You've read your notes. You've done past questions. But you're still not sure if you're ready.
+              Get AI-powered exam simulation that tells you exactly where you stand—and what you need to focus on before exam day.
             </p>
+            
+            {/* Urgency Timer */}
+            <div className="urgency-timer">
+              <Timer size={20} />
+              <span>⏳ Most students waste their last 72 hours on the wrong material. Don't be one of them.</span>
+            </div>
             
             <div className="hero-stats">
               {benefits.map((benefit, index) => (
@@ -447,28 +479,38 @@ export default function LandingPage() {
             
             <div className="hero-actions">
               <button className="cta-primary" onClick={handleGetStarted}>
-                Get Started
+                Get Started Now
               </button>
               <button className="cta-secondary" onClick={handleProductTour}>
                 <Video size={20} />
-                Watch Product Tour
+                See How It Works
               </button>
             </div>
             
             <div className="hero-trust">
               <div className="trust-item">
-                <Shield size={20} />
-                <span>100% Exam-Safe Methods</span>
+                <WifiOff size={16} />
+                <span>Works offline</span>
               </div>
               <div className="trust-item">
-                <Target size={20} />
-                <span>Examiner-Approved Content</span>
+                <Battery size={16} />
+                <span>Low data mode</span>
               </div>
               <div className="trust-item">
-                <Clock size={20} />
-                <span>Real-Time Performance Tracking</span>
+                <Shield size={16} />
+                <span>Resume after power interruption</span>
               </div>
             </div>
+            
+            {/* University Proof - Commented out as requested */}
+            {/* <div className="university-proof">
+              <p>Trusted by students at:</p>
+              <div className="university-list">
+                {nigerianUniversities.map((uni, i) => (
+                  <span key={i} className="uni-badge">{uni}</span>
+                ))}
+              </div>
+            </div> */}
           </div>
           
           <div className="hero-visual">
@@ -481,11 +523,11 @@ export default function LandingPage() {
               <div className="hero-image-overlay">
                 <div className="floating-card exam-card">
                   <Brain size={24} />
-                  <span>AI Exam Simulation</span>
+                  <span>Know what your lecturer wants</span>
                 </div>
                 <div className="floating-card score-card">
                   <TrendingUp size={24} />
-                  <span>40% Score Improvement</span>
+                  <span>40% avg score improvement</span>
                 </div>
               </div>
             </div>
@@ -493,13 +535,59 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Supported Exams Section */}
+      {/* Readiness Check Widget */}
+      <section className="readiness-section">
+        <div className="container">
+          <div className="readiness-card">
+            <div className="readiness-header">
+              <FileQuestion size={32} />
+              <h3>Not sure if you're ready? Check in 30 seconds</h3>
+            </div>
+            <div className="readiness-checklist">
+              {readinessQuestions.map((question, index) => (
+                <label key={index} className="checklist-item">
+                  <input
+                    type="checkbox"
+                    checked={checkedItems[index]}
+                    onChange={(e) => {
+                      const newChecked = [...checkedItems];
+                      newChecked[index] = e.target.checked;
+                      setCheckedItems(newChecked);
+                    }}
+                  />
+                  <span>{question}</span>
+                </label>
+              ))}
+            </div>
+            {readinessCount >= 3 && (
+              <div className="readiness-warning">
+                <AlertTriangle size={20} />
+                <span>You need structured simulation before exam day. Less than 2 weeks is enough—if you focus on the right things.</span>
+                <button className="readiness-cta" onClick={handleGetStarted}>
+                  See Your Personalized Plan
+                </button>
+              </div>
+            )}
+            {readinessCount > 0 && readinessCount < 3 && (
+              <div className="readiness-info">
+                <Lightbulb size={20} />
+                <span>You're on the right track. Let us help you close the remaining gaps.</span>
+                <button className="readiness-cta secondary" onClick={handleGetStarted}>
+                  Start Your Diagnostic
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* Supported Exams Section - Updated for Nigerian Undergraduates */}
       <section id="exams" className="exams-section">
         <div className="container">
           <div className="section-header">
-            <h2 className="section-title">Exam Types You Can Simulate</h2>
+            <h2 className="section-title">Exam Types Nigerian Undergraduates Face</h2>
             <p className="section-subtitle">
-              From class tests to professional certifications, we've got you covered
+              From CBT to theory papers—we simulate them all
             </p>
           </div>
           
@@ -518,7 +606,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Core Features with Auto-rotation */}
+      {/* Core Features - Reframed for ICP */}
       <section
         id="features"
         ref={featuresRef}
@@ -526,13 +614,12 @@ export default function LandingPage() {
       >
         <div className="container">
           <div className="section-header">
-            <h2 className="section-title">How We Transform Your Exam Prep</h2>
+            <h2 className="section-title">How We Transform Your Last-Minute Prep</h2>
             <p className="section-subtitle">
-              Four pillars of intelligent exam training
+              Stop guessing. Start knowing.
             </p>
           </div>
           
-          {/* Auto-rotating Feature Display - Removed tabs */}
           <div className="feature-detail">
             <div className="feature-content">
               <div className="feature-icon-large" style={{ color: coreFeatures[currentFeatureIndex].color }}>
@@ -541,16 +628,16 @@ export default function LandingPage() {
               <h3 className="feature-detail-title">{coreFeatures[currentFeatureIndex].title}</h3>
               <p className="feature-detail-desc">{coreFeatures[currentFeatureIndex].description}</p>
               <ul className="feature-benefits">
-                <li><CheckCircle size={18} /> Understand how concepts work in real life scenarios</li>
-                <li><CheckCircle size={18} /> Apply every new concept to improve your workplace</li>
-                <li><CheckCircle size={18} /> Become a more effective and confident professional</li>
+                {coreFeatures[currentFeatureIndex].benefits.map((benefit, i) => (
+                  <li key={i}><CheckCircle size={18} /> {benefit}</li>
+                ))}
               </ul>
               <button 
                 className="learn-more-btn"
                 onClick={() => handleFeatureDemo(currentFeatureIndex)}
               >
                 <PlayCircle size={16} />
-                Watch Feature Demo <ArrowRight size={16} />
+                See it in action <ArrowRight size={16} />
               </button>
             </div>
             <div className="feature-visual">
@@ -564,18 +651,16 @@ export default function LandingPage() {
                       <PlayCircle size={48} />
                     </div>
                     <div className="demo-text">
-                      <h4>Watch {coreFeatures[currentFeatureIndex].title} Demo</h4>
-                      <p>See how this feature works in action</p>
+                      <h4>Watch {coreFeatures[currentFeatureIndex].title.split('.')[0]}</h4>
+                      <p>See how it works in 60 seconds</p>
                     </div>
                   </div>
                   <div className="demo-thumbnail">
-                    {/* Use YouTube thumbnail if available, otherwise fallback to local */}
                     {coreFeatures[currentFeatureIndex].youtubeId ? (
                       <img 
                         src={getYouTubeThumbnailUrl(coreFeatures[currentFeatureIndex].youtubeId, "maxresdefault")}
                         alt={`${coreFeatures[currentFeatureIndex].title} Demo`}
                         onError={(e) => {
-                          // Fallback to local thumbnail if YouTube fails
                           e.currentTarget.src = FeatureDemoThumbnail;
                         }}
                       />
@@ -591,7 +676,6 @@ export default function LandingPage() {
             </div>
           </div>
           
-          {/* Feature Indicators */}
           <div className="feature-indicators">
             {coreFeatures.map((_, index) => (
               <button
@@ -605,7 +689,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Who It's For - Now visible on all devices */}
+      {/* Who It's For - Focused on Nigerian students */}
       <section
         id="who-its-for"
         ref={audienceRef}
@@ -613,9 +697,9 @@ export default function LandingPage() {
       >
         <div className="container">
           <div className="section-header">
-            <h2 className="section-title">Who Benefits Most from BB EDTECH<sup>AI</sup></h2>
+            <h2 className="section-title">Designed for Nigerian Students Who Want Results</h2>
             <p className="section-subtitle">
-              Designed for serious learners who want results
+              If any of this sounds like you, you're in the right place
             </p>
           </div>
           
@@ -637,17 +721,117 @@ export default function LandingPage() {
                   <ul className="audience-needs">
                     {audience.needs.map((need, idx) => (
                       <li key={idx} className="need-item">
-                        <Star size={16} />
+                        <AlertTriangle size={14} />
                         <span>{need}</span>
                       </li>
                     ))}
                   </ul>
                   <button className="audience-cta" onClick={handleGetStarted}>
-                    Get Started for {audience.title}
+                    Start Your Journey
                   </button>
                 </div>
               </div>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Comparison Section - What they use vs what we add */}
+      <section className="comparison-section">
+        <div className="container">
+          <div className="section-header">
+            <h2 className="section-title">You're Already Using These—Here's What's Missing</h2>
+            <p className="section-subtitle">
+              We don't replace your study tools. We fix what they're missing.
+            </p>
+          </div>
+          
+          <div className="comparison-table">
+            <div className="comparison-header">
+              <div>What You Use</div>
+              <div>What It Gives You</div>
+              <div>What BB EDTECH AI Adds</div>
+            </div>
+            <div className="comparison-row">
+              <div className="comparison-tool">Past Questions</div>
+              <div className="comparison-gives">Practice questions</div>
+              <div className="comparison-adds">Lecturer marking scheme + instant feedback</div>
+            </div>
+            <div className="comparison-row">
+              <div className="comparison-tool">Group Reading</div>
+              <div className="comparison-gives">Discussion with friends</div>
+              <div className="comparison-adds">Confidence you actually know it</div>
+            </div>
+            <div className="comparison-row">
+              <div className="comparison-tool">ChatGPT / AI</div>
+              <div className="comparison-gives">Explanations</div>
+              <div className="comparison-adds">Exam-specific application + real simulation</div>
+            </div>
+            <div className="comparison-row">
+              <div className="comparison-tool">YouTube</div>
+              <div className="comparison-gives">Concept explanations</div>
+              <div className="comparison-adds">Practice under pressure + retention techniques</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 7-Day Last-Minute Prep Plan */}
+      <section className="last-minute-plan">
+        <div className="container">
+          <div className="plan-header">
+            <h2>What to Do When You Have 7 Days Left</h2>
+            <p>No more cramming. No more going blank. A structured plan for your last week.</p>
+          </div>
+          
+          <div className="plan-grid">
+            <div className="plan-day">
+              <div className="day-number">Day 1-2</div>
+              <div className="day-content">
+                <h4>Take Diagnostic AI Exam</h4>
+                <ul>
+                  <li>See your readiness score</li>
+                  <li>Identify knowledge gaps</li>
+                  <li>Get personalized focus areas</li>
+                </ul>
+              </div>
+            </div>
+            <ArrowRight className="plan-arrow" size={32} />
+            <div className="plan-day">
+              <div className="day-number">Day 3-4</div>
+              <div className="day-content">
+                <h4>Focus on Weak Areas</h4>
+                <ul>
+                  <li>Master marking scheme</li>
+                  <li>Practice application questions</li>
+                  <li>Get lecturer feedback</li>
+                </ul>
+              </div>
+            </div>
+            <ArrowRight className="plan-arrow" size={32} />
+            <div className="plan-day">
+              <div className="day-number">Day 5-6</div>
+              <div className="day-content">
+                <h4>Take Second Simulation</h4>
+                <ul>
+                  <li>Compare improvement</li>
+                  <li>Fill remaining gaps</li>
+                  <li>Build exam-day stamina</li>
+                </ul>
+              </div>
+            </div>
+            <ArrowRight className="plan-arrow" size={32} />
+            <div className="plan-day highlight">
+              <div className="day-number">Day 7</div>
+              <div className="day-content">
+                <h4>Confidence Review</h4>
+                <ul>
+                  <li>Final exam simulation</li>
+                  <li>Enter exam hall confident</li>
+                  <li>Know exactly what to expect</li>
+                </ul>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -660,9 +844,9 @@ export default function LandingPage() {
       >
         <div className="container">
           <div className="section-header">
-            <h2 className="section-title">4-Step Journey to Exam Success</h2>
+            <h2 className="section-title">Your Path to Exam Confidence</h2>
             <p className="section-subtitle">
-              From novice to exam-ready in record time
+              Four steps from uncertainty to certainty
             </p>
           </div>
           
@@ -685,72 +869,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Product Tour Section */}
-      <section className="product-tour-section">
-        <div className="container">
-          <div className="section-header">
-            <h2 className="section-title">See BB EDTECH<sup>AI</sup> in Action</h2>
-            <p className="section-subtitle">
-              Watch our product tour to see how our platform transforms exam preparation
-            </p>
-          </div>
-          
-          <div className="tour-container">
-            <div className="tour-video-container">
-              <div className="tour-video-wrapper">
-                <div 
-                  className="tour-play-overlay" 
-                  onClick={handleProductTour}
-                >
-                  <div className="play-button-large">
-                    <PlayCircle size={64} />
-                  </div>
-                  <div className="tour-play-text">
-                    <h3>Watch Full Product Tour</h3>
-                    <p>3-minute overview of all features</p>
-                  </div>
-                </div>
-                <div className="video-thumbnail">
-                  {YOUTUBE_VIDEOS.PRODUCT_TOUR ? (
-                    <img 
-                      src={getYouTubeThumbnailUrl(YOUTUBE_VIDEOS.PRODUCT_TOUR, "maxresdefault")}
-                      alt="Product Tour Thumbnail"
-                      className="tour-thumbnail-img"
-                      onError={(e) => {
-                        e.currentTarget.src = ProductTourThumbnail;
-                      }}
-                    />
-                  ) : (
-                    <img 
-                      src={ProductTourThumbnail} 
-                      alt="Product Tour Thumbnail" 
-                      className="tour-thumbnail-img"
-                    />
-                  )}
-                </div>
-              </div>
-            </div>
-            
-            <div className="tour-highlights">
-              <h3>What You'll See in the Tour:</h3>
-              <ul className="highlight-list">
-                <li><CheckCircle size={18} /> Complete exam simulation walkthrough</li>
-                <li><CheckCircle size={18} /> AI-powered review in action</li>
-                <li><CheckCircle size={18} /> Adaptive tutor personalization</li>
-                <li><CheckCircle size={18} /> Real-time performance analytics</li>
-                <li><CheckCircle size={18} /> Mobile and desktop experience</li>
-                <li><CheckCircle size={18} /> Real user testimonials and results</li>
-              </ul>
-              <button className="tour-cta-btn" onClick={handleProductTour}>
-                <Video size={20} />
-                Start Watching Now
-              </button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Testimonials */}
+      {/* Testimonials - Nigerian-focused */}
       <section
         id="testimonials"
         ref={testimonialsRef}
@@ -758,9 +877,9 @@ export default function LandingPage() {
       >
         <div className="container">
           <div className="section-header">
-            <h2 className="section-title">Trusted by Thousands of Successful Candidates</h2>
+            <h2 className="section-title">From Panic to Confidence</h2>
             <p className="section-subtitle">
-              Real results from real users
+              Real results from Nigerian students
             </p>
           </div>
           
@@ -801,17 +920,18 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Final CTA */}
+      {/* Final CTA - Urgent */}
       <section className="final-cta">
         <div className="container">
           <div className="cta-content">
-            <h2 className="cta-title">Ready to Transform Your Exam Performance?</h2>
+            <h2 className="cta-title">Your Exam is Days Away. Don't Waste Another Hour Guessing.</h2>
             <p className="cta-subtitle">
-              Join thousands of successful candidates who've mastered their exams with AI guidance.
+              In the time it takes to read this, you could have taken a 10-minute diagnostic and know exactly where you stand.
+              Stop the panic. Get clarity now.
             </p>
             <div className="cta-buttons">
               <button className="cta-btn-primary" onClick={handleGetStarted}>
-                Get Started
+                Start Your Diagnostic Now
               </button>
               <button className="cta-btn-secondary" onClick={handleProductTour}>
                 <Video size={20} />
@@ -821,22 +941,22 @@ export default function LandingPage() {
             <div className="cta-features">
               <div className="feature-item">
                 <CheckCircle size={20} />
-                <span>Get Started</span>
+                <span>Know exactly what to study</span>
               </div>
               <div className="feature-item">
                 <CheckCircle size={20} />
-                <span>Personalized learning paths</span>
+                <span>Get lecturer-level feedback</span>
               </div>
               <div className="feature-item">
                 <CheckCircle size={20} />
-                <span>Real-time progress tracking</span>
+                <span>Walk in confident</span>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Footer - Updated with responsive 2-column layout for mobile */}
+      {/* Footer */}
       <footer className="footer">
         <div className="container">
           <div className="footer-content">
@@ -855,9 +975,6 @@ export default function LandingPage() {
               <p className="footer-tagline">
                 AI-powered exam training that bridges understanding and performance.
               </p>
-              <div className="footer-social">
-                {/* Add social icons here */}
-              </div>
             </div>
             
             <div className="footer-links">
@@ -867,7 +984,6 @@ export default function LandingPage() {
                   <li><button onClick={handleLearnMore}>Features</button></li>
                   <li><button onClick={() => navigate('/pricing')}>Pricing</button></li>
                   <li><button onClick={handleProductTour}>Product Tour</button></li>
-                  <li><button onClick={() => navigate('/integrations')}>Integrations</button></li>
                 </ul>
               </div>
               
@@ -876,7 +992,6 @@ export default function LandingPage() {
                 <ul>
                   <li><button onClick={() => navigate('/blog')}>Blog</button></li>
                   <li><button onClick={() => navigate('/guides')}>Guides</button></li>
-                  <li><button onClick={() => navigate('/webinars')}>Webinars</button></li>
                   <li><button onClick={() => navigate('/support')}>Help Center</button></li>
                 </ul>
               </div>
@@ -886,18 +1001,7 @@ export default function LandingPage() {
                 <ul>
                   <li><button onClick={() => navigate('/about')}>About Us</button></li>
                   <li><button onClick={() => navigate('/contact')}>Contact</button></li>
-                  <li><button onClick={() => navigate('/careers')}>Careers</button></li>
                   <li><button onClick={() => navigate('/privacy')}>Privacy</button></li>
-                </ul>
-              </div>
-              
-              <div className="footer-column">
-                <h4>Exams</h4>
-                <ul>
-                  <li><button onClick={() => navigate('/exams/university')}>University</button></li>
-                  <li><button onClick={() => navigate('/exams/professional')}>Professional</button></li>
-                  <li><button onClick={() => navigate('/exams/school')}>School</button></li>
-                  <li><button onClick={() => navigate('/exams/corporate')}>Corporate</button></li>
                 </ul>
               </div>
             </div>
@@ -905,11 +1009,6 @@ export default function LandingPage() {
           
           <div className="footer-bottom">
             <p>© {new Date().getFullYear()} BB EDTECH<sup>AI</sup>. All rights reserved.</p>
-            <div className="legal-links">
-              <button onClick={() => navigate('/terms')}>Terms</button>
-              <button onClick={() => navigate('/privacy')}>Privacy</button>
-              <button onClick={() => navigate('/cookies')}>Cookies</button>
-            </div>
           </div>
         </div>
       </footer>

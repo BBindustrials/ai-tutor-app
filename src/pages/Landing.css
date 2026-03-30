@@ -1,5 +1,6 @@
 /* ============================================
    BB EDTECH AI - LANDING PAGE (OVERRIDES GLOBAL.CSS)
+   ICP-Focused Version - Nigerian University Students
    ============================================ */
 
 /* IMPORTANT: Reset any global.css inheritance */
@@ -64,7 +65,8 @@
 .landing-page .cta-primary,
 .landing-page .cta-btn-primary,
 .landing-page .learn-more-btn,
-.landing-page .tour-cta-btn {
+.landing-page .tour-cta-btn,
+.landing-page .readiness-cta {
   background: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%) !important;
   color: white !important;
 }
@@ -79,7 +81,10 @@
 .landing-page .workflow-section,
 .landing-page .testimonials-section,
 .landing-page .final-cta,
-.landing-page .footer {
+.landing-page .footer,
+.landing-page .readiness-section,
+.landing-page .comparison-section,
+.landing-page .last-minute-plan {
   background: transparent !important;
 }
 
@@ -98,6 +103,14 @@
 
 .landing-page .product-tour-section {
   background: rgba(15, 23, 42, 0.3) !important;
+}
+
+.landing-page .comparison-section {
+  background: rgba(15, 23, 42, 0.5) !important;
+}
+
+.landing-page .last-minute-plan {
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.05) 0%, rgba(251, 191, 36, 0.05) 100%) !important;
 }
 
 .landing-page .final-cta {
@@ -119,7 +132,10 @@
 .landing-page .step-card,
 .landing-page .testimonial-card,
 .landing-page .feature-tab,
-.landing-page .tour-highlights {
+.landing-page .tour-highlights,
+.landing-page .readiness-card,
+.landing-page .comparison-table,
+.landing-page .plan-day {
   background: rgba(30, 41, 59, 0.8) !important;
   border: 1px solid rgba(255, 255, 255, 0.1) !important;
 }
@@ -404,6 +420,12 @@
   animation: pulse 2s ease-in-out infinite;
 }
 
+.landing-page .urgent-badge {
+  background: rgba(239, 68, 68, 0.1) !important;
+  border-color: rgba(239, 68, 68, 0.3) !important;
+  color: #f87171 !important;
+}
+
 @keyframes pulse {
   0%, 100% {
     box-shadow: 0 0 0 0 rgba(139, 92, 246, 0.4) !important;
@@ -448,9 +470,65 @@
   font-style: italic !important;
   color: #cbd5e1 !important;
   line-height: 1.6;
-  margin-bottom: 2rem;
+  margin-bottom: 1.5rem;
   max-width: 540px;
   font-family: 'Times New Roman', Times, serif !important;
+}
+
+/* Urgency Timer */
+.landing-page .urgency-timer {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: rgba(251, 191, 36, 0.1) !important;
+  border-left: 3px solid #fbbf24 !important;
+  padding: 0.75rem 1rem;
+  margin-bottom: 2rem;
+  font-size: 0.9375rem !important;
+  color: #fbbf24 !important;
+  border-radius: 8px;
+}
+
+.landing-page .urgency-timer svg {
+  color: #fbbf24 !important;
+  flex-shrink: 0;
+}
+
+/* University Proof Section */
+.landing-page .university-proof {
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.1) !important;
+}
+
+.landing-page .university-proof p {
+  font-size: 0.75rem !important;
+  color: #94a3b8 !important;
+  margin-bottom: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.landing-page .university-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.landing-page .uni-badge {
+  background: rgba(255, 255, 255, 0.05) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  padding: 0.25rem 0.75rem;
+  border-radius: 50px;
+  font-size: 0.75rem !important;
+  color: #94a3b8 !important;
+  transition: all 0.2s ease !important;
+}
+
+.landing-page .uni-badge:hover {
+  background: rgba(139, 92, 246, 0.1) !important;
+  border-color: rgba(139, 92, 246, 0.3) !important;
+  color: #cbd5e1 !important;
 }
 
 .landing-page .hero-stats {
@@ -549,6 +627,7 @@
   align-items: center;
   gap: 2rem;
   flex-wrap: wrap;
+  margin-bottom: 1rem;
 }
 
 .landing-page .trust-item {
@@ -639,13 +718,378 @@
   flex-shrink: 0;
 }
 
-/* FIXED FLOATING ANIMATION */
 @keyframes float {
   0%, 100% {
     transform: translateY(0) !important;
   }
   50% {
     transform: translateY(-10px) !important;
+  }
+}
+
+/* ========== READINESS CHECK SECTION ========== */
+.landing-page .readiness-section {
+  padding: 3rem 2rem !important;
+}
+
+@media (max-width: 768px) {
+  .landing-page .readiness-section {
+    padding: 2rem 0 !important;
+  }
+}
+
+.landing-page .readiness-card {
+  background: rgba(30, 41, 59, 0.9) !important;
+  border: 1px solid rgba(139, 92, 246, 0.3) !important;
+  border-radius: 24px;
+  padding: 2rem;
+  max-width: 800px;
+  margin: 0 auto;
+  transition: all 0.3s ease !important;
+}
+
+@media (max-width: 768px) {
+  .landing-page .readiness-card {
+    padding: 1.5rem;
+  }
+}
+
+.landing-page .readiness-header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.landing-page .readiness-header svg {
+  color: #fbbf24 !important;
+}
+
+.landing-page .readiness-header h3 {
+  font-size: 1.25rem !important;
+  font-weight: 700 !important;
+  color: white !important;
+  margin: 0;
+}
+
+@media (max-width: 768px) {
+  .landing-page .readiness-header h3 {
+    font-size: 1.125rem !important;
+  }
+}
+
+.landing-page .readiness-checklist {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+
+.landing-page .checklist-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  background: rgba(255, 255, 255, 0.03) !important;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.2s ease !important;
+}
+
+.landing-page .checklist-item:hover {
+  background: rgba(255, 255, 255, 0.08) !important;
+}
+
+.landing-page .checklist-item input {
+  width: 20px;
+  height: 20px;
+  cursor: pointer;
+  accent-color: #8b5cf6;
+}
+
+.landing-page .checklist-item span {
+  color: #cbd5e1 !important;
+  font-size: 0.9375rem !important;
+  flex: 1;
+}
+
+.landing-page .readiness-warning {
+  background: rgba(239, 68, 68, 0.1) !important;
+  border-left: 3px solid #ef4444 !important;
+  padding: 1rem;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.landing-page .readiness-warning svg {
+  color: #ef4444 !important;
+}
+
+.landing-page .readiness-warning span {
+  color: #fecaca !important;
+  font-size: 0.9375rem !important;
+  line-height: 1.5;
+}
+
+.landing-page .readiness-info {
+  background: rgba(139, 92, 246, 0.1) !important;
+  border-left: 3px solid #8b5cf6 !important;
+  padding: 1rem;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.landing-page .readiness-info svg {
+  color: #8b5cf6 !important;
+}
+
+.landing-page .readiness-info span {
+  color: #c4b5fd !important;
+  font-size: 0.9375rem !important;
+  line-height: 1.5;
+}
+
+.landing-page .readiness-cta {
+  background: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%) !important;
+  color: white !important;
+  border: none !important;
+  padding: 0.75rem 1.5rem !important;
+  border-radius: 8px !important;
+  font-size: 0.875rem !important;
+  font-weight: 600 !important;
+  cursor: pointer;
+  transition: all 0.3s ease !important;
+  align-self: flex-start;
+}
+
+.landing-page .readiness-cta.secondary {
+  background: rgba(255, 255, 255, 0.05) !important;
+  border: 1px solid rgba(139, 92, 246, 0.3) !important;
+}
+
+.landing-page .readiness-cta:hover {
+  transform: translateY(-2px) !important;
+}
+
+/* ========== COMPARISON SECTION ========== */
+.landing-page .comparison-section {
+  padding: 5rem 2rem !important;
+}
+
+@media (max-width: 768px) {
+  .landing-page .comparison-section {
+    padding: 3rem 0 !important;
+  }
+}
+
+.landing-page .comparison-table {
+  background: rgba(30, 41, 59, 0.8) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 20px;
+  overflow: hidden;
+  max-width: 1000px;
+  margin: 0 auto;
+}
+
+.landing-page .comparison-header {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.5fr;
+  background: rgba(139, 92, 246, 0.1) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
+  font-weight: 700 !important;
+}
+
+.landing-page .comparison-header div {
+  padding: 1rem 1.5rem;
+  color: white !important;
+  font-size: 0.9375rem !important;
+}
+
+@media (max-width: 768px) {
+  .landing-page .comparison-header div {
+    padding: 0.75rem;
+    font-size: 0.75rem !important;
+  }
+}
+
+.landing-page .comparison-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.5fr;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
+}
+
+.landing-page .comparison-row:last-child {
+  border-bottom: none;
+}
+
+.landing-page .comparison-tool,
+.landing-page .comparison-gives,
+.landing-page .comparison-adds {
+  padding: 1rem 1.5rem;
+  color: #cbd5e1 !important;
+  font-size: 0.875rem !important;
+  line-height: 1.5;
+}
+
+@media (max-width: 768px) {
+  .landing-page .comparison-tool,
+  .landing-page .comparison-gives,
+  .landing-page .comparison-adds {
+    padding: 0.75rem;
+    font-size: 0.75rem !important;
+  }
+}
+
+.landing-page .comparison-tool {
+  font-weight: 600 !important;
+  color: #fbbf24 !important;
+}
+
+.landing-page .comparison-adds {
+  color: #10b981 !important;
+}
+
+/* ========== LAST MINUTE PLAN SECTION ========== */
+.landing-page .last-minute-plan {
+  padding: 5rem 2rem !important;
+}
+
+@media (max-width: 768px) {
+  .landing-page .last-minute-plan {
+    padding: 3rem 0 !important;
+  }
+}
+
+.landing-page .plan-header {
+  text-align: center;
+  margin-bottom: 3rem;
+}
+
+.landing-page .plan-header h2 {
+  font-size: 2rem !important;
+  font-weight: 800 !important;
+  background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%) !important;
+  -webkit-background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+  background-clip: text !important;
+  margin-bottom: 1rem;
+}
+
+@media (max-width: 768px) {
+  .landing-page .plan-header h2 {
+    font-size: 1.5rem !important;
+  }
+}
+
+.landing-page .plan-header p {
+  color: #94a3b8 !important;
+  font-size: 1.125rem !important;
+}
+
+@media (max-width: 768px) {
+  .landing-page .plan-header p {
+    font-size: 0.9375rem !important;
+  }
+}
+
+.landing-page .plan-grid {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  position: relative;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+@media (max-width: 1024px) {
+  .landing-page .plan-grid {
+    flex-direction: column;
+    align-items: center;
+  }
+}
+
+.landing-page .plan-day {
+  flex: 1;
+  min-width: 200px;
+  background: rgba(30, 41, 59, 0.8) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 16px;
+  padding: 1.5rem;
+  transition: all 0.3s ease !important;
+}
+
+.landing-page .plan-day:hover {
+  transform: translateY(-4px) !important;
+  border-color: rgba(139, 92, 246, 0.3) !important;
+}
+
+.landing-page .plan-day.highlight {
+  border: 1px solid rgba(139, 92, 246, 0.5) !important;
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.1) 0%, rgba(251, 191, 36, 0.1) 100%) !important;
+}
+
+.landing-page .day-number {
+  font-size: 1rem !important;
+  font-weight: 700 !important;
+  color: #8b5cf6 !important;
+  margin-bottom: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.landing-page .plan-day.highlight .day-number {
+  color: #fbbf24 !important;
+}
+
+.landing-page .day-content h4 {
+  font-size: 1.125rem !important;
+  font-weight: 700 !important;
+  color: white !important;
+  margin-bottom: 1rem;
+}
+
+@media (max-width: 768px) {
+  .landing-page .day-content h4 {
+    font-size: 1rem !important;
+  }
+}
+
+.landing-page .day-content ul {
+  list-style: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+.landing-page .day-content li {
+  color: #94a3b8 !important;
+  font-size: 0.875rem !important;
+  padding: 0.25rem 0;
+  position: relative;
+  padding-left: 1rem;
+}
+
+.landing-page .day-content li::before {
+  content: "✓";
+  position: absolute;
+  left: 0;
+  color: #10b981 !important;
+}
+
+.landing-page .plan-arrow {
+  color: rgba(139, 92, 246, 0.5) !important;
+  align-self: center;
+  flex-shrink: 0;
+}
+
+@media (max-width: 1024px) {
+  .landing-page .plan-arrow {
+    transform: rotate(90deg);
   }
 }
 
@@ -721,10 +1165,9 @@
   }
 }
 
-/* 3 columns on desktop */
 .landing-page .exams-grid {
   display: grid !important;
-  grid-template-columns: repeat(3, 1fr) !important;
+  grid-template-columns: repeat(4, 1fr) !important;
   gap: 1.5rem;
 }
 
@@ -1053,7 +1496,7 @@
 
 .landing-page .audience-grid {
   display: grid !important;
-  grid-template-columns: repeat(2, 1fr) !important;
+  grid-template-columns: repeat(3, 1fr) !important;
   gap: 2rem;
 }
 
@@ -1970,7 +2413,7 @@
 
 .landing-page .footer-links {
   display: grid !important;
-  grid-template-columns: repeat(4, 1fr) !important;
+  grid-template-columns: repeat(3, 1fr) !important;
   gap: 2rem;
 }
 

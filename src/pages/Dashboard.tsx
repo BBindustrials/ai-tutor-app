@@ -2,31 +2,31 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { getDailyQuote, getQuotePhase } from './quotes';
 import { useUserProfile } from '../hooks/useUserProfile';
-import { supabase } from '../services/supabase';
 import './Dashboard.css';
 
 interface DashboardProps {
   sessionId?: string;
 }
 
-const Dashboard: React.FC<DashboardProps> = ({ sessionId }) => {
+const Dashboard: React.FC<DashboardProps> = () => {
   const { userProfile, loading, error } = useUserProfile();
   const [currentQuote, setCurrentQuote] = useState('');
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [quotePhase, setQuotePhase] = useState('');
   const [currentTime, setCurrentTime] = useState(new Date());
-  const [sidebarOpen, setSidebarOpen] = useState(window.innerWidth > 768);
+  // Sidebar closed by default - changed from window.innerWidth > 768 to false
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [theme, setTheme] = useState<'light' | 'dark'>('dark');
   
-  // Credit and subscription states - now properly synced with backend
-  const [userCredits, setUserCredits] = useState<number>(0);
-  const [subscriptionTier, setSubscriptionTier] = useState<string>('free');
-  const [isLoadingCredits, setIsLoadingCredits] = useState(true);
+  // Credit and subscription states - COMMENTED OUT
+  // const [userCredits, setUserCredits] = useState<number>(0);
+  // const [subscriptionTier, setSubscriptionTier] = useState<string>('free');
+  // const [isLoadingCredits, setIsLoadingCredits] = useState(true);
 
   useEffect(() => {
     setCurrentQuote(getDailyQuote());
     setQuotePhase(getQuotePhase());
-    loadUserCredits();
+    // loadUserCredits(); // COMMENTED OUT
 
     const timer = setInterval(() => setCurrentTime(new Date()), 60000);
     return () => clearInterval(timer);
@@ -35,72 +35,73 @@ const Dashboard: React.FC<DashboardProps> = ({ sessionId }) => {
   useEffect(() => {
     // Handle window resize
     const handleResize = () => {
-      setSidebarOpen(window.innerWidth > 768);
+      // Keep sidebar closed on resize as well
+      setSidebarOpen(false);
     };
     
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  // Load user credits and subscription info from Supabase
-  const loadUserCredits = async () => {
-    try {
-      setIsLoadingCredits(true);
-      
-      const { data: { user }, error: authError } = await supabase.auth.getUser();
-      if (authError || !user) {
-        console.log('User not authenticated');
-        // Fallback to localStorage for demo purposes
-        const storedCredits = localStorage.getItem('userCredits');
-        const storedTier = localStorage.getItem('subscriptionTier');
-        
-        if (storedCredits && storedTier) {
-          setUserCredits(parseInt(storedCredits));
-          setSubscriptionTier(storedTier);
-        } else {
-          setUserCredits(15);
-          setSubscriptionTier('free');
-        }
-        setIsLoadingCredits(false);
-        return;
-      }
-
-      // Get real credit data from Supabase
-      const { data: profile, error } = await supabase
-        .from('profiles')
-        .select('credits, subscription_tier')
-        .eq('id', user.id)
-        .single();
-
-      if (error) {
-        console.error('Error loading user credits:', error);
-        // Fallback to localStorage
-        const storedCredits = localStorage.getItem('userCredits');
-        const storedTier = localStorage.getItem('subscriptionTier');
-        
-        if (storedCredits && storedTier) {
-          setUserCredits(parseInt(storedCredits));
-          setSubscriptionTier(storedTier);
-        }
-      } else {
-        setUserCredits(profile?.credits || 0);
-        setSubscriptionTier(profile?.subscription_tier || 'free');
-      }
-      
-      setIsLoadingCredits(false);
-    } catch (error) {
-      console.error('Error loading credits:', error);
-      // Fallback to localStorage
-      const storedCredits = localStorage.getItem('userCredits');
-      const storedTier = localStorage.getItem('subscriptionTier');
-      
-      if (storedCredits && storedTier) {
-        setUserCredits(parseInt(storedCredits));
-        setSubscriptionTier(storedTier);
-      }
-      setIsLoadingCredits(false);
-    }
-  };
+  // Load user credits and subscription info from Supabase - COMMENTED OUT
+  // const loadUserCredits = async () => {
+  //   try {
+  //     setIsLoadingCredits(true);
+  //     
+  //     const { data: { user }, error: authError } = await supabase.auth.getUser();
+  //     if (authError || !user) {
+  //       console.log('User not authenticated');
+  //       // Fallback to localStorage for demo purposes
+  //       const storedCredits = localStorage.getItem('userCredits');
+  //       const storedTier = localStorage.getItem('subscriptionTier');
+  //       
+  //       if (storedCredits && storedTier) {
+  //         setUserCredits(parseInt(storedCredits));
+  //         setSubscriptionTier(storedTier);
+  //       } else {
+  //         setUserCredits(15);
+  //         setSubscriptionTier('free');
+  //       }
+  //       setIsLoadingCredits(false);
+  //       return;
+  //     }
+  //
+  //     // Get real credit data from Supabase
+  //     const { data: profile, error } = await supabase
+  //       .from('profiles')
+  //       .select('credits, subscription_tier')
+  //       .eq('id', user.id)
+  //       .single();
+  //
+  //     if (error) {
+  //       console.error('Error loading user credits:', error);
+  //       // Fallback to localStorage
+  //       const storedCredits = localStorage.getItem('userCredits');
+  //       const storedTier = localStorage.getItem('subscriptionTier');
+  //       
+  //       if (storedCredits && storedTier) {
+  //         setUserCredits(parseInt(storedCredits));
+  //         setSubscriptionTier(storedTier);
+  //       }
+  //     } else {
+  //       setUserCredits(profile?.credits || 0);
+  //       setSubscriptionTier(profile?.subscription_tier || 'free');
+  //     }
+  //     
+  //     setIsLoadingCredits(false);
+  //   } catch (error) {
+  //     console.error('Error loading credits:', error);
+  //     // Fallback to localStorage
+  //     const storedCredits = localStorage.getItem('userCredits');
+  //     const storedTier = localStorage.getItem('subscriptionTier');
+  //     
+  //     if (storedCredits && storedTier) {
+  //       setUserCredits(parseInt(storedCredits));
+  //       setSubscriptionTier(storedTier);
+  //     }
+  //     setIsLoadingCredits(false);
+  //   }
+  // };
 
   const getGreeting = () => {
     const hour = currentTime.getHours();
@@ -133,35 +134,35 @@ const Dashboard: React.FC<DashboardProps> = ({ sessionId }) => {
     }
   };
 
-  // Render Credit Display Component - now using real data
-  const renderCreditDisplay = () => (
-    <div className="credit-display">
-      <div className="credit-info">
-        <div className="credit-icon">💰</div>
-        <div className="credit-details">
-          <div className="credit-count">{userCredits} credits</div>
-          <div className="subscription-tier">
-            {subscriptionTier.charAt(0).toUpperCase() + subscriptionTier.slice(1)} Plan
-          </div>
-        </div>
-        {userCredits < 5 && (
-          <Link 
-            to="/subscription" 
-            className="get-more-credits-btn"
-          >
-            Get More
-          </Link>
-        )}
-      </div>
-      {userCredits < 3 && (
-        <div className="credit-warning">
-          ⚠️ Low credits! You need at least 1 credit to generate exams.
-        </div>
-      )}
-    </div>
-  );
+  // Render Credit Display Component - COMMENTED OUT
+  // const renderCreditDisplay = () => (
+  //   <div className="credit-display">
+  //     <div className="credit-info">
+  //       <div className="credit-icon">💰</div>
+  //       <div className="credit-details">
+  //         <div className="credit-count">{userCredits} credits</div>
+  //         <div className="subscription-tier">
+  //           {subscriptionTier.charAt(0).toUpperCase() + subscriptionTier.slice(1)} Plan
+  //         </div>
+  //       </div>
+  //       {userCredits < 5 && (
+  //         <Link 
+  //           to="/subscription" 
+  //           className="get-more-credits-btn"
+  //         >
+  //           Get More
+  //         </Link>
+  //       )}
+  //     </div>
+  //     {userCredits < 3 && (
+  //       <div className="credit-warning">
+  //         ⚠️ Low credits! You need at least 1 credit to generate exams.
+  //       </div>
+  //     )}
+  //   </div>
+  // );
 
-  // Only keep the 3 major tools
+  // Only keep the 2 major tools - Document Question Extractor and Adaptive Tutor removed
   const mainFeatures = [
     { 
       id: 'mcq-exam-simulator',
@@ -178,50 +179,47 @@ const Dashboard: React.FC<DashboardProps> = ({ sessionId }) => {
       description: 'Simulate theory exams with detailed feedback',
       color: 'purple',
       creditCost: 1
-    },
-    { 
-      id: 'document-question-extractor', 
-      name: 'Document Question Extractor',
-      icon: '📄',
-      description: 'Extract and analyze questions from documents',
-      color: 'orange',
-      creditCost: 1
-    },
-    
-    { 
-      id: 'adaptive-tutor', 
-      name: 'Adaptive Tutor',
-      icon: '⚡',
-      description: 'Personalized learning at your pace',
-      color: 'green',
-      creditCost: 1
     }
+    // Document Question Extractor - COMMENTED OUT
+    // { 
+    //   id: 'document-question-extractor', 
+    //   name: 'Document Question Extractor',
+    //   icon: '📄',
+    //   description: 'Extract and analyze questions from documents',
+    //   color: 'orange',
+    //   creditCost: 1
+    // },
+    
+    // Adaptive Tutor - COMMENTED OUT
+    // { 
+    //   id: 'adaptive-tutor', 
+    //   name: 'Adaptive Tutor',
+    //   icon: '⚡',
+    //   description: 'Personalized learning at your pace',
+    //   color: 'green',
+    //   creditCost: 1
+    // }
   ];
 
   const renderFeatureCard = (feature: any) => {
-    const hasEnoughCredits = userCredits >= feature.creditCost;
+    // Credit check always returns true since credit logic is commented out
     
     return (
       <Link
         key={feature.id}
-        to={hasEnoughCredits ? `/chat/${feature.id}` : '#'}
-        className={`feature-card ${feature.color} main-feature ${!hasEnoughCredits ? 'disabled' : ''}`}
-        onClick={(e) => !hasEnoughCredits && e.preventDefault()}
+        to={`/chat/${feature.id}`}
+        className={`feature-card ${feature.color} main-feature`}
       >
         <div className="feature-card-header">
           <div className="feature-icon">{feature.icon}</div>
-          <div className="credit-badge">
+          {/* Credit badge removed */}
+          {/* <div className="credit-badge">
             {feature.creditCost} credit{feature.creditCost !== 1 ? 's' : ''}
-          </div>
+          </div> */}
         </div>
         <div className="feature-card-content">
           <h3 className="feature-name">{feature.name}</h3>
           <p className="feature-description">{feature.description}</p>
-          {!hasEnoughCredits && (
-            <div className="insufficient-credits-msg">
-              ⚠️ Need {feature.creditCost} credit
-            </div>
-          )}
         </div>
         <div className="feature-arrow">→</div>
       </Link>
@@ -267,7 +265,7 @@ const Dashboard: React.FC<DashboardProps> = ({ sessionId }) => {
         )}
       </div>
 
-      {/* Sidebar */}
+      {/* Sidebar - closed by default */}
       <div className={`sidebar ${sidebarOpen ? 'open' : 'closed'}`}>
         <div className="sidebar-header">
           <div className="logo">🏠</div>
@@ -304,28 +302,23 @@ const Dashboard: React.FC<DashboardProps> = ({ sessionId }) => {
               </div>
             </div>
             
-            {/* Credit Display in Sidebar */}
-            {!isLoadingCredits && renderCreditDisplay()}
+            {/* Credit Display in Sidebar - COMMENTED OUT */}
+            {/* {!isLoadingCredits && renderCreditDisplay()} */}
             
             {/* Learning Tools in Sidebar */}
             <div className="sidebar-section">
               <h3 className="sidebar-section-title">Learning Tools</h3>
               <div className="sidebar-nav">
                 {mainFeatures.map(feature => {
-                  const hasEnoughCredits = userCredits >= feature.creditCost;
+                  // Credit check always returns true
                   return (
                     <Link 
                       key={feature.id} 
-                      to={hasEnoughCredits ? `/chat/${feature.id}` : '#'}
-                      className={`sidebar-nav-item ${!hasEnoughCredits ? 'disabled' : ''}`}
-                      title={!hasEnoughCredits ? `Need ${feature.creditCost} credit` : ''}
-                      onClick={(e) => !hasEnoughCredits && e.preventDefault()}
+                      to={`/chat/${feature.id}`}
+                      className={`sidebar-nav-item`}
                     >
                       <span className="sidebar-nav-icon">{feature.icon}</span>
                       <span className="sidebar-nav-text">{feature.name}</span>
-                      {!hasEnoughCredits && (
-                        <span className="sidebar-credit-warning">⚠️</span>
-                      )}
                     </Link>
                   );
                 })}
@@ -378,10 +371,10 @@ const Dashboard: React.FC<DashboardProps> = ({ sessionId }) => {
             </h1>
             <p className="date-display">{formatDate()}</p>
             
-            {/* Credit Display in Main Header (for mobile) */}
-            <div className="mobile-credit-display">
+            {/* Credit Display in Main Header - COMMENTED OUT */}
+            {/* <div className="mobile-credit-display">
               {!isLoadingCredits && renderCreditDisplay()}
-            </div>
+            </div> */}
           </div>
           
           <div className="header-controls">
@@ -398,13 +391,14 @@ const Dashboard: React.FC<DashboardProps> = ({ sessionId }) => {
             </div>
             <div className="wisdom-footer">
               <span className="wisdom-tag">💡 WISDOM QUOTE</span>
-              <div className="credit-info-quote">
+              {/* Credit info quote - COMMENTED OUT */}
+              {/* <div className="credit-info-quote">
                 {userCredits < 5 && (
                   <Link to="/subscription" className="upgrade-link-quote">
                     Upgrade for more
                   </Link>
                 )}
-              </div>
+              </div> */}
             </div>
           </div>
         </div>
@@ -414,12 +408,8 @@ const Dashboard: React.FC<DashboardProps> = ({ sessionId }) => {
           <div className="section-header">
             <h2 className="section-title">🎯 Learning Tools</h2>
             <p className="section-subtitle">
-              Each tool requires 1 credit per session. You have <strong>{userCredits} credits</strong> remaining.
-              {userCredits < 1 && (
-                <Link to="/subscription" className="upgrade-link-header">
-                  Get more credits to continue
-                </Link>
-              )}
+              Practice with our exam simulators to prepare for your tests.
+              {/* Credit text removed */}
             </p>
           </div>
           
@@ -427,8 +417,8 @@ const Dashboard: React.FC<DashboardProps> = ({ sessionId }) => {
             {mainFeatures.map(feature => renderFeatureCard(feature))}
           </div>
           
-          {/* Credit Status Summary */}
-          {!isLoadingCredits && (
+          {/* Credit Status Summary - COMMENTED OUT */}
+          {/* {!isLoadingCredits && (
             <div className="credit-summary">
               <div className="credit-summary-card">
                 <div className="credit-summary-header">
@@ -464,7 +454,7 @@ const Dashboard: React.FC<DashboardProps> = ({ sessionId }) => {
                 )}
               </div>
             </div>
-          )}
+          )} */}
         </div>
 
         {/* Footer Navigation - All buttons in a straight line */}
@@ -472,7 +462,7 @@ const Dashboard: React.FC<DashboardProps> = ({ sessionId }) => {
           <div className="footer-navigation">
             <Link to="/subscription" className="footer-nav-item">
               <span className="footer-nav-icon">💰</span>
-              <span className="footer-nav-text">Credits</span>
+              <span className="footer-nav-text">Subscription</span>
             </Link>
             
             <Link to="/profile" className="footer-nav-item">
@@ -484,7 +474,6 @@ const Dashboard: React.FC<DashboardProps> = ({ sessionId }) => {
               <span className="footer-nav-icon">📜</span>
               <span className="footer-nav-text">History</span>
             </Link>
-
 
             <button onClick={handleLogout} className="footer-nav-item">
               <span className="footer-nav-icon">🚪</span>
