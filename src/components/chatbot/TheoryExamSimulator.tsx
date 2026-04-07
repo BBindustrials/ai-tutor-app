@@ -656,18 +656,18 @@ const TheoryExamSimulator: React.FC<TheoryExamSimulatorProps> = ({userProfile, s
 
   // Enhanced grading function for sub-questions
   const gradeTheoryAnswers = async (answers: TheoryAnswer[], examState: ExamState | null, confidenceLevels: ('High' | 'Medium' | 'Low' | null)[]) => {
-    if (!examState || !examState.questions) return { totalObtained: 0, feedback: [], enhancedFeedback: null };
+    if (!examState || !examState.questions) return { totalObtained: 0, feedback: [], enhancedFeedback: null, gradingResults: [] };
 
     setIsLoading(true);
-    
+
     try {
       const topics = examConfig.university.topics?.length
         ? examConfig.university.topics
         : [examConfig.university.course || 'Course Content'];
-      
+
       const gradingPromises = answers.map(async (answer, qIndex) => {
         const question = examState.questions[qIndex];
-        
+
         if (!answer.submitted) {
           return {
             qIndex,
@@ -741,9 +741,9 @@ Return ONLY valid JSON in this exact format:
         try {
           const response = await callOpenRouterApi(gradingPrompt, userProfile, systemMessage);
           const parsedResult = safeJsonParse(response);
-          
+
           const totalMarks = Object.values(parsedResult.subMarks || {}).reduce((sum: number, val: number) => sum + val, 0);
-          
+
           return {
             qIndex,
             totalMarks,
@@ -778,11 +778,11 @@ Return ONLY valid JSON in this exact format:
       });
 
       const gradingResults = await Promise.all(gradingPromises);
-      
+
       const totalObtained = gradingResults.reduce((sum, result) => sum + result.totalMarks, 0);
       const totalPossible = examState.questions.reduce((sum, q) => sum + q.totalMarks, 0);
       const percentage = totalPossible > 0 ? (totalObtained / totalPossible) * 100 : 0;
-      
+
       const avgConfidence = confidenceLevels.filter(c => c !== null).length > 0
         ? confidenceLevels.reduce((acc, c) => {
             if (c === 'High') return acc + 100;
@@ -791,18 +791,18 @@ Return ONLY valid JSON in this exact format:
             return acc + 50;
           }, 0) / confidenceLevels.filter(c => c !== null).length
         : 50;
-      
+
       const readinessScore = Math.min(100, Math.max(0, Math.round(percentage * 0.7 + avgConfidence * 0.3)));
-      
+
       let predictedOutcome: "Fail Risk" | "Borderline" | "Likely Pass";
       if (readinessScore >= 70) predictedOutcome = "Likely Pass";
       else if (readinessScore >= 50) predictedOutcome = "Borderline";
       else predictedOutcome = "Fail Risk";
-      
+
       const allMissingPoints = gradingResults.flatMap(r => r.enhancedFeedback?.missingPoints || []);
       const allStrongPoints = gradingResults.flatMap(r => r.enhancedFeedback?.strongPoints || []);
       const allMarkingBreakdown = gradingResults.flatMap(r => r.enhancedFeedback?.markingBreakdown || []);
-      
+
       const enhancedFeedback = {
         performance: {
           score: totalObtained,
@@ -826,16 +826,17 @@ Return ONLY valid JSON in this exact format:
         },
         retestPlan: {
           recommended: readinessScore < 70,
-          instructions: readinessScore < 70 
+          instructions: readinessScore < 70
             ? "Review the areas where you lost marks and retake this practice exam."
             : "Great job! Review the minor gaps identified."
         }
       };
-      
+
       return {
         totalObtained,
         feedback: gradingResults.map(r => r.feedback),
-        enhancedFeedback
+        enhancedFeedback,
+        gradingResults
       };
 
     } catch (error) {
@@ -843,7 +844,8 @@ Return ONLY valid JSON in this exact format:
       return {
         totalObtained: 0,
         feedback: [],
-        enhancedFeedback: null
+        enhancedFeedback: null,
+        gradingResults: []
       };
     } finally {
       setIsLoading(false);
