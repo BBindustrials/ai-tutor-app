@@ -11,6 +11,7 @@ import History from '../pages/History';
 import AuthCallback from '../pages/AuthCallback';
 //import SupportUs from '../pages/supportus';
 import Subscription from '../pages/Subscription';
+import CourseRegistration from '../pages/CourseRegistration';
 
 const AppRoutes: React.FC = () => {
   const [session, setSession] = useState<any>(null);
@@ -37,6 +38,7 @@ const AppRoutes: React.FC = () => {
       <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<Signup />} />
       <Route path="/dashboard" element={<Dashboard />} />
+      <Route path="/courses" element={<CourseRegistration />} />
       <Route path="/profile" element={<ProfileForm />} />
       <Route path="/chat/:chatType" element={<ChatPage />} />
       <Route path="/history" element={<History />} />

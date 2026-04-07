@@ -1,26 +1,31 @@
-/* MCQExamSimulator.css - Complete with Dark/Light Theme Support */
-/* Optimized for better spacing, layout, and theme consistency */
+/* MCQExamSimulator.css - Updated with Landing Page Dark Theme */
+/* Purple/Gold theme matching the landing page */
 
 /* ===== BASE STYLES ===== */
 .mcq-exam-simulator {
   min-height: 100vh;
   position: relative;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+  font-family: 'Times New Roman', Times, Georgia, serif !important;
   transition: all 0.3s ease;
   line-height: 1.6;
   overflow-x: hidden;
 }
 
+/* Override all fonts */
+.mcq-exam-simulator * {
+  font-family: 'Times New Roman', Times, Georgia, serif !important;
+}
+
 /* Light Theme Base */
 .mcq-exam-simulator.light {
-  background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 50%, #bae6fd 100%);
+  background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
   color: #0f172a;
 }
 
-/* Dark Theme Base */
+/* Dark Theme Base - Matching Landing Page */
 .mcq-exam-simulator.dark {
-  background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
-  color: #f1f5f9;
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%) !important;
+  color: #f1f5f9 !important;
 }
 
 /* ===== BACKGROUND CONTAINER ===== */
@@ -78,10 +83,10 @@
   box-shadow: 5px 0 25px rgba(0, 0, 0, 0.05);
 }
 
-/* Dark Theme Sidebar */
+/* Dark Theme Sidebar - Matching Landing Page */
 .mcq-exam-simulator.dark .sidebar {
-  background: rgba(15, 23, 42, 0.95);
-  border-right: 1px solid rgba(71, 85, 105, 0.5);
+  background: rgba(15, 23, 42, 0.95) !important;
+  border-right: 1px solid rgba(139, 92, 246, 0.2) !important;
   box-shadow: 5px 0 25px rgba(0, 0, 0, 0.3);
 }
 
@@ -104,7 +109,7 @@
 }
 
 .mcq-exam-simulator.dark .sidebar-header {
-  border-bottom-color: rgba(71, 85, 105, 0.5);
+  border-bottom-color: rgba(139, 92, 246, 0.2);
 }
 
 .logo {
@@ -115,11 +120,11 @@
 }
 
 .mcq-exam-simulator.light .logo {
-  color: #3b82f6;
+  color: #8b5cf6;
 }
 
 .mcq-exam-simulator.dark .logo {
-  color: #60a5fa;
+  color: #fbbf24;
 }
 
 .app-name {
@@ -129,11 +134,11 @@
 }
 
 .mcq-exam-simulator.light .app-name {
-  color: #1e40af;
+  color: #5b21b6;
 }
 
 .mcq-exam-simulator.dark .app-name {
-  color: #93c5fd;
+  color: #fbbf24;
 }
 
 /* Sidebar Toggle Inside Button */
@@ -152,13 +157,13 @@
 }
 
 .mcq-exam-simulator.light .sidebar-toggle-inside {
-  border-color: rgba(59, 130, 246, 0.3);
-  color: #3b82f6;
+  border-color: rgba(139, 92, 246, 0.3);
+  color: #8b5cf6;
 }
 
 .mcq-exam-simulator.dark .sidebar-toggle-inside {
-  border-color: rgba(96, 165, 250, 0.4);
-  color: #60a5fa;
+  border-color: rgba(139, 92, 246, 0.4);
+  color: #fbbf24;
 }
 
 .sidebar-toggle-inside:hover {
@@ -166,11 +171,11 @@
 }
 
 .mcq-exam-simulator.light .sidebar-toggle-inside:hover {
-  background: rgba(59, 130, 246, 0.1);
+  background: rgba(139, 92, 246, 0.1);
 }
 
 .mcq-exam-simulator.dark .sidebar-toggle-inside:hover {
-  background: rgba(96, 165, 250, 0.1);
+  background: rgba(139, 92, 246, 0.1);
 }
 
 /* Theme Toggle */
@@ -184,7 +189,7 @@
 }
 
 .mcq-exam-simulator.dark .theme-toggle-sidebar {
-  border-bottom-color: rgba(71, 85, 105, 0.5);
+  border-bottom-color: rgba(139, 92, 246, 0.2);
 }
 
 .theme-toggle-sidebar button {
@@ -203,18 +208,18 @@
 }
 
 .mcq-exam-simulator.light .theme-toggle-sidebar button {
-  background: linear-gradient(135deg, #3b82f6, #2563eb);
+  background: linear-gradient(135deg, #8b5cf6, #6d28d9);
   color: white;
 }
 
 .mcq-exam-simulator.dark .theme-toggle-sidebar button {
-  background: linear-gradient(135deg, #60a5fa, #3b82f6);
+  background: linear-gradient(135deg, #8b5cf6, #6d28d9);
   color: white;
 }
 
 .theme-toggle-sidebar button:hover {
   transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+  box-shadow: 0 4px 12px rgba(139, 92, 246, 0.3);
 }
 
 /* New Exam Button */
@@ -235,18 +240,18 @@
 }
 
 .mcq-exam-simulator.light .new-exam-btn {
-  background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+  background: linear-gradient(135deg, #8b5cf6, #6d28d9);
   color: white;
 }
 
 .mcq-exam-simulator.dark .new-exam-btn {
-  background: linear-gradient(135deg, #60a5fa, #3b82f6);
+  background: linear-gradient(135deg, #8b5cf6, #6d28d9);
   color: white;
 }
 
 .new-exam-btn:hover {
   transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(59, 130, 246, 0.25);
+  box-shadow: 0 6px 16px rgba(139, 92, 246, 0.25);
 }
 
 /* Search */
@@ -271,23 +276,23 @@
 
 .mcq-exam-simulator.dark .search-input {
   background: rgba(30, 41, 59, 0.9);
-  border-color: rgba(71, 85, 105, 0.5);
+  border-color: rgba(139, 92, 246, 0.3);
   color: #e2e8f0;
 }
 
 .search-input:focus {
   outline: none;
-  border-color: #3b82f6;
+  border-color: #8b5cf6;
 }
 
 .mcq-exam-simulator.light .search-input:focus {
   background: white;
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.1);
 }
 
 .mcq-exam-simulator.dark .search-input:focus {
   background: rgba(30, 41, 59, 1);
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.15);
 }
 
 /* Exam History */
@@ -331,20 +336,20 @@
 
 .exam-session-item:hover {
   transform: translateY(-2px);
-  border-color: rgba(59, 130, 246, 0.3);
+  border-color: rgba(139, 92, 246, 0.3);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
 }
 
 .exam-session-item.active {
-  border-color: #3b82f6;
+  border-color: #fbbf24;
 }
 
 .mcq-exam-simulator.light .exam-session-item.active {
-  background: rgba(59, 130, 246, 0.1);
+  background: rgba(139, 92, 246, 0.1);
 }
 
 .mcq-exam-simulator.dark .exam-session-item.active {
-  background: rgba(59, 130, 246, 0.15);
+  background: rgba(139, 92, 246, 0.15);
 }
 
 .session-title {
@@ -410,7 +415,7 @@
 }
 
 .exam-level-badge.university {
-  background: #3b82f6;
+  background: #8b5cf6;
   color: white;
 }
 
@@ -513,15 +518,15 @@
 }
 
 .mcq-exam-simulator.light .sidebar-toggle {
-  background: linear-gradient(135deg, #3b82f6, #2563eb);
+  background: linear-gradient(135deg, #8b5cf6, #6d28d9);
   color: white;
-  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+  box-shadow: 0 4px 12px rgba(139, 92, 246, 0.3);
 }
 
 .mcq-exam-simulator.dark .sidebar-toggle {
-  background: linear-gradient(135deg, #60a5fa, #3b82f6);
+  background: linear-gradient(135deg, #8b5cf6, #6d28d9);
   color: white;
-  box-shadow: 0 4px 12px rgba(96, 165, 250, 0.3);
+  box-shadow: 0 4px 12px rgba(139, 92, 246, 0.3);
 }
 
 .sidebar-toggle:hover {
@@ -560,10 +565,11 @@
   font-size: 36px;
   font-weight: 800;
   margin-bottom: 12px;
-  background: linear-gradient(135deg, #3b82f6, #8b5cf6);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
   letter-spacing: -0.5px;
 }
 
@@ -581,7 +587,7 @@
 }
 
 .mcq-exam-simulator.dark .exam-subtitle {
-  color: #94a3b8;
+  color: #cbd5e1;
 }
 
 /* ===== PROGRESS INDICATOR ===== */
@@ -616,22 +622,22 @@
 }
 
 .mcq-exam-simulator.light .step-circle {
-  background: rgba(59, 130, 246, 0.1);
-  border: 2px solid rgba(59, 130, 246, 0.3);
-  color: #3b82f6;
+  background: rgba(139, 92, 246, 0.1);
+  border: 2px solid rgba(139, 92, 246, 0.3);
+  color: #8b5cf6;
 }
 
 .mcq-exam-simulator.dark .step-circle {
-  background: rgba(59, 130, 246, 0.15);
-  border: 2px solid rgba(59, 130, 246, 0.4);
-  color: #60a5fa;
+  background: rgba(139, 92, 246, 0.15);
+  border: 2px solid rgba(139, 92, 246, 0.4);
+  color: #fbbf24;
 }
 
 .progress-step.active .step-circle {
-  background: #3b82f6;
-  border-color: #3b82f6;
+  background: #8b5cf6;
+  border-color: #8b5cf6;
   color: white;
-  box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.2);
+  box-shadow: 0 0 0 4px rgba(139, 92, 246, 0.2);
 }
 
 .progress-step.completed .step-circle {
@@ -656,7 +662,7 @@
 }
 
 .progress-step.active .step-label {
-  color: #3b82f6;
+  color: #fbbf24;
 }
 
 .progress-line {
@@ -665,7 +671,7 @@
   margin: 0 8px;
   position: relative;
   top: -20px;
-  background: linear-gradient(90deg, rgba(59, 130, 246, 0.2), rgba(59, 130, 246, 0.1));
+  background: linear-gradient(90deg, rgba(139, 92, 246, 0.2), rgba(139, 92, 246, 0.1));
 }
 
 /* ===== CONFIGURATION STEPS ===== */
@@ -689,8 +695,8 @@
 }
 
 .mcq-exam-simulator.dark .config-step {
-  background: rgba(30, 41, 59, 0.95);
-  border: 1.5px solid rgba(51, 65, 85, 0.6);
+  background: rgba(30, 41, 59, 0.95) !important;
+  border: 1.5px solid rgba(139, 92, 246, 0.2) !important;
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.15);
 }
 
@@ -728,7 +734,7 @@
 }
 
 .mcq-exam-simulator.dark .step-description {
-  color: #94a3b8;
+  color: #cbd5e1;
 }
 
 /* Back to Level Button */
@@ -743,15 +749,15 @@
 }
 
 .mcq-exam-simulator.light .back-to-level-btn {
-  background: rgba(59, 130, 246, 0.1);
-  border-color: rgba(59, 130, 246, 0.3);
-  color: #3b82f6;
+  background: rgba(139, 92, 246, 0.1);
+  border-color: rgba(139, 92, 246, 0.3);
+  color: #8b5cf6;
 }
 
 .mcq-exam-simulator.dark .back-to-level-btn {
-  background: rgba(59, 130, 246, 0.15);
-  border-color: rgba(59, 130, 246, 0.4);
-  color: #60a5fa;
+  background: rgba(139, 92, 246, 0.15);
+  border-color: rgba(139, 92, 246, 0.4);
+  color: #fbbf24;
 }
 
 .back-to-level-btn:hover {
@@ -759,11 +765,11 @@
 }
 
 .mcq-exam-simulator.light .back-to-level-btn:hover {
-  background: rgba(59, 130, 246, 0.2);
+  background: rgba(139, 92, 246, 0.2);
 }
 
 .mcq-exam-simulator.dark .back-to-level-btn:hover {
-  background: rgba(59, 130, 246, 0.25);
+  background: rgba(139, 92, 246, 0.25);
 }
 
 /* ===== LEVEL SELECTION ===== */
@@ -790,18 +796,18 @@
 
 .mcq-exam-simulator.dark .level-card {
   background: rgba(30, 41, 59, 0.9);
-  border-color: rgba(51, 65, 85, 0.6);
+  border-color: rgba(139, 92, 246, 0.2);
 }
 
 .level-card:hover {
   transform: translateY(-6px);
-  border-color: #3b82f6;
-  box-shadow: 0 12px 30px rgba(59, 130, 246, 0.15);
+  border-color: #fbbf24;
+  box-shadow: 0 12px 30px rgba(139, 92, 246, 0.15);
 }
 
 .level-card.selected {
-  background: rgba(59, 130, 246, 0.1);
-  border-color: #3b82f6;
+  background: rgba(139, 92, 246, 0.1);
+  border-color: #fbbf24;
 }
 
 .level-icon {
@@ -833,12 +839,12 @@
 }
 
 .mcq-exam-simulator.dark .level-card p {
-  color: #94a3b8;
+  color: #cbd5e1;
 }
 
 .level-tag {
   padding: 6px 12px;
-  background: #3b82f6;
+  background: #8b5cf6;
   color: white;
   border-radius: 20px;
   font-size: 12px;
@@ -897,24 +903,24 @@
 }
 
 .mcq-exam-simulator.dark .form-input {
-  background: rgba(30, 41, 59, 0.8);
-  border-color: rgba(71, 85, 105, 0.5);
-  color: #e2e8f0;
+  background: rgba(15, 23, 42, 0.8);
+  border-color: rgba(139, 92, 246, 0.3);
+  color: #f1f5f9;
 }
 
 .form-input:focus {
   outline: none;
-  border-color: #3b82f6;
+  border-color: #fbbf24;
 }
 
 .mcq-exam-simulator.light .form-input:focus {
   background: white;
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.1);
 }
 
 .mcq-exam-simulator.dark .form-input:focus {
-  background: rgba(30, 41, 59, 1);
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+  background: rgba(15, 23, 42, 1);
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.15);
 }
 
 .form-hint {
@@ -928,6 +934,100 @@
 
 .mcq-exam-simulator.dark .form-hint {
   color: #94a3b8;
+}
+
+/* Course Selection Styles */
+.course-selection-container {
+  margin-bottom: 16px;
+}
+
+.course-selection-container .form-select {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1.5px solid;
+  border-radius: 10px;
+  font-size: 14px;
+  background: rgba(15, 23, 42, 0.8);
+  color: #f1f5f9;
+  cursor: pointer;
+}
+
+.mcq-exam-simulator.dark .course-selection-container .form-select {
+  background: rgba(15, 23, 42, 0.8);
+  border-color: rgba(139, 92, 246, 0.3);
+  color: #f1f5f9;
+}
+
+.course-selection-container .form-select option {
+  background: #1e293b;
+  color: #f1f5f9;
+}
+
+.selected-course-info {
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 10px;
+  background: rgba(139, 92, 246, 0.1);
+  border-left: 3px solid #fbbf24;
+}
+
+.selected-course-info .course-detail {
+  font-size: 13px;
+  margin-bottom: 6px;
+  color: #cbd5e1;
+}
+
+.selected-course-info .course-detail strong {
+  color: #fbbf24;
+}
+
+.loading-courses {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  background: rgba(139, 92, 246, 0.1);
+  border-radius: 10px;
+  color: #cbd5e1;
+}
+
+.loading-spinner-small {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(139, 92, 246, 0.2);
+  border-top-color: #fbbf24;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+.no-courses-message {
+  text-align: center;
+  padding: 20px;
+  background: rgba(239, 68, 68, 0.1);
+  border-radius: 12px;
+  border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+.no-courses-message p {
+  margin: 8px 0;
+  color: #f87171;
+}
+
+.go-to-courses-btn {
+  margin-top: 12px;
+  padding: 10px 20px;
+  background: linear-gradient(135deg, #8b5cf6, #6d28d9);
+  color: white;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: all 0.2s;
+}
+
+.go-to-courses-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(139, 92, 246, 0.3);
 }
 
 /* Checkbox Group */
@@ -963,7 +1063,7 @@
 }
 
 .mcq-exam-simulator.dark .config-navigation {
-  border-top-color: rgba(51, 65, 85, 0.6);
+  border-top-color: rgba(139, 92, 246, 0.2);
 }
 
 .start-exam-btn {
@@ -980,18 +1080,18 @@
 }
 
 .mcq-exam-simulator.light .start-exam-btn {
-  background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+  background: linear-gradient(135deg, #8b5cf6, #6d28d9);
   color: white;
 }
 
 .mcq-exam-simulator.dark .start-exam-btn {
-  background: linear-gradient(135deg, #60a5fa, #3b82f6);
+  background: linear-gradient(135deg, #8b5cf6, #6d28d9);
   color: white;
 }
 
 .start-exam-btn:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(59, 130, 246, 0.3);
+  box-shadow: 0 8px 20px rgba(139, 92, 246, 0.3);
 }
 
 .start-exam-btn:disabled {
@@ -1031,7 +1131,7 @@
 
 .mcq-exam-simulator.dark .exam-header {
   background: rgba(30, 41, 59, 0.95);
-  border: 1.5px solid rgba(51, 65, 85, 0.6);
+  border: 1.5px solid rgba(139, 92, 246, 0.2);
 }
 
 /* Timer */
@@ -1059,11 +1159,11 @@
 }
 
 .mcq-exam-simulator.light .timer-background {
-  stroke: rgba(59, 130, 246, 0.2);
+  stroke: rgba(139, 92, 246, 0.2);
 }
 
 .mcq-exam-simulator.dark .timer-background {
-  stroke: rgba(96, 165, 250, 0.3);
+  stroke: rgba(139, 92, 246, 0.3);
 }
 
 .timer-progress {
@@ -1074,7 +1174,7 @@
 }
 
 .timer-progress {
-  stroke: #3b82f6;
+  stroke: #fbbf24;
 }
 
 .timer-progress.warning {
@@ -1135,20 +1235,20 @@
 }
 
 .mcq-exam-simulator.light .stat-item {
-  background: rgba(59, 130, 246, 0.1);
-  border-color: rgba(59, 130, 246, 0.2);
+  background: rgba(139, 92, 246, 0.1);
+  border-color: rgba(139, 92, 246, 0.2);
 }
 
 .mcq-exam-simulator.dark .stat-item {
-  background: rgba(59, 130, 246, 0.15);
-  border-color: rgba(59, 130, 246, 0.3);
+  background: rgba(139, 92, 246, 0.15);
+  border-color: rgba(139, 92, 246, 0.3);
 }
 
 .stat-item strong {
   font-size: 11px;
   margin-bottom: 4px;
   text-transform: uppercase;
-  color: #3b82f6;
+  color: #fbbf24;
 }
 
 .stat-item span {
@@ -1196,7 +1296,7 @@
 
 .mcq-exam-simulator.dark .exam-question-container {
   background: rgba(30, 41, 59, 0.95);
-  border: 1.5px solid rgba(51, 65, 85, 0.6);
+  border: 1.5px solid rgba(139, 92, 246, 0.2);
 }
 
 .exam-question-header {
@@ -1213,13 +1313,13 @@
 }
 
 .mcq-exam-simulator.dark .exam-question-header {
-  border-bottom-color: rgba(51, 65, 85, 0.6);
+  border-bottom-color: rgba(139, 92, 246, 0.2);
 }
 
 .question-number {
   font-size: 20px;
   font-weight: 700;
-  color: #3b82f6;
+  color: #fbbf24;
 }
 
 .question-progress {
@@ -1233,12 +1333,12 @@
   height: 8px;
   border-radius: 4px;
   overflow: hidden;
-  background: rgba(59, 130, 246, 0.2);
+  background: rgba(139, 92, 246, 0.2);
 }
 
 .progress-fill {
   height: 100%;
-  background: #3b82f6;
+  background: #fbbf24;
   border-radius: 4px;
   transition: width 0.3s ease;
 }
@@ -1284,17 +1384,17 @@
 
 .mcq-exam-simulator.dark .exam-option {
   background: rgba(30, 41, 59, 0.8);
-  border-color: rgba(71, 85, 105, 0.5);
+  border-color: rgba(139, 92, 246, 0.3);
 }
 
 .exam-option:hover {
-  border-color: #3b82f6;
+  border-color: #fbbf24;
   transform: translateX(6px);
 }
 
 .exam-option.selected {
-  background: rgba(59, 130, 246, 0.15);
-  border-color: #3b82f6;
+  background: rgba(139, 92, 246, 0.15);
+  border-color: #fbbf24;
 }
 
 .option-letter {
@@ -1310,18 +1410,18 @@
 }
 
 .mcq-exam-simulator.light .option-letter {
-  background: rgba(59, 130, 246, 0.1);
-  color: #3b82f6;
+  background: rgba(139, 92, 246, 0.1);
+  color: #8b5cf6;
 }
 
 .mcq-exam-simulator.dark .option-letter {
-  background: rgba(59, 130, 246, 0.15);
-  color: #60a5fa;
+  background: rgba(139, 92, 246, 0.15);
+  color: #fbbf24;
 }
 
 .exam-option.selected .option-letter {
-  background: #3b82f6;
-  color: white;
+  background: #fbbf24;
+  color: #0f172a;
 }
 
 .option-text {
@@ -1347,13 +1447,13 @@
 }
 
 .mcq-exam-simulator.light .confidence-rating-container {
-  background: rgba(59, 130, 246, 0.05);
-  border-color: rgba(59, 130, 246, 0.2);
+  background: rgba(139, 92, 246, 0.05);
+  border-color: rgba(139, 92, 246, 0.2);
 }
 
 .mcq-exam-simulator.dark .confidence-rating-container {
-  background: rgba(59, 130, 246, 0.1);
-  border-color: rgba(59, 130, 246, 0.3);
+  background: rgba(139, 92, 246, 0.1);
+  border-color: rgba(139, 92, 246, 0.3);
 }
 
 .confidence-prompt {
@@ -1363,7 +1463,7 @@
   margin-bottom: 12px;
   font-size: 14px;
   font-weight: 500;
-  color: #3b82f6;
+  color: #fbbf24;
 }
 
 .confidence-icon {
@@ -1398,8 +1498,8 @@
 
 .mcq-exam-simulator.dark .confidence-btn {
   background: rgba(30, 41, 59, 0.8);
-  border-color: rgba(71, 85, 105, 0.5);
-  color: #94a3b8;
+  border-color: rgba(139, 92, 246, 0.3);
+  color: #cbd5e1;
 }
 
 .confidence-btn:hover {
@@ -1444,7 +1544,7 @@
 }
 
 .mcq-exam-simulator.dark .exam-navigation {
-  border-color: rgba(51, 65, 85, 0.6);
+  border-color: rgba(139, 92, 246, 0.2);
 }
 
 .nav-btn {
@@ -1459,15 +1559,15 @@
 }
 
 .mcq-exam-simulator.light .nav-btn {
-  background: rgba(59, 130, 246, 0.1);
-  border-color: rgba(59, 130, 246, 0.3);
-  color: #3b82f6;
+  background: rgba(139, 92, 246, 0.1);
+  border-color: rgba(139, 92, 246, 0.3);
+  color: #8b5cf6;
 }
 
 .mcq-exam-simulator.dark .nav-btn {
-  background: rgba(59, 130, 246, 0.15);
-  border-color: rgba(59, 130, 246, 0.4);
-  color: #60a5fa;
+  background: rgba(139, 92, 246, 0.15);
+  border-color: rgba(139, 92, 246, 0.4);
+  color: #fbbf24;
 }
 
 .nav-btn:hover:not(:disabled) {
@@ -1475,11 +1575,11 @@
 }
 
 .mcq-exam-simulator.light .nav-btn:hover:not(:disabled) {
-  background: rgba(59, 130, 246, 0.2);
+  background: rgba(139, 92, 246, 0.2);
 }
 
 .mcq-exam-simulator.dark .nav-btn:hover:not(:disabled) {
-  background: rgba(59, 130, 246, 0.25);
+  background: rgba(139, 92, 246, 0.25);
 }
 
 .nav-btn:disabled {
@@ -1528,7 +1628,7 @@
 
 .mcq-exam-simulator.dark .question-boxes-container {
   background: rgba(30, 41, 59, 0.95);
-  border: 1.5px solid rgba(51, 65, 85, 0.6);
+  border: 1.5px solid rgba(139, 92, 246, 0.2);
 }
 
 .question-boxes-container h4 {
@@ -1568,13 +1668,13 @@
 }
 
 .mcq-exam-simulator.light .question-box {
-  background: rgba(59, 130, 246, 0.1);
-  color: #3b82f6;
+  background: rgba(139, 92, 246, 0.1);
+  color: #8b5cf6;
 }
 
 .mcq-exam-simulator.dark .question-box {
-  background: rgba(59, 130, 246, 0.15);
-  color: #60a5fa;
+  background: rgba(139, 92, 246, 0.15);
+  color: #fbbf24;
 }
 
 .question-box:hover:not(:disabled) {
@@ -1582,9 +1682,9 @@
 }
 
 .question-box.current {
-  background: #3b82f6;
-  color: white;
-  border-color: #3b82f6;
+  background: #fbbf24;
+  color: #0f172a;
+  border-color: #fbbf24;
 }
 
 .question-box.answered {
@@ -1649,7 +1749,7 @@
 }
 
 .mcq-exam-simulator.dark .question-legend {
-  border-top-color: rgba(51, 65, 85, 0.6);
+  border-top-color: rgba(139, 92, 246, 0.2);
 }
 
 .legend-item {
@@ -1675,7 +1775,7 @@
 }
 
 .legend-color.current {
-  background: #3b82f6;
+  background: #fbbf24;
 }
 
 .legend-color.answered {
@@ -1711,7 +1811,7 @@
 }
 
 .mcq-exam-simulator.dark .exam-submit-section {
-  border-top-color: rgba(51, 65, 85, 0.6);
+  border-top-color: rgba(139, 92, 246, 0.2);
 }
 
 .submit-exam-btn {
@@ -1730,18 +1830,18 @@
 }
 
 .mcq-exam-simulator.light .submit-exam-btn {
-  background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+  background: linear-gradient(135deg, #10b981, #059669);
   color: white;
 }
 
 .mcq-exam-simulator.dark .submit-exam-btn {
-  background: linear-gradient(135deg, #60a5fa, #3b82f6);
+  background: linear-gradient(135deg, #10b981, #059669);
   color: white;
 }
 
 .submit-exam-btn:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(59, 130, 246, 0.3);
+  box-shadow: 0 8px 20px rgba(16, 185, 129, 0.3);
 }
 
 .submit-note {
@@ -1771,7 +1871,7 @@
 
 .mcq-exam-simulator.dark .exam-chat-interface {
   background: rgba(30, 41, 59, 0.95);
-  border: 1.5px solid rgba(51, 65, 85, 0.6);
+  border: 1.5px solid rgba(139, 92, 246, 0.2);
 }
 
 .exam-chat-interface h3 {
@@ -1788,7 +1888,7 @@
 
 .mcq-exam-simulator.dark .exam-chat-interface h3 {
   color: #f1f5f9;
-  border-bottom-color: rgba(51, 65, 85, 0.6);
+  border-bottom-color: rgba(139, 92, 246, 0.2);
 }
 
 /* Action Buttons Container */
@@ -1802,11 +1902,11 @@
 }
 
 .mcq-exam-simulator.light .action-buttons-container {
-  background: rgba(59, 130, 246, 0.05);
+  background: rgba(139, 92, 246, 0.05);
 }
 
 .mcq-exam-simulator.dark .action-buttons-container {
-  background: rgba(59, 130, 246, 0.1);
+  background: rgba(139, 92, 246, 0.1);
 }
 
 .action-btn {
@@ -1820,20 +1920,20 @@
 }
 
 .action-btn.see-answers {
-  background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+  background: linear-gradient(135deg, #8b5cf6, #6d28d9);
   color: white;
 }
 
 .action-btn.take-another {
-  background: rgba(59, 130, 246, 0.1);
-  border: 1.5px solid rgba(59, 130, 246, 0.3);
-  color: #3b82f6;
+  background: rgba(139, 92, 246, 0.1);
+  border: 1.5px solid rgba(139, 92, 246, 0.3);
+  color: #8b5cf6;
 }
 
 .mcq-exam-simulator.dark .action-btn.take-another {
-  background: rgba(59, 130, 246, 0.15);
-  border-color: rgba(59, 130, 246, 0.4);
-  color: #60a5fa;
+  background: rgba(139, 92, 246, 0.15);
+  border-color: rgba(139, 92, 246, 0.4);
+  color: #fbbf24;
 }
 
 .action-btn:hover {
@@ -1853,12 +1953,12 @@
 }
 
 .chat-messages-container::-webkit-scrollbar-track {
-  background: rgba(59, 130, 246, 0.1);
+  background: rgba(139, 92, 246, 0.1);
   border-radius: 3px;
 }
 
 .chat-messages-container::-webkit-scrollbar-thumb {
-  background: #3b82f6;
+  background: #fbbf24;
   border-radius: 3px;
 }
 
@@ -1876,13 +1976,13 @@
 }
 
 .mcq-exam-simulator.light .typing-indicator {
-  background: rgba(59, 130, 246, 0.05);
-  border-color: rgba(59, 130, 246, 0.2);
+  background: rgba(139, 92, 246, 0.05);
+  border-color: rgba(139, 92, 246, 0.2);
 }
 
 .mcq-exam-simulator.dark .typing-indicator {
-  background: rgba(59, 130, 246, 0.1);
-  border-color: rgba(59, 130, 246, 0.3);
+  background: rgba(139, 92, 246, 0.1);
+  border-color: rgba(139, 92, 246, 0.3);
 }
 
 .typing-dots {
@@ -1894,7 +1994,7 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #3b82f6;
+  background: #fbbf24;
   animation: bounce 1.4s infinite ease-in-out;
 }
 
@@ -1907,7 +2007,7 @@
 }
 
 .typing-text {
-  color: #3b82f6;
+  color: #fbbf24;
   font-size: 13px;
   font-weight: 600;
 }
@@ -1931,7 +2031,7 @@
 
 .mcq-exam-simulator.dark .correct-answers-container {
   background: rgba(30, 41, 59, 0.95);
-  border: 1.5px solid rgba(51, 65, 85, 0.6);
+  border: 1.5px solid rgba(139, 92, 246, 0.2);
 }
 
 .correct-answers-header {
@@ -1948,7 +2048,7 @@
 }
 
 .mcq-exam-simulator.dark .correct-answers-header {
-  border-bottom-color: rgba(51, 65, 85, 0.6);
+  border-bottom-color: rgba(139, 92, 246, 0.2);
 }
 
 .correct-answers-header h3 {
@@ -2001,7 +2101,7 @@
 
 .mcq-exam-simulator.dark .answer-review-card {
   background: rgba(30, 41, 59, 0.8);
-  border-color: rgba(71, 85, 105, 0.5);
+  border-color: rgba(139, 92, 246, 0.2);
 }
 
 .answer-review-card.correct {
@@ -2026,13 +2126,13 @@
 }
 
 .mcq-exam-simulator.dark .answer-review-header {
-  border-bottom-color: rgba(71, 85, 105, 0.5);
+  border-bottom-color: rgba(139, 92, 246, 0.2);
 }
 
 .question-num {
   font-weight: 700;
   font-size: 16px;
-  color: #3b82f6;
+  color: #fbbf24;
 }
 
 .answer-status {
@@ -2109,7 +2209,7 @@
 .explanation-detail strong,
 .wrong-options-detail strong,
 .common-trap strong {
-  color: #3b82f6;
+  color: #fbbf24;
 }
 
 .wrong-options-detail ul {
@@ -2164,7 +2264,7 @@
 }
 
 .mcq-exam-simulator.dark .correct-answers-actions {
-  border-top-color: rgba(51, 65, 85, 0.6);
+  border-top-color: rgba(139, 92, 246, 0.2);
 }
 
 .take-another-btn,
@@ -2179,20 +2279,20 @@
 }
 
 .take-another-btn {
-  background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+  background: linear-gradient(135deg, #10b981, #059669);
   color: white;
 }
 
 .back-to-chat-btn {
-  background: rgba(59, 130, 246, 0.1);
-  border: 1.5px solid rgba(59, 130, 246, 0.3);
-  color: #3b82f6;
+  background: rgba(139, 92, 246, 0.1);
+  border: 1.5px solid rgba(139, 92, 246, 0.3);
+  color: #8b5cf6;
 }
 
 .mcq-exam-simulator.dark .back-to-chat-btn {
-  background: rgba(59, 130, 246, 0.15);
-  border-color: rgba(59, 130, 246, 0.4);
-  color: #60a5fa;
+  background: rgba(139, 92, 246, 0.15);
+  border-color: rgba(139, 92, 246, 0.4);
+  color: #fbbf24;
 }
 
 .take-another-btn:hover,
@@ -2266,56 +2366,13 @@
 }
 
 .loading-spinner-large {
-  border: 4px solid rgba(59, 130, 246, 0.2);
-  border-top: 4px solid #3b82f6;
+  border: 4px solid rgba(139, 92, 246, 0.2);
+  border-top: 4px solid #fbbf24;
   border-radius: 50%;
   width: 48px;
   height: 48px;
   animation: spin 1s linear infinite;
   margin: 0 auto 20px;
-}
-
-/* ===== FOOTER NOTE ===== */
-.footer-note {
-  border-radius: 12px;
-  padding: 16px;
-  margin-top: 24px;
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-}
-
-.mcq-exam-simulator.light .footer-note {
-  background: rgba(59, 130, 246, 0.1);
-  border: 1.5px solid rgba(59, 130, 246, 0.2);
-}
-
-.mcq-exam-simulator.dark .footer-note {
-  background: rgba(59, 130, 246, 0.15);
-  border: 1.5px solid rgba(59, 130, 246, 0.3);
-}
-
-.note-icon {
-  font-size: 20px;
-  color: #3b82f6;
-}
-
-.note-text {
-  flex: 1;
-  font-size: 13px;
-  line-height: 1.5;
-}
-
-.mcq-exam-simulator.light .note-text {
-  color: #1e293b;
-}
-
-.mcq-exam-simulator.dark .note-text {
-  color: #f1f5f9;
-}
-
-.note-text strong {
-  color: #3b82f6;
 }
 
 /* ===== RESPONSIVE DESIGN ===== */
@@ -2483,15 +2540,15 @@
 }
 
 .mcq-exam-simulator.light .back-button {
-  background: rgba(59, 130, 246, 0.1);
-  border-color: rgba(59, 130, 246, 0.3);
-  color: #3b82f6;
+  background: rgba(139, 92, 246, 0.1);
+  border-color: rgba(139, 92, 246, 0.3);
+  color: #8b5cf6;
 }
 
 .mcq-exam-simulator.dark .back-button {
-  background: rgba(59, 130, 246, 0.15);
-  border-color: rgba(59, 130, 246, 0.4);
-  color: #60a5fa;
+  background: rgba(139, 92, 246, 0.15);
+  border-color: rgba(139, 92, 246, 0.4);
+  color: #fbbf24;
 }
 
 .back-button:hover {
@@ -2499,11 +2556,11 @@
 }
 
 .mcq-exam-simulator.light .back-button:hover {
-  background: rgba(59, 130, 246, 0.2);
+  background: rgba(139, 92, 246, 0.2);
 }
 
 .mcq-exam-simulator.dark .back-button:hover {
-  background: rgba(59, 130, 246, 0.25);
+  background: rgba(139, 92, 246, 0.25);
 }
 
 .back-button.exit-exam {
@@ -2524,8 +2581,6 @@
     font-size: 12px;
   }
 }
-
-/* Add these styles to your existing MCQExamSimulator.css */
 
 /* ===== SESSION TITLE WITH SCORE ===== */
 .session-title {
@@ -2582,13 +2637,13 @@
 }
 
 .mcq-exam-simulator.light .action-buttons-container {
-  background: rgba(59, 130, 246, 0.05);
-  border: 1px solid rgba(59, 130, 246, 0.15);
+  background: rgba(139, 92, 246, 0.05);
+  border: 1px solid rgba(139, 92, 246, 0.15);
 }
 
 .mcq-exam-simulator.dark .action-buttons-container {
-  background: rgba(59, 130, 246, 0.1);
-  border: 1px solid rgba(59, 130, 246, 0.25);
+  background: rgba(139, 92, 246, 0.1);
+  border: 1px solid rgba(139, 92, 246, 0.25);
 }
 
 .action-btn {
@@ -2606,13 +2661,13 @@
 }
 
 .action-btn.see-answers {
-  background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+  background: linear-gradient(135deg, #8b5cf6, #6d28d9);
   color: white;
 }
 
 .action-btn.see-answers:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(59, 130, 246, 0.4);
+  box-shadow: 0 8px 20px rgba(139, 92, 246, 0.4);
 }
 
 .action-btn.take-another {
@@ -2626,7 +2681,7 @@
 }
 
 .mcq-exam-simulator.dark .action-btn.see-answers {
-  background: linear-gradient(135deg, #60a5fa, #3b82f6);
+  background: linear-gradient(135deg, #8b5cf6, #6d28d9);
 }
 
 .mcq-exam-simulator.dark .action-btn.take-another {
@@ -2636,7 +2691,7 @@
 /* ===== IMPROVED FEEDBACK SUMMARY DARK THEME ===== */
 .mcq-exam-simulator.dark .exam-chat-interface {
   background: rgba(15, 23, 42, 0.95);
-  border: 1px solid rgba(71, 85, 105, 0.5);
+  border: 1px solid rgba(139, 92, 246, 0.2);
 }
 
 /* Ensure chat messages have proper contrast in dark theme */
@@ -2668,16 +2723,16 @@
 
 .mcq-exam-simulator.dark .markdown-content table {
   background: rgba(30, 41, 59, 0.8);
-  border-color: rgba(71, 85, 105, 0.5);
+  border-color: rgba(139, 92, 246, 0.2);
 }
 
 .mcq-exam-simulator.dark .markdown-content th {
-  background: rgba(59, 130, 246, 0.2);
+  background: rgba(139, 92, 246, 0.2);
   color: #f1f5f9;
 }
 
 .mcq-exam-simulator.dark .markdown-content td {
-  border-color: rgba(71, 85, 105, 0.5);
+  border-color: rgba(139, 92, 246, 0.2);
   color: #e2e8f0;
 }
 
@@ -2688,7 +2743,7 @@
 
 .mcq-exam-simulator.dark .markdown-content pre {
   background: rgba(0, 0, 0, 0.4);
-  border-color: rgba(71, 85, 105, 0.5);
+  border-color: rgba(139, 92, 246, 0.2);
 }
 
 /* ===== FEEDBACK SUMMARY PANELS ===== */
@@ -2697,7 +2752,7 @@
 .mcq-exam-simulator.dark .action-plan-panel,
 .mcq-exam-simulator.dark .insights-panel {
   background: rgba(15, 23, 42, 0.95);
-  border-color: rgba(71, 85, 105, 0.5);
+  border-color: rgba(139, 92, 246, 0.2);
 }
 
 /* ===== RESPONSIVE ADJUSTMENTS FOR ACTION BUTTONS ===== */
@@ -2722,4 +2777,174 @@
   .action-btn {
     justify-content: center;
   }
+}
+
+/* Add these updates to your MCQExamSimulator.css */
+
+/* ===== FIX: Remove white border around configuration form ===== */
+.mcq-exam-simulator.dark .config-step {
+  background: rgba(30, 41, 59, 0.95) !important;
+  border: none !important;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.15);
+}
+
+.mcq-exam-simulator.dark .config-details-container {
+  background: transparent;
+}
+
+/* Remove border from config form sections */
+.mcq-exam-simulator.dark .config-form {
+  border: none;
+}
+
+.mcq-exam-simulator.dark .config-navigation {
+  border-top: 1px solid rgba(139, 92, 246, 0.2);
+}
+
+/* ===== FIX: Confidence tracking text color in dark theme ===== */
+/* Confidence prompt text */
+.mcq-exam-simulator.dark .confidence-prompt {
+  color: #f1f5f9 !important;
+}
+
+.confidence-prompt .confidence-icon,
+.confidence-prompt .confidence-label {
+  color: #f1f5f9 !important;
+}
+
+/* Confidence button text in dark theme (when not active) */
+.mcq-exam-simulator.dark .confidence-btn {
+  background: rgba(30, 41, 59, 0.8);
+  border-color: rgba(139, 92, 246, 0.3);
+  color: #f1f5f9 !important;
+}
+
+/* Confidence button text on hover */
+.mcq-exam-simulator.dark .confidence-btn:hover {
+  color: white !important;
+}
+
+/* Confidence rating container */
+.mcq-exam-simulator.dark .confidence-rating-container {
+  background: rgba(139, 92, 246, 0.1);
+  border-color: rgba(139, 92, 246, 0.3);
+}
+
+/* Confidence prompt text specifically */
+.mcq-exam-simulator.dark .confidence-prompt span {
+  color: #f1f5f9 !important;
+}
+
+/* Fix any black text in confidence section */
+.mcq-exam-simulator.dark .confidence-rating-container .confidence-prompt,
+.mcq-exam-simulator.dark .confidence-rating-container .confidence-icon,
+.mcq-exam-simulator.dark .confidence-rating-container .confidence-label {
+  color: #f1f5f9 !important;
+}
+
+/* ===== Additional fix: Ensure all form text is white in dark theme ===== */
+.mcq-exam-simulator.dark .form-group label {
+  color: #f1f5f9 !important;
+}
+
+.mcq-exam-simulator.dark .form-hint {
+  color: #94a3b8 !important;
+}
+
+.mcq-exam-simulator.dark .checkbox-label {
+  color: #f1f5f9 !important;
+}
+
+.mcq-exam-simulator.dark .checkbox-label span {
+  color: #f1f5f9 !important;
+}
+
+/* ===== Fix for level selection cards ===== */
+.mcq-exam-simulator.dark .level-card {
+  background: rgba(30, 41, 59, 0.9);
+  border: 1px solid rgba(139, 92, 246, 0.2);
+}
+
+.mcq-exam-simulator.dark .level-card:hover {
+  border-color: #fbbf24;
+}
+
+.mcq-exam-simulator.dark .level-card p {
+  color: #cbd5e1;
+}
+
+/* ===== Fix for step header ===== */
+.mcq-exam-simulator.dark .step-header h3 {
+  color: #f1f5f9 !important;
+}
+
+.mcq-exam-simulator.dark .step-description {
+  color: #cbd5e1 !important;
+}
+
+/* ===== Fix for back button ===== */
+.mcq-exam-simulator.dark .back-to-level-btn {
+  background: rgba(139, 92, 246, 0.15);
+  border-color: rgba(139, 92, 246, 0.4);
+  color: #fbbf24 !important;
+}
+
+/* ===== Fix for exam question text ===== */
+.mcq-exam-simulator.dark .exam-question {
+  color: #f1f5f9 !important;
+}
+
+.mcq-exam-simulator.dark .option-text {
+  color: #f1f5f9 !important;
+}
+
+/* ===== Fix for navigation buttons ===== */
+.mcq-exam-simulator.dark .nav-btn {
+  background: rgba(139, 92, 246, 0.15);
+  border-color: rgba(139, 92, 246, 0.4);
+  color: #fbbf24 !important;
+}
+
+/* ===== Fix for question status text ===== */
+.mcq-exam-simulator.dark .question-status .status-indicator {
+  color: white !important;
+}
+
+/* ===== Fix for submit note ===== */
+.mcq-exam-simulator.dark .submit-note {
+  color: #94a3b8 !important;
+}
+
+/* ===== Fix for timer text ===== */
+.mcq-exam-simulator.dark .timer-digits {
+  color: #f1f5f9 !important;
+}
+
+/* ===== Fix for progress stats ===== */
+.mcq-exam-simulator.dark .stat-item span {
+  color: #f1f5f9 !important;
+}
+
+/* ===== Fix for question boxes container title ===== */
+.mcq-exam-simulator.dark .question-boxes-container h4 {
+  color: #f1f5f9 !important;
+}
+
+/* ===== Fix for legend items ===== */
+.mcq-exam-simulator.dark .legend-item {
+  color: #cbd5e1 !important;
+}
+
+/* ===== Fix for select dropdowns ===== */
+.mcq-exam-simulator.dark select.form-input,
+.mcq-exam-simulator.dark .form-select {
+  background: rgba(15, 23, 42, 0.8);
+  border-color: rgba(139, 92, 246, 0.3);
+  color: #f1f5f9;
+}
+
+.mcq-exam-simulator.dark select.form-input option,
+.mcq-exam-simulator.dark .form-select option {
+  background: #1e293b;
+  color: #f1f5f9;
 }

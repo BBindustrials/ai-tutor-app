@@ -162,13 +162,13 @@ const Dashboard: React.FC<DashboardProps> = () => {
   //   </div>
   // );
 
-  // Only keep the 2 major tools - Document Question Extractor and Adaptive Tutor removed
+  // Updated mainFeatures with new descriptions
   const mainFeatures = [
     { 
       id: 'mcq-exam-simulator',
       name: 'MCQ Exam Simulator',
       icon: '📝',
-      description: 'Practice multiple-choice exams with instant feedback',
+      description: 'Best for math-related exams with step-by-step solutions',
       color: 'blue',
       creditCost: 1
     },
@@ -176,34 +176,13 @@ const Dashboard: React.FC<DashboardProps> = () => {
       id: 'theory-exam-simulator', 
       name: 'Theory Exam Simulator',
       icon: '📚',
-      description: 'Simulate theory exams with detailed feedback',
+      description: 'Best for essay-type exams with detailed feedback',
       color: 'purple',
       creditCost: 1
     }
-    // Document Question Extractor - COMMENTED OUT
-    // { 
-    //   id: 'document-question-extractor', 
-    //   name: 'Document Question Extractor',
-    //   icon: '📄',
-    //   description: 'Extract and analyze questions from documents',
-    //   color: 'orange',
-    //   creditCost: 1
-    // },
-    
-    // Adaptive Tutor - COMMENTED OUT
-    // { 
-    //   id: 'adaptive-tutor', 
-    //   name: 'Adaptive Tutor',
-    //   icon: '⚡',
-    //   description: 'Personalized learning at your pace',
-    //   color: 'green',
-    //   creditCost: 1
-    // }
   ];
 
   const renderFeatureCard = (feature: any) => {
-    // Credit check always returns true since credit logic is commented out
-    
     return (
       <Link
         key={feature.id}
@@ -212,10 +191,6 @@ const Dashboard: React.FC<DashboardProps> = () => {
       >
         <div className="feature-card-header">
           <div className="feature-icon">{feature.icon}</div>
-          {/* Credit badge removed */}
-          {/* <div className="credit-badge">
-            {feature.creditCost} credit{feature.creditCost !== 1 ? 's' : ''}
-          </div> */}
         </div>
         <div className="feature-card-content">
           <h3 className="feature-name">{feature.name}</h3>
@@ -310,7 +285,6 @@ const Dashboard: React.FC<DashboardProps> = () => {
               <h3 className="sidebar-section-title">Learning Tools</h3>
               <div className="sidebar-nav">
                 {mainFeatures.map(feature => {
-                  // Credit check always returns true
                   return (
                     <Link 
                       key={feature.id} 
@@ -322,6 +296,16 @@ const Dashboard: React.FC<DashboardProps> = () => {
                     </Link>
                   );
                 })}
+              </div>
+            </div>
+            
+            <div className="sidebar-section">
+              <h3 className="sidebar-section-title">My Courses</h3>
+              <div className="sidebar-nav">
+                <Link to="/courses" className="sidebar-nav-item">
+                  <span className="sidebar-nav-icon">📚</span>
+                  <span className="sidebar-nav-text">Course Registration</span>
+                </Link>
               </div>
             </div>
             
@@ -408,58 +392,23 @@ const Dashboard: React.FC<DashboardProps> = () => {
           <div className="section-header">
             <h2 className="section-title">🎯 Learning Tools</h2>
             <p className="section-subtitle">
-              Practice with our exam simulators to prepare for your tests.
-              {/* Credit text removed */}
+              Choose your exam format to prepare for your tests.
             </p>
           </div>
           
           <div className="main-features-grid">
             {mainFeatures.map(feature => renderFeatureCard(feature))}
           </div>
-          
-          {/* Credit Status Summary - COMMENTED OUT */}
-          {/* {!isLoadingCredits && (
-            <div className="credit-summary">
-              <div className="credit-summary-card">
-                <div className="credit-summary-header">
-                  <h3>📊 Credit Status</h3>
-                  <Link to="/subscription" className="manage-credits-btn">
-                    Manage Credits
-                  </Link>
-                </div>
-                <div className="credit-summary-content">
-                  <div className="credit-summary-item">
-                    <span className="credit-summary-label">Available Credits:</span>
-                    <span className="credit-summary-value">{userCredits}</span>
-                  </div>
-                  <div className="credit-summary-item">
-                    <span className="credit-summary-label">Subscription Plan:</span>
-                    <span className="credit-summary-value">
-                      {subscriptionTier.charAt(0).toUpperCase() + subscriptionTier.slice(1)}
-                    </span>
-                  </div>
-                  <div className="credit-summary-item">
-                    <span className="credit-summary-label">Cost per Session:</span>
-                    <span className="credit-summary-value">1 credit</span>
-                  </div>
-                </div>
-                {userCredits < 3 && (
-                  <div className="credit-summary-warning">
-                    <div className="warning-icon">⚠️</div>
-                    <div className="warning-text">
-                      <strong>Low credits warning:</strong> You have {userCredits} credit{userCredits !== 1 ? 's' : ''} remaining.
-                      {userCredits === 0 && ' You need at least 1 credit to use learning tools.'}
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-          )} */}
         </div>
 
         {/* Footer Navigation - All buttons in a straight line */}
         <div className="dashboard-footer">
           <div className="footer-navigation">
+            <Link to="/courses" className="footer-nav-item">
+              <span className="footer-nav-icon">📚</span>
+              <span className="footer-nav-text">My Courses</span>
+            </Link>
+            
             <Link to="/subscription" className="footer-nav-item">
               <span className="footer-nav-icon">💰</span>
               <span className="footer-nav-text">Subscription</span>

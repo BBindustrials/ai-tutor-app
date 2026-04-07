@@ -10,30 +10,55 @@ import InputField from '../common/InputField';
 import MarkdownRenderer from '../common/MarkdownRenderer';
 import {useTTS} from '../../contexts/TTSContext';
 import FeedbackDashboard from './FeedbackDashboard';
-// import {CreditService} from '../../services/creditService'; // COMMENTED OUT
-// import SubscriptionModal from '../common/SubscriptionModal'; // COMMENTED OUT
 import '../../styles/components/TheoryExamSimulator.css';
 
+interface Course {
+  id: string;
+  course_name: string;
+  course_code: string;
+  syllabus: string;
+  lecturer_keywords: string[];
+}
+
+// Enhanced TheoryQuestion with sub-question support
+interface TheorySubQuestion {
+  label: string; // 'a', 'b', 'c', 'd'
+  text: string;
+  marks: number;
+  expectedVerb: 'define' | 'explain' | 'describe' | 'list' | 'differentiate' | 'discuss' | 'calculate' | 'compare';
+}
+
 interface TheoryQuestion {
-  question: string;
-  questionType: 'short-answer' | 'essay' | 'problem-solving' | 'case-study';
-  maxMarks: number;
-  estimatedTime: number;
-  markingCriteria: string[];
-  modelAnswer: string;
+  mainQuestionNumber: number;
+  subQuestions: TheorySubQuestion[];
+  totalMarks: number;
+  questionType: 'theory' | 'quantitative' | 'mixed';
+  context?: string; // Optional scenario text
+  modelAnswer: {
+    subAnswers: Record<string, string>; // 'a' -> answer text
+    markingScheme: Record<string, string[]>; // 'a' -> marking points
+  };
 }
 
 interface TheoryAnswer {
-  answer: string;
+  subAnswers: Record<string, string>; // 'a' -> answer text
+  subSubmitted: Record<string, boolean>; // 'a' -> submitted status
   submitted: boolean;
   submittedTime?: Date;
-  marks?: number;
-  feedback?: string;
+  marks?: {
+    subMarks: Record<string, number>;
+    total: number;
+  };
+  feedback?: {
+    subFeedback: Record<string, string>;
+    overall: string;
+  };
 }
 
 interface ExamState {
   questions: TheoryQuestion[];
   currentQuestion: number;
+  currentSubQuestion: string; // 'a', 'b', 'c', etc.
   answers: TheoryAnswer[];
   isComplete: boolean;
   totalMarks: number;
@@ -41,7 +66,6 @@ interface ExamState {
   endTime: Date | null;
   showResults: boolean;
   isGrading: boolean;
-  // New fields for enhanced feedback
   performance?: {
     score: number;
     percentage: number;
@@ -49,6 +73,8 @@ interface ExamState {
     predictedOutcome: "Fail Risk" | "Borderline" | "Likely Pass";
   };
   markingBreakdown?: Array<{
+    questionNum: number;
+    subLabel: string;
     criteria: string;
     maxScore: number;
     scoreAwarded: number;
@@ -80,7 +106,7 @@ interface ExamSession {
   title: string;
   timestamp: Date;
   messages: ChatMessageType[];
-  examLevel: 'university'; // Only university now
+  examLevel: 'university';
   config: ExamConfig;
   isTemporary?: boolean;
   exam_completed?: boolean;
@@ -97,7 +123,7 @@ interface ExamSession {
   };
   answers?: TheoryAnswer[];
   score_percentage?: number;
-  feedback_data?: any; // Store enhanced feedback JSON
+  feedback_data?: any;
 }
 
 interface ExamConfig {
@@ -105,6 +131,8 @@ interface ExamConfig {
   questionCount: number;
   duration: number;
   showConfidenceCheck: boolean;
+  selectedCourseId: string | null;
+  selectedCourse: Course | null;
   university: {
     fieldOfStudy: string;
     level: 'Undergraduate' | 'Postgraduate' | 'Researcher';
@@ -128,31 +156,35 @@ const TheoryExamSimulator: React.FC<TheoryExamSimulatorProps> = ({userProfile, s
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string>('');
   const [theme, setTheme] = useState<'light' | 'dark'>('dark');
-  const [sidebarOpen, setSidebarOpen] = useState(false); // Closed by default
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [showCorrectAnswers, setShowCorrectAnswers] = useState(false);
   
-  // Exam configuration states - DIRECT TO UNIVERSITY CONFIG
+  // Courses state
+  const [userCourses, setUserCourses] = useState<Course[]>([]);
+  const [loadingCourses, setLoadingCourses] = useState(false);
+  
+  // Exam configuration states - REMOVED examConfidence
   const [examConfig, setExamConfig] = useState<ExamConfig>({
     examLevel: 'university',
     questionCount: 4,
     duration: 120,
     showConfidenceCheck: true,
+    selectedCourseId: null,
+    selectedCourse: null,
     university: {
       fieldOfStudy: '',
       level: 'Undergraduate',
       course: '',
       topics: [],
       keywords: [],
-      questionTypes: ['essay', 'problem-solving', 'case-study', 'short-answer']
+      questionTypes: ['definition', 'explain', 'differentiate', 'with-examples', 'discuss']
     }
   });
   
-  // Temporary state for number inputs (allowing empty values)
+  // Temporary state for number inputs
   const [tempQuestionCount, setTempQuestionCount] = useState<string>('4');
   const [tempDuration, setTempDuration] = useState<string>('120');
-  const [tempTopics, setTempTopics] = useState<string>('');
-  const [tempKeywords, setTempKeywords] = useState<string>('');
   
   // Exam-specific states
   const [examState, setExamState] = useState<ExamState | null>(null);
@@ -173,17 +205,68 @@ const TheoryExamSimulator: React.FC<TheoryExamSimulatorProps> = ({userProfile, s
   const {speak, isMessageSpeaking} = useTTS();
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const chatContainerRef = useRef<HTMLDivElement>(null);
-  
-  // Timer interval ref
   const timerIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const isMountedRef = useRef(true);
+
+  // Load user courses
+  useEffect(() => {
+    loadUserCourses();
+  }, []);
+
+  const loadUserCourses = async () => {
+    setLoadingCourses(true);
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
+      const { data: courses, error } = await supabase
+        .from('courses')
+        .select('id, course_name, course_code, syllabus, lecturer_keywords')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: true });
+
+      if (error) throw error;
+      setUserCourses(courses || []);
+    } catch (error) {
+      console.error('Error loading courses:', error);
+      setErrorMessage('Failed to load your courses');
+    } finally {
+      setLoadingCourses(false);
+    }
+  };
+
+  // Handle course selection
+  const handleCourseSelect = (courseId: string) => {
+    const selectedCourse = userCourses.find(c => c.id === courseId);
+    if (selectedCourse) {
+      let topics: string[] = [];
+      let keywords: string[] = selectedCourse.lecturer_keywords || [];
+      
+      if (selectedCourse.syllabus) {
+        topics = selectedCourse.syllabus
+          .split(/[\n,]+/)
+          .map(t => t.trim())
+          .filter(t => t.length > 0);
+      }
+      
+      setExamConfig(prev => ({
+        ...prev,
+        selectedCourseId: courseId,
+        selectedCourse: selectedCourse,
+        university: {
+          ...prev.university,
+          course: selectedCourse.course_name,
+          topics: topics,
+          keywords: keywords
+        }
+      }));
+    }
+  };
 
   // Sync temporary states with config
   useEffect(() => {
     setTempQuestionCount(examConfig.questionCount.toString());
     setTempDuration(examConfig.duration.toString());
-    setTempTopics(examConfig.university.topics?.join(', ') || '');
-    setTempKeywords(examConfig.university.keywords?.join(', ') || '');
   }, [examConfig]);
 
   const scrollToBottom = () => {
@@ -204,9 +287,6 @@ const TheoryExamSimulator: React.FC<TheoryExamSimulatorProps> = ({userProfile, s
     };
     
     loadData();
-    
-    // Always create a new session on mount
-    createNewSession();
     
     const handleResize = () => {
       if (isMountedRef.current) {
@@ -276,20 +356,30 @@ const TheoryExamSimulator: React.FC<TheoryExamSimulatorProps> = ({userProfile, s
             }
           }
 
+          let config = session.config;
+          if (typeof config === 'string') {
+            try {
+              config = JSON.parse(config);
+            } catch (e) {
+              console.error('Error parsing config:', e);
+              config = {};
+            }
+          }
+
           const sessionObj: ExamSession = {
             id: session.id,
-            title: session.title,
+            title: session.title || 'Theory Exam',
             timestamp: new Date(session.created_at),
             messages: msgs?.map(msg => ({
-              id: msg.id?.toString() || Date.now().toString(),
+              id: msg.id,
               role: msg.role,
               content: msg.content,
               timestamp: new Date(msg.created_at),
               chat_type: 'theory-exam',
             })) || [],
             examLevel: 'university',
-            config: session.config,
-            exam_completed: session.exam_completed,
+            config: config,
+            exam_completed: session.exam_completed || false,
             exam_results: session.exam_results,
             total_marks: session.total_marks,
             obtained_marks: session.obtained_marks,
@@ -310,46 +400,93 @@ const TheoryExamSimulator: React.FC<TheoryExamSimulatorProps> = ({userProfile, s
 
       if (isMountedRef.current) {
         setSessions(loadedSessions);
+        
+        if (sessionId && loadedSessions.find(s => s.id === sessionId)) {
+          switchToSession(sessionId);
+        } else if (loadedSessions.length > 0) {
+          switchToSession(loadedSessions[0].id);
+        }
       }
     } catch (error) {
       console.error('Error in loadSessions:', error);
     }
   };
 
-  const createNewSession = () => {
-    const tempSession: ExamSession = {
-      id: `temp-${Date.now()}`,
-      title: 'New Theory Exam',
-      timestamp: new Date(),
+  const createNewSession = async () => {
+    const {data: {user}} = await supabase.auth.getUser();
+    if (!user) {
+      setErrorMessage('Please log in to create a new exam session');
+      return null;
+    }
+    
+    const title = 'New Theory Exam';
+    const newSessionId = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}`;
+    
+    const {data: newSession, error} = await supabase
+      .from('exam_sessions')
+      .insert({
+        id: newSessionId,
+        user_id: user.id,
+        title: title,
+        exam_type: 'theory-simulator',
+        exam_level: 'university',
+        config: examConfig,
+        question_count: examConfig.questionCount,
+        duration_minutes: examConfig.duration,
+        exam_completed: false,
+        chat_type: 'theory-exam',
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      })
+      .select()
+      .single();
+    
+    if (error) {
+      console.error('Error creating session:', error);
+      setErrorMessage('Failed to create new session');
+      return null;
+    }
+    
+    const sessionObj: ExamSession = {
+      id: newSession.id,
+      title: title,
+      timestamp: new Date(newSession.created_at),
       messages: [],
       examLevel: 'university',
       config: examConfig,
-      isTemporary: true,
+      isTemporary: false,
       exam_completed: false,
     };
     
     if (isMountedRef.current) {
-      setSessions(prev => [tempSession, ...prev]);
-      setCurrentSessionId(tempSession.id);
+      setSessions(prev => [sessionObj, ...prev]);
+      setCurrentSessionId(sessionObj.id);
       setMessages([]);
       setExamStarted(false);
       setExamState(null);
       setConfidenceLevels([]);
       setShowCorrectAnswers(false);
     }
+    
+    return sessionObj;
   };
 
   const saveChatMessage = async (sessionId: string, role: 'user' | 'assistant', content: string) => {
-    if (!sessionId || sessionId.startsWith('temp-')) return null;
+    if (!sessionId || sessionId.startsWith('temp-')) {
+      console.warn('Cannot save message to temporary session');
+      return null;
+    }
 
     try {
       const {data, error} = await supabase
         .from('exam_messages')
         .insert({
           session_id: sessionId,
-          role,
-          content,
+          role: role,
+          content: content,
+          message_type: 'chat',
           created_at: new Date().toISOString(),
+          metadata: {}
         })
         .select()
         .single();
@@ -376,11 +513,11 @@ const TheoryExamSimulator: React.FC<TheoryExamSimulatorProps> = ({userProfile, s
     try {
       const {data, error} = await supabase
         .from('exam_sessions')
-        .insert({
+        .upsert({
+          id: session.id,
           user_id: user.id,
           title: session.title,
           exam_type: 'theory-simulator',
-          created_at: session.timestamp.toISOString(),
           exam_level: session.examLevel,
           config: session.config,
           question_count: session.config.questionCount,
@@ -395,13 +532,16 @@ const TheoryExamSimulator: React.FC<TheoryExamSimulatorProps> = ({userProfile, s
           integrity_metrics: session.integrity_metrics,
           answers: session.answers || [],
           feedback_data: session.feedback_data || null,
+          updated_at: new Date().toISOString()
+        }, {
+          onConflict: 'id'
         })
         .select()
         .single();
 
       if (error) {
-        console.error('Error creating exam session:', error);
-        setErrorMessage('Error creating exam session: ' + error.message);
+        console.error('Error saving exam session:', error);
+        setErrorMessage('Error saving exam session: ' + error.message);
         return null;
       }
 
@@ -418,126 +558,220 @@ const TheoryExamSimulator: React.FC<TheoryExamSimulatorProps> = ({userProfile, s
     try {
       const {error} = await supabase
         .from('exam_sessions')
-        .update(results)
+        .update({
+          ...results,
+          updated_at: new Date().toISOString()
+        })
         .eq('id', sessionId);
 
       if (error) {
         console.error('Error updating exam results:', error);
+      } else {
+        await loadSessions();
       }
     } catch (error) {
       console.error('Error in updateExamSessionResults:', error);
     }
   };
 
-  // Enhanced grading function with structured feedback
+  const updateSessionTitle = async (sessionId: string, title: string) => {
+    if (!sessionId || sessionId.startsWith('temp-')) return;
+    
+    try {
+      const {error} = await supabase
+        .from('exam_sessions')
+        .update({
+          title: title,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', sessionId);
+      
+      if (!error) {
+        setSessions(prev => prev.map(session => 
+          session.id === sessionId ? {...session, title: title} : session
+        ));
+      }
+    } catch (error) {
+      console.error('Error updating session title:', error);
+    }
+  };
+
+  const safeJsonParse = (text: string) => {
+    let cleaned = text.replace(/```json\s*/g, '').replace(/```\s*/g, '');
+    
+    const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
+    if (jsonMatch) {
+      cleaned = jsonMatch[0];
+    }
+    
+    let bracketCount = 0;
+    let inString = false;
+    let escapeNext = false;
+    let lastValidIndex = -1;
+    
+    for (let i = 0; i < cleaned.length; i++) {
+      const char = cleaned[i];
+      
+      if (escapeNext) {
+        escapeNext = false;
+        continue;
+      }
+      
+      if (char === '\\') {
+        escapeNext = true;
+        continue;
+      }
+      
+      if (char === '"' && !escapeNext) {
+        inString = !inString;
+      }
+      
+      if (!inString) {
+        if (char === '{') bracketCount++;
+        if (char === '}') {
+          bracketCount--;
+          if (bracketCount === 0) {
+            lastValidIndex = i;
+            break;
+          }
+        }
+      }
+    }
+    
+    if (lastValidIndex > 0) {
+      cleaned = cleaned.substring(0, lastValidIndex + 1);
+    }
+    
+    if (bracketCount > 0) {
+      cleaned += '}'.repeat(bracketCount);
+    }
+    
+    try {
+      return JSON.parse(cleaned);
+    } catch (e) {
+      console.error('JSON parse error:', e);
+      throw new Error('Failed to parse exam data');
+    }
+  };
+
+  // Enhanced grading function for sub-questions
   const gradeTheoryAnswers = async (answers: TheoryAnswer[], examState: ExamState | null, confidenceLevels: ('High' | 'Medium' | 'Low' | null)[]) => {
     if (!examState || !examState.questions) return { totalObtained: 0, feedback: [], enhancedFeedback: null };
 
     setIsLoading(true);
     
     try {
-      // Get topics from config for context
       const topics = examConfig.university.topics?.length
         ? examConfig.university.topics
-        : ['General Concepts', 'Key Principles', 'Applications'];
+        : [examConfig.university.course || 'Course Content'];
       
-      const gradingPromises = answers.map(async (answer, index) => {
-        if (!answer.submitted || !answer.answer.trim()) {
+      const gradingPromises = answers.map(async (answer, qIndex) => {
+        const question = examState.questions[qIndex];
+        
+        if (!answer.submitted) {
           return {
-            index,
-            marks: 0,
-            feedback: "No answer submitted or empty answer.",
-            strengths: [],
-            improvements: [],
-            enhancedFeedback: {
-              markingBreakdown: [],
-              cognitiveAnalysis: { structure: 0, clarity: 0, conceptDepth: 0, blankRisk: 100 },
-              missingPoints: ["No answer provided"],
-              strongPoints: [],
-              studyPlan: { focusAreas: topics, actions: ["Review the material and attempt the question"], estimatedImprovement: "20-30%" }
-            }
+            qIndex,
+            totalMarks: 0,
+            subMarks: {},
+            feedback: { subFeedback: {}, overall: "No answer submitted." },
+            enhancedFeedback: null
           };
         }
 
-        const question = examState.questions[index];
-        const confidence = confidenceLevels[index] || null;
-        
+        // Build grading prompt for all sub-questions
+        let subQuestionsPrompt = '';
+        for (const sub of question.subQuestions) {
+          subQuestionsPrompt += `
+**Sub-question (${sub.label})** (${sub.marks} marks)
+- Expected verb: ${sub.expectedVerb}
+- Question: ${sub.text}
+- Student's answer: ${answer.subAnswers[sub.label] || 'No answer provided'}
+`;
+        }
+
         const gradingPrompt = `
-You are an expert examiner grading a theory exam answer.
+You are an expert examiner grading a Nigerian university theory exam.
 
-**Topics Covered in This Exam:** ${topics.join(', ')}
+**Course:** ${examConfig.university.course}
+**Field of Study:** ${examConfig.university.fieldOfStudy}
+**Topics Covered:** ${topics.join(', ')}
 
-**Question:** ${question.question}
-**Question Type:** ${question.questionType}
-**Max Marks:** ${question.maxMarks}
-**Marking Criteria:** ${question.markingCriteria.join(', ')}
-${confidence ? `**Student's Self-Reported Confidence:** ${confidence}` : ''}
+**Main Question ${question.mainQuestionNumber}** (Total: ${question.totalMarks} marks)
 
-**Student's Answer:** ${answer.answer}
+${subQuestionsPrompt}
 
-**Model Answer for Reference:** ${question.modelAnswer}
+**Model Answer Reference:**
+${JSON.stringify(question.modelAnswer, null, 2)}
 
-Please provide a detailed, structured evaluation. IMPORTANT: Base your evaluation on the topics listed above. Identify which topics the student mastered and which they need to improve on.
+**Student's Confidence (overall):** ${confidenceLevels[qIndex] || 'Not rated'}
+
+Please grade EACH sub-question individually.
 
 Return ONLY valid JSON in this exact format:
 {
-  "marks": number,
-  "feedback": "brief overall feedback",
-  "strengths": ["strength1", "strength2"],
-  "improvements": ["improvement1", "improvement2"],
-  "enhancedFeedback": {
-    "markingBreakdown": [
-      {
-        "criteria": "criteria name",
-        "maxScore": number,
-        "scoreAwarded": number,
-        "examinerExpectation": "what examiner expected to see",
-        "userPerformance": "what student actually wrote",
-        "marksLostReason": "why marks were lost"
-      }
-    ],
-    "cognitiveAnalysis": {
-      "structure": number (0-100),
-      "clarity": number (0-100),
-      "conceptDepth": number (0-100),
-      "blankRisk": number (0-100)
-    },
-    "missingPoints": ["key point related to topics that was missed"],
-    "strongPoints": ["strong point related to topics mastered"],
-    "studyPlan": {
-      "focusAreas": ["specific topics to focus on from the exam topics list"],
-      "actions": ["actionable steps to improve"],
-      "estimatedImprovement": "estimated score improvement percentage"
+  "subMarks": {
+    "a": number (0-${question.subQuestions.find(s => s.label === 'a')?.marks || 0}),
+    "b": number,
+    "c": number,
+    "d": number
+  },
+  "subFeedback": {
+    "a": "specific feedback for sub-question a",
+    "b": "specific feedback for sub-question b",
+    "c": "specific feedback for sub-question c"
+  },
+  "overallFeedback": "brief overall feedback",
+  "markingBreakdown": [
+    {
+      "subLabel": "a",
+      "criteria": "criteria name",
+      "maxScore": number,
+      "scoreAwarded": number,
+      "examinerExpectation": "what examiner expected",
+      "userPerformance": "what student wrote",
+      "marksLostReason": "why marks lost"
     }
-  }
+  ],
+  "missingPoints": ["missing point 1", "missing point 2"],
+  "strongPoints": ["strong point 1"]
 }`;
 
-        const systemMessage = "You are an expert examiner. Provide detailed, structured feedback that helps students improve. Be fair and constructive. Base your evaluation on the topics provided.";
+        const systemMessage = "You are an expert examiner for Nigerian university exams. Grade each sub-question separately based on the marking criteria. Be specific and constructive.";
 
         try {
           const response = await callOpenRouterApi(gradingPrompt, userProfile, systemMessage);
-          let cleanResponse = response.trim();
-          cleanResponse = cleanResponse.replace(/```json\s*/g, '');
-          cleanResponse = cleanResponse.replace(/```\s*/g, '');
+          const parsedResult = safeJsonParse(response);
           
-          const parsedResult = JSON.parse(cleanResponse);
+          const totalMarks = Object.values(parsedResult.subMarks || {}).reduce((sum: number, val: number) => sum + val, 0);
           
           return {
-            index,
-            marks: Math.min(Math.max(parsedResult.marks || 0, 0), question.maxMarks),
-            feedback: parsedResult.feedback || "No feedback provided.",
-            strengths: parsedResult.strengths || [],
-            improvements: parsedResult.improvements || [],
-            enhancedFeedback: parsedResult.enhancedFeedback || null
+            qIndex,
+            totalMarks,
+            subMarks: parsedResult.subMarks || {},
+            feedback: {
+              subFeedback: parsedResult.subFeedback || {},
+              overall: parsedResult.overallFeedback || "Graded."
+            },
+            enhancedFeedback: {
+              markingBreakdown: parsedResult.markingBreakdown || [],
+              missingPoints: parsedResult.missingPoints || [],
+              strongPoints: parsedResult.strongPoints || []
+            }
           };
         } catch (parseError) {
           console.error('Error parsing grading response:', parseError);
+          const defaultSubMarks: Record<string, number> = {};
+          for (const sub of question.subQuestions) {
+            defaultSubMarks[sub.label] = Math.round(sub.marks * 0.5);
+          }
           return {
-            index,
-            marks: Math.round(question.maxMarks * 0.5),
-            feedback: "Automatically graded - detailed feedback unavailable.",
-            strengths: ["Answer submitted"],
-            improvements: ["Could not generate detailed feedback"],
+            qIndex,
+            totalMarks: Object.values(defaultSubMarks).reduce((a, b) => a + b, 0),
+            subMarks: defaultSubMarks,
+            feedback: {
+              subFeedback: {},
+              overall: "Automatically graded - detailed feedback unavailable."
+            },
             enhancedFeedback: null
           };
         }
@@ -545,19 +779,10 @@ Return ONLY valid JSON in this exact format:
 
       const gradingResults = await Promise.all(gradingPromises);
       
-      const feedbackArray = gradingResults.map(result => ({
-        questionIndex: result.index,
-        marks: result.marks,
-        feedback: result.feedback,
-        strengths: result.strengths,
-        improvements: result.improvements
-      }));
-
-      const totalObtained = gradingResults.reduce((sum, result) => sum + result.marks, 0);
-      const totalPossible = examState.questions.reduce((sum, q) => sum + q.maxMarks, 0);
+      const totalObtained = gradingResults.reduce((sum, result) => sum + result.totalMarks, 0);
+      const totalPossible = examState.questions.reduce((sum, q) => sum + q.totalMarks, 0);
       const percentage = totalPossible > 0 ? (totalObtained / totalPossible) * 100 : 0;
       
-      // Calculate readiness score - based on percentage and confidence
       const avgConfidence = confidenceLevels.filter(c => c !== null).length > 0
         ? confidenceLevels.reduce((acc, c) => {
             if (c === 'High') return acc + 100;
@@ -574,9 +799,9 @@ Return ONLY valid JSON in this exact format:
       else if (readinessScore >= 50) predictedOutcome = "Borderline";
       else predictedOutcome = "Fail Risk";
       
-      // Aggregate enhanced feedback from all questions
       const allMissingPoints = gradingResults.flatMap(r => r.enhancedFeedback?.missingPoints || []);
       const allStrongPoints = gradingResults.flatMap(r => r.enhancedFeedback?.strongPoints || []);
+      const allMarkingBreakdown = gradingResults.flatMap(r => r.enhancedFeedback?.markingBreakdown || []);
       
       const enhancedFeedback = {
         performance: {
@@ -585,31 +810,31 @@ Return ONLY valid JSON in this exact format:
           readinessScore,
           predictedOutcome
         },
-        markingBreakdown: gradingResults.flatMap(r => r.enhancedFeedback?.markingBreakdown || []),
+        markingBreakdown: allMarkingBreakdown,
         cognitiveAnalysis: {
-          structure: Math.round(gradingResults.reduce((acc, r) => acc + (r.enhancedFeedback?.cognitiveAnalysis?.structure || 50), 0) / gradingResults.length),
-          clarity: Math.round(gradingResults.reduce((acc, r) => acc + (r.enhancedFeedback?.cognitiveAnalysis?.clarity || 50), 0) / gradingResults.length),
-          conceptDepth: Math.round(gradingResults.reduce((acc, r) => acc + (r.enhancedFeedback?.cognitiveAnalysis?.conceptDepth || 50), 0) / gradingResults.length),
-          blankRisk: Math.round(gradingResults.reduce((acc, r) => acc + (r.enhancedFeedback?.cognitiveAnalysis?.blankRisk || 0), 0) / gradingResults.length)
+          structure: 70,
+          clarity: 65,
+          conceptDepth: 60,
+          blankRisk: 100 - Math.min(100, (totalObtained / totalPossible) * 100)
         },
         missingPoints: [...new Set(allMissingPoints)].slice(0, 8),
         strongPoints: [...new Set(allStrongPoints)].slice(0, 5),
         studyPlan: {
-          focusAreas: [...new Set(gradingResults.flatMap(r => r.enhancedFeedback?.studyPlan?.focusAreas || []))].slice(0, 5),
-          actions: [...new Set(gradingResults.flatMap(r => r.enhancedFeedback?.studyPlan?.actions || []))].slice(0, 5),
-          estimatedImprovement: gradingResults[0]?.enhancedFeedback?.studyPlan?.estimatedImprovement || "15-25%"
+          focusAreas: examConfig.university.topics.slice(0, 5),
+          actions: ["Review missed concepts", "Practice with model answers", "Focus on sub-questions where marks were lost"],
+          estimatedImprovement: "15-25%"
         },
         retestPlan: {
           recommended: readinessScore < 70,
           instructions: readinessScore < 70 
-            ? `Focus on the ${readinessScore < 50 ? 'critical' : 'key'} areas identified above: ${[...new Set(allMissingPoints)].slice(0, 3).join(', ')}. Review these topics and retake this practice exam to improve your score.`
-            : "Great job! You're ready for the actual exam. Consider reviewing the areas where you lost marks to perfect your understanding."
+            ? "Review the areas where you lost marks and retake this practice exam."
+            : "Great job! Review the minor gaps identified."
         }
       };
       
       return {
         totalObtained,
-        feedback: feedbackArray,
+        feedback: gradingResults.map(r => r.feedback),
         enhancedFeedback
       };
 
@@ -625,26 +850,36 @@ Return ONLY valid JSON in this exact format:
     }
   };
 
-  // Calculate score and save results with enhanced feedback
   const calculateScore = useCallback(async (answers: TheoryAnswer[], examState: ExamState | null, confidenceLevels: ('High' | 'Medium' | 'Low' | null)[]) => {
     if (!examState) return;
 
     const gradingResults = await gradeTheoryAnswers(answers, examState, confidenceLevels);
     
-    const totalPossible = examState.questions.reduce((sum, q) => sum + q.maxMarks, 0);
+    const totalPossible = examState.questions.reduce((sum, q) => sum + q.totalMarks, 0);
     const timeTaken = Math.round((Date.now() - examState.startTime.getTime()) / 1000 / 60);
     
     const ef = gradingResults.enhancedFeedback;
+    const scorePercentage = Math.round(gradingResults.totalObtained/totalPossible*100);
+    const updatedTitle = `${examConfig.university.course} - ${scorePercentage}%`;
+    await updateSessionTitle(currentSessionId, updatedTitle);
     
-    // Update exam state with enhanced feedback
+    // Update answers with marks
+    const updatedAnswers = examState.answers.map((answer, idx) => {
+      const result = gradingResults.feedback[idx];
+      return {
+        ...answer,
+        marks: {
+          subMarks: result?.subMarks || {},
+          total: result?.totalMarks || 0
+        },
+        feedback: result
+      };
+    });
+    
     if (isMountedRef.current) {
       setExamState(prev => prev ? {
         ...prev,
-        answers: answers.map((answer, idx) => ({
-          ...answer,
-          marks: gradingResults.feedback[idx]?.marks || 0,
-          feedback: gradingResults.feedback[idx]?.feedback || "No feedback"
-        })),
+        answers: updatedAnswers,
         totalMarks: gradingResults.totalObtained,
         isComplete: true,
         endTime: new Date(),
@@ -660,16 +895,9 @@ Return ONLY valid JSON in this exact format:
       } : null);
     }
 
-    // Save to database with feedback data
-    const updatedAnswers = answers.map((answer, idx) => ({
-      ...answer,
-      marks: gradingResults.feedback[idx]?.marks || 0,
-      feedback: gradingResults.feedback[idx]?.feedback || "No feedback"
-    }));
-
     await updateExamSessionResults(currentSessionId, {
       exam_completed: true,
-      score_percentage: Math.round(gradingResults.totalObtained/totalPossible*100),
+      score_percentage: scorePercentage,
       total_marks: totalPossible,
       obtained_marks: gradingResults.totalObtained,
       total_questions: examState.questions.length,
@@ -684,38 +912,13 @@ Return ONLY valid JSON in this exact format:
       feedback_data: ef ? JSON.stringify(ef) : null
     });
 
-    // Update local sessions list
-    if (isMountedRef.current) {
-      setSessions(prev => prev.map(session => 
-        session.id === currentSessionId 
-          ? {
-              ...session,
-              exam_completed: true,
-              total_marks: totalPossible,
-              obtained_marks: gradingResults.totalObtained,
-              total_questions: examState.questions.length,
-              time_taken_minutes: timeTaken,
-              score_percentage: Math.round(gradingResults.totalObtained/totalPossible*100),
-              integrity_metrics: {
-                copy_attempts: examIntegrity.copyAttempts,
-                paste_attempts: examIntegrity.pasteAttempts,
-                tab_switches: examIntegrity.tabSwitches,
-                focus_lost_count: 0
-              },
-              answers: updatedAnswers,
-              feedback_data: ef
-            }
-          : session
-      ));
-    }
-
     setTimeout(() => {
       if (isMountedRef.current) {
         loadSessions();
       }
     }, 1000);
 
-  }, [currentSessionId, examIntegrity, gradeTheoryAnswers, userProfile]);
+  }, [currentSessionId, examIntegrity, userProfile, examConfig.university.course, examConfig.university.topics]);
 
   // Timer effect
   useEffect(() => {
@@ -778,7 +981,6 @@ Return ONLY valid JSON in this exact format:
     });
   };
 
-  // Handle number inputs with empty values
   const handleQuestionCountChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
     setTempQuestionCount(value);
@@ -819,59 +1021,39 @@ Return ONLY valid JSON in this exact format:
     }
   };
 
-  const handleTopicsBlur = () => {
-    const topics = tempTopics.split(',').map(t => t.trim()).filter(t => t);
-    handleConfigChange('university.topics', topics);
-  };
-
-  const handleKeywordsBlur = () => {
-    const keywords = tempKeywords.split(',').map(k => k.trim()).filter(k => k);
-    handleConfigChange('university.keywords', keywords);
-  };
-
   const validateConfig = () => {
-    if (!examConfig.university.fieldOfStudy?.trim()) {
-      setErrorMessage('Field of Study is required');
+    if (!examConfig.selectedCourseId) {
+      setErrorMessage('Please select a course from your registered courses');
       return false;
     }
-    if (!examConfig.university.course?.trim()) {
-      setErrorMessage('Course/Module is required');
+    if (!examConfig.university.fieldOfStudy?.trim()) {
+      setErrorMessage('Field of Study is required');
       return false;
     }
     
     return true;
   };
 
-  // Start Exam - ALWAYS creates new session
+  // Start Exam - with enhanced Nigerian structure
   const handleStartExam = async () => {
     if (!validateConfig()) return;
     
     setIsLoading(true);
     setErrorMessage('');
     
-    // ALWAYS create a new session for each exam
-    createNewSession();
+    const newSession = await createNewSession();
+    if (!newSession) {
+      setIsLoading(false);
+      return;
+    }
     
     const title = `${examConfig.university.course} Theory Exam Practice`;
-
-    const tempSessionId = `temp-${Date.now()}`;
-    const sessionToSave = {
-      id: tempSessionId,
-      title,
-      timestamp: new Date(),
-      messages: [],
-      examLevel: 'university' as const,
-      config: examConfig,
-      isTemporary: true,
-      exam_completed: false,
-    };
+    await updateSessionTitle(newSession.id, title);
     
-    if (isMountedRef.current) {
-      setSessions(prev => [sessionToSave, ...prev]);
-      setCurrentSessionId(tempSessionId);
-    }
-
-    const configMessage = `Starting ${examConfig.questionCount}-question university theory exam...`;
+    const configMessage = `Starting ${examConfig.questionCount}-question theory exam for ${examConfig.university.course}...`;
+    
+    await saveChatMessage(newSession.id, 'user', configMessage);
+    
     const userMessage: ChatMessageType = {
       id: Date.now().toString(),
       role: 'user',
@@ -886,59 +1068,128 @@ Return ONLY valid JSON in this exact format:
     }
 
     try {
-      // Get topics from config
-      const topics = examConfig.university.topics?.length
-        ? examConfig.university.topics
-        : ['General Concepts', 'Key Principles', 'Applications', 'Problem Solving'];
+      const courseContext = `
+**Course Name:** ${examConfig.selectedCourse?.course_name}
+**Course Code:** ${examConfig.selectedCourse?.course_code}
+${examConfig.selectedCourse?.syllabus ? `**Syllabus/Outline:** ${examConfig.selectedCourse.syllabus}` : ''}
+${examConfig.selectedCourse?.lecturer_keywords?.length ? `**Lecturer Keywords:** ${examConfig.selectedCourse.lecturer_keywords.join(', ')}` : ''}
+**Field of Study:** ${examConfig.university.fieldOfStudy}
+**Level:** ${examConfig.university.level}
+${examConfig.university.topics?.length ? `**Topics:** ${examConfig.university.topics.join(', ')}` : ''}
+`;
       
-      const examPrompt = getTheoryExamPrompt(examConfig, userProfile);
-      
-      const systemMessage = `You are a Theory Exam Generator for BB EdTech. Generate exactly ${examConfig.questionCount} theory-based questions.
+      const examPrompt = `
+Generate a Nigerian university-style theory exam based on the following course information:
 
-CRITICAL: 
-- Generate EXACTLY ${examConfig.questionCount} questions - no more, no less.
-- Each question should cover the topics: ${topics.join(', ')}
-- Use proper Markdown formatting and LaTeX for mathematical expressions.
+${courseContext}
 
-Format your response as valid JSON:
+**Configuration:**
+- Number of Main Questions: ${examConfig.questionCount}
+- Each main question MUST have sub-questions (a), (b), (c) - following cognitive progression
+- Question Types: ${examConfig.university.questionTypes?.join(', ') || 'definition, explain, differentiate, with-examples'}
+
+**REQUIRED STRUCTURE FOR EACH QUESTION:**
+Each main question must have:
+- (a): Definition or basic recall (20-30% of marks)
+- (b): Expansion or explanation (25-35% of marks)  
+- (c): Application, examples, or comparison (25-35% of marks)
+- (d): Advanced analysis (optional, 15-25% of marks)
+
+Return ONLY valid JSON in this exact format:
 {
   "questions": [
     {
-      "question": "Clear theory question text",
-      "questionType": "short-answer|essay|problem-solving|case-study",
-      "maxMarks": 10,
-      "estimatedTime": 15,
-      "markingCriteria": ["Criterion 1", "Criterion 2", "Criterion 3"],
-      "modelAnswer": "Detailed model answer"
+      "mainQuestionNumber": 1,
+      "subQuestions": [
+        {"label": "a", "text": "Define [concept].", "marks": 4, "expectedVerb": "define"},
+        {"label": "b", "text": "Explain the components of [concept].", "marks": 8, "expectedVerb": "explain"},
+        {"label": "c", "text": "With two examples each, describe the types of [concept].", "marks": 8, "expectedVerb": "describe"}
+      ],
+      "totalMarks": 20,
+      "questionType": "theory",
+      "modelAnswer": {
+        "subAnswers": {
+          "a": "Model answer for (a)...",
+          "b": "Model answer for (b)...",
+          "c": "Model answer for (c)..."
+        },
+        "markingScheme": {
+          "a": ["Key point 1 for marking", "Key point 2 for marking"],
+          "b": ["Component 1 explanation", "Component 2 explanation"],
+          "c": ["Example 1 quality", "Example 2 quality"]
+        }
+      }
     }
   ]
-}
+}`;
 
-Rules:
-- Questions must directly relate to the topics provided
-- Each question should have 3-5 marking criteria
-- Model answers should be comprehensive and structured`;
-
+      const systemMessage = `You are a Theory Exam Generator for BB EdTech, specializing in Nigerian university exam format. Generate questions with proper (a), (b), (c) sub-structure. Use formal British English. Each sub-question must have marks in parentheses.`;
+      
       const response = await callOpenRouterApi(examPrompt, userProfile, systemMessage);
-      
-      let cleanResponse = response.trim();
-      cleanResponse = cleanResponse.replace(/```json\n?/g, '').replace(/```\n?/g, '');
-      
-      const examData = JSON.parse(cleanResponse);
+      const examData = safeJsonParse(response);
 
       if (!examData.questions || examData.questions.length !== examConfig.questionCount) {
-        console.error(`Expected ${examConfig.questionCount} questions, got ${examData.questions?.length || 0}`);
-        throw new Error(`Failed to generate the requested number of questions. Please try again.`);
+        throw new Error(`Failed to generate the requested number of questions.`);
       }
+
+      const assistantContent = `## 📚 Nigerian University Theory Exam Started! ⏱️
+
+**Course:** ${examConfig.university.course}
+**Field:** ${examConfig.university.fieldOfStudy}
+**Level:** ${examConfig.university.level}
+
+You have **${examConfig.duration} minutes** to complete **${examConfig.questionCount}** main questions.
+
+### Exam Structure:
+Each main question has sub-questions **(a), (b), (c)** following a cognitive progression:
+- **(a)** Basic recall / definition
+- **(b)** Expansion / explanation  
+- **(c)** Application / examples / comparison
+
+### Instructions:
+1. Answer each sub-question separately
+2. ${showConfidenceCheck ? 'Rate your confidence after completing each main question' : ''}
+3. Click "Save Answer" to save your progress
+4. Submit when you're ready
+
+**Good luck!** 🖋️`;
+      
+      await saveChatMessage(newSession.id, 'assistant', assistantContent);
+      
+      const assistantMessage: ChatMessageType = {
+        id: (Date.now() + 1).toString(),
+        role: 'assistant',
+        content: assistantContent,
+        timestamp: new Date(),
+        chat_type: 'theory-exam',
+      };
+
+      const updatedMessages = [...newMessages, assistantMessage];
+      if (isMountedRef.current) {
+        setMessages(updatedMessages);
+      }
+
+      // Initialize answer structure for sub-questions
+      const initialAnswers: TheoryAnswer[] = examData.questions.map((q: any) => {
+        const subAnswers: Record<string, string> = {};
+        const subSubmitted: Record<string, boolean> = {};
+        for (const sub of q.subQuestions) {
+          subAnswers[sub.label] = '';
+          subSubmitted[sub.label] = false;
+        }
+        return {
+          subAnswers,
+          subSubmitted,
+          submitted: false
+        };
+      });
 
       if (isMountedRef.current) {
         setExamState({
           questions: examData.questions,
           currentQuestion: 0,
-          answers: Array(examConfig.questionCount).fill(null).map(() => ({
-            answer: '',
-            submitted: false
-          })),
+          currentSubQuestion: 'a',
+          answers: initialAnswers,
           isComplete: false,
           totalMarks: 0,
           startTime: new Date(),
@@ -952,27 +1203,14 @@ Rules:
         setExamStarted(true);
       }
 
-      const assistantMessage: ChatMessageType = {
-        id: (Date.now() + 1).toString(),
-        role: 'assistant',
-        content: `## 📚 Theory Exam Started! ⏱️\n\nYou have **${examConfig.duration} minutes** to complete **${examConfig.questionCount}** theory questions.\n\n### Instructions:\n1. Read each question carefully\n2. Write detailed answers in your own words\n3. ${showConfidenceCheck ? 'Rate your confidence after each answer' : ''}\n4. Click "Save Answer" to save your progress\n5. Submit when you're ready\n6. Timer will auto-submit when time expires\n\n**Good luck!** 🖋️`,
-        timestamp: new Date(),
-        chat_type: 'theory-exam',
-      };
-
-      const updatedMessages = [...newMessages, assistantMessage];
-      if (isMountedRef.current) {
-        setMessages(updatedMessages);
-      }
-
     } catch (error: any) {
       console.error('Error generating exam:', error);
-      setErrorMessage(`Failed to generate exam: ${error.message || 'Please try again with different topics or fewer questions.'}`);
+      setErrorMessage(`Failed to generate exam: ${error.message || 'Please try again.'}`);
       
       const errorMsg: ChatMessageType = {
         id: (Date.now() + 1).toString(),
         role: 'assistant',
-        content: `Sorry, I encountered an error while generating the exam: ${error.message || 'Please try again with different configuration.'}`,
+        content: `Sorry, I encountered an error while generating the exam: ${error.message || 'Please try again.'}`,
         timestamp: new Date(),
         chat_type: 'theory-exam',
       };
@@ -988,7 +1226,6 @@ Rules:
     }
   };
 
-  // Handle confidence rating
   const handleConfidenceRating = (rating: 'High' | 'Medium' | 'Low') => {
     if (!examState || examState.isComplete) return;
 
@@ -1000,13 +1237,16 @@ Rules:
     }
   };
 
-  const handleAnswerChange = (answer: string) => {
+  const handleSubAnswerChange = (subLabel: string, answer: string) => {
     if (!examState || examState.isComplete) return;
 
     const newAnswers = [...examState.answers];
     newAnswers[examState.currentQuestion] = {
       ...newAnswers[examState.currentQuestion],
-      answer
+      subAnswers: {
+        ...newAnswers[examState.currentQuestion].subAnswers,
+        [subLabel]: answer
+      }
     };
 
     if (isMountedRef.current) {
@@ -1017,20 +1257,57 @@ Rules:
     }
   };
 
-  const saveCurrentAnswer = () => {
+  const saveCurrentSubAnswer = (subLabel: string) => {
     if (!examState || examState.isComplete) return;
+
+    const currentAnswer = examState.answers[examState.currentQuestion];
+    const currentSubAnswer = currentAnswer.subAnswers[subLabel];
+    
+    if (!currentSubAnswer?.trim()) {
+      setErrorMessage(`Please write an answer for sub-question (${subLabel}) before saving.`);
+      return;
+    }
 
     const newAnswers = [...examState.answers];
     newAnswers[examState.currentQuestion] = {
       ...newAnswers[examState.currentQuestion],
-      submitted: true,
-      submittedTime: new Date()
+      subSubmitted: {
+        ...newAnswers[examState.currentQuestion].subSubmitted,
+        [subLabel]: true
+      }
     };
+
+    // Check if all sub-questions for this main question are saved
+    const currentQuestionData = examState.questions[examState.currentQuestion];
+    const allSubsSaved = currentQuestionData.subQuestions.every(
+      sub => newAnswers[examState.currentQuestion].subSubmitted[sub.label] === true
+    );
+
+    if (allSubsSaved) {
+      newAnswers[examState.currentQuestion] = {
+        ...newAnswers[examState.currentQuestion],
+        submitted: true,
+        submittedTime: new Date()
+      };
+    }
 
     if (isMountedRef.current) {
       setExamState(prev => prev ? {
         ...prev,
         answers: newAnswers
+      } : null);
+    }
+    
+    setErrorMessage('');
+  };
+
+  const navigateToSubQuestion = (subLabel: string) => {
+    if (!examState || examState.isComplete) return;
+    
+    if (isMountedRef.current) {
+      setExamState(prev => prev ? {
+        ...prev,
+        currentSubQuestion: subLabel
       } : null);
     }
   };
@@ -1041,29 +1318,32 @@ Rules:
     if (isMountedRef.current) {
       setExamState(prev => prev ? {
         ...prev,
-        currentQuestion: index
+        currentQuestion: index,
+        currentSubQuestion: 'a'
       } : null);
     }
   };
 
-  const goToPrevious = () => {
+  const goToPreviousQuestion = () => {
     if (!examState || examState.currentQuestion === 0) return;
     
     if (isMountedRef.current) {
       setExamState(prev => prev ? {
         ...prev,
-        currentQuestion: prev.currentQuestion - 1
+        currentQuestion: prev.currentQuestion - 1,
+        currentSubQuestion: 'a'
       } : null);
     }
   };
 
-  const goToNext = () => {
+  const goToNextQuestion = () => {
     if (!examState || examState.currentQuestion === examState.questions.length - 1) return;
     
     if (isMountedRef.current) {
       setExamState(prev => prev ? {
         ...prev,
-        currentQuestion: prev.currentQuestion + 1
+        currentQuestion: prev.currentQuestion + 1,
+        currentSubQuestion: 'a'
       } : null);
     }
   };
@@ -1071,9 +1351,13 @@ Rules:
   const handleSubmitExam = async () => {
     if (!examState || isLoading) return;
     
-    const unsavedAnswers = examState.answers.filter(a => !a.submitted && a.answer.trim() !== '');
-    if (unsavedAnswers.length > 0) {
-      if (!window.confirm(`You have ${unsavedAnswers.length} unsaved answers. Do you want to submit anyway?`)) {
+    // Check if all answers are saved
+    const unsavedMainQuestions = examState.answers.filter(a => !a.submitted && 
+      Object.values(a.subAnswers).some(ans => ans.trim() !== '')
+    );
+    
+    if (unsavedMainQuestions.length > 0) {
+      if (!window.confirm(`You have ${unsavedMainQuestions.length} main questions with unsaved sub-answers. Do you want to submit anyway?`)) {
         return;
       }
     }
@@ -1082,11 +1366,25 @@ Rules:
       setIsLoading(true);
     }
     
-    const finalAnswers = examState.answers.map(answer => 
-      answer.answer.trim() && !answer.submitted 
-        ? { ...answer, submitted: true, submittedTime: new Date() }
-        : answer
-    );
+    // Mark all as submitted
+    const finalAnswers = examState.answers.map(answer => {
+      const hasAnyAnswer = Object.values(answer.subAnswers).some(ans => ans.trim() !== '');
+      if (hasAnyAnswer && !answer.submitted) {
+        const allSubsSubmitted = examState.questions[0].subQuestions.every(
+          sub => answer.subSubmitted[sub.label] === true
+        );
+        return {
+          ...answer,
+          submitted: true,
+          subSubmitted: Object.keys(answer.subAnswers).reduce((acc, key) => {
+            acc[key] = answer.subAnswers[key].trim() !== '' ? true : answer.subSubmitted[key];
+            return acc;
+          }, {} as Record<string, boolean>),
+          submittedTime: new Date()
+        };
+      }
+      return answer;
+    });
     
     if (isMountedRef.current) {
       setExamState(prev => prev ? {
@@ -1118,7 +1416,12 @@ Rules:
 
   const calculateAnsweredCount = () => {
     if (!examState) return 0;
-    return examState.answers.filter(a => a.answer.trim() !== '').length;
+    let answered = 0;
+    for (const answer of examState.answers) {
+      const hasAnyAnswer = Object.values(answer.subAnswers).some(ans => ans.trim() !== '');
+      if (hasAnyAnswer) answered++;
+    }
+    return answered;
   };
 
   const calculateSavedCount = () => {
@@ -1140,21 +1443,20 @@ Rules:
           setExamConfig(session.config);
         }
         
-        // If session has feedback data, restore exam state with it
         if (session.feedback_data && session.exam_completed && session.answers) {
           const totalQuestions = session.total_questions || 0;
           const questions = Array(totalQuestions).fill({
-            question: "Review your exam results in the chat",
-            questionType: "essay" as const,
-            maxMarks: 10,
-            estimatedTime: 15,
-            markingCriteria: ["Review detailed feedback"],
-            modelAnswer: "See model answers in chat messages"
+            mainQuestionNumber: 0,
+            subQuestions: [],
+            totalMarks: 10,
+            questionType: 'theory',
+            modelAnswer: { subAnswers: {}, markingScheme: {} }
           });
           
           setExamState({
             questions: questions,
             currentQuestion: 0,
+            currentSubQuestion: 'a',
             answers: session.answers,
             isComplete: true,
             totalMarks: session.obtained_marks || 0,
@@ -1183,8 +1485,8 @@ Rules:
         setSessions(prev => prev.filter(s => s.id !== sessionId));
       }
     } else {
-      await supabase.from('exam_sessions').delete().eq('id', sessionId);
       await supabase.from('exam_messages').delete().eq('session_id', sessionId);
+      await supabase.from('exam_sessions').delete().eq('id', sessionId);
       if (isMountedRef.current) {
         setSessions(prev => prev.filter(s => s.id !== sessionId));
       }
@@ -1195,13 +1497,24 @@ Rules:
       if (remainingSessions.length > 0) {
         switchToSession(remainingSessions[0].id);
       } else {
-        createNewSession();
+        setCurrentSessionId('');
+        setMessages([]);
+        setExamStarted(false);
+        setExamState(null);
       }
     }
   };
 
   const handleChatSubmit = async () => {
     if (!chatInput.trim() || isLoading) return;
+    
+    if (!currentSessionId) {
+      const newSession = await createNewSession();
+      if (!newSession) {
+        setErrorMessage('Please start an exam or create a session first');
+        return;
+      }
+    }
     
     if (isMountedRef.current) {
       setIsLoading(true);
@@ -1251,7 +1564,148 @@ Rules:
     }
   };
 
-  // Render confidence rating component
+  const renderCourseSelection = () => {
+    return (
+      <div className="form-group full-width">
+        <label>Select Registered Course *</label>
+        <select
+          value={examConfig.selectedCourseId || ''}
+          onChange={(e) => handleCourseSelect(e.target.value)}
+          className="form-input"
+          disabled={loadingCourses}
+        >
+          <option value="">-- Select a course --</option>
+          {userCourses.map(course => (
+            <option key={course.id} value={course.id}>
+              {course.course_code} - {course.course_name}
+            </option>
+          ))}
+        </select>
+        {loadingCourses && <div className="form-hint">Loading your courses...</div>}
+        {userCourses.length === 0 && !loadingCourses && (
+          <div className="form-hint warning">
+            No courses found. Please add courses in the Course Registration page first.
+          </div>
+        )}
+        {examConfig.selectedCourse && (
+          <div className="selected-course-info">
+            <div className="course-detail">
+              <strong>Course:</strong> {examConfig.selectedCourse.course_name}
+            </div>
+            {examConfig.selectedCourse.lecturer_keywords?.length > 0 && (
+              <div className="course-keywords-preview">
+                <strong>Keywords:</strong> {examConfig.selectedCourse.lecturer_keywords.join(', ')}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  const renderConfigDetails = () => {
+    return (
+      <div className="config-step">
+        <div className="step-header">
+          <h3>Configure Your University Theory Exam</h3>
+          <p className="step-description">Select a course and configure your exam preferences</p>
+        </div>
+        
+        <div className="config-form">
+          {renderCourseSelection()}
+          
+          <div className="form-row">
+            <div className="form-group">
+              <label>Field of Study *</label>
+              <input
+                type="text"
+                value={examConfig.university.fieldOfStudy}
+                onChange={(e) => handleConfigChange('university.fieldOfStudy', e.target.value)}
+                placeholder="e.g., Computer Science, Medicine, Business"
+                className="form-input"
+                disabled={!examConfig.selectedCourse}
+              />
+            </div>
+            
+            <div className="form-group">
+              <label>Level</label>
+              <select
+                value={examConfig.university.level}
+                onChange={(e) => handleConfigChange('university.level', e.target.value as any)}
+                className="form-input"
+                disabled={!examConfig.selectedCourse}
+              >
+                <option value="Undergraduate">Undergraduate</option>
+                <option value="Postgraduate">Postgraduate</option>
+                <option value="Researcher">Researcher</option>
+              </select>
+            </div>
+          </div>
+          
+          <div className="form-row">
+            <div className="form-group">
+              <label>Number of Questions</label>
+              <input
+                type="number"
+                min="1"
+                max="10"
+                value={tempQuestionCount}
+                onChange={handleQuestionCountChange}
+                onBlur={handleQuestionCountBlur}
+                placeholder="4"
+                className="form-input"
+              />
+              <div className="form-hint">Each question will have sub-questions (a), (b), (c)</div>
+            </div>
+            
+            <div className="form-group">
+              <label>Duration (minutes)</label>
+              <input
+                type="number"
+                min="1"
+                value={tempDuration}
+                onChange={handleDurationChange}
+                onBlur={handleDurationBlur}
+                placeholder="120"
+                className="form-input"
+              />
+            </div>
+          </div>
+          
+          <div className="form-row">
+            <div className="form-group checkbox-group">
+              <label className="checkbox-label">
+                <input
+                  type="checkbox"
+                  checked={showConfidenceCheck}
+                  onChange={(e) => setShowConfidenceCheck(e.target.checked)}
+                />
+                <span>Enable confidence tracking (rate after each question)</span>
+              </label>
+            </div>
+          </div>
+        </div>
+        
+        <div className="config-navigation">
+          <button
+            className="start-exam-btn"
+            onClick={handleStartExam}
+            disabled={isLoading || !examConfig.selectedCourseId}
+          >
+            {isLoading ? (
+              <>
+                <span className="loading-spinner"></span>
+                Creating Theory Exam...
+              </>
+            ) : (
+              `📝 Start Theory Practice`
+            )}
+          </button>
+        </div>
+      </div>
+    );
+  };
+
   const renderConfidenceRating = () => {
     if (!showConfidenceCheck || !examState || examState.isComplete) return null;
     
@@ -1261,7 +1715,7 @@ Rules:
       <div className="confidence-rating-container">
         <div className="confidence-prompt">
           <span className="confidence-icon">🤔</span>
-          <span className="confidence-label">How confident were you about this answer?</span>
+          <span className="confidence-label">How confident are you in your answers for this main question?</span>
         </div>
         <div className="confidence-buttons">
           <button
@@ -1290,27 +1744,134 @@ Rules:
     );
   };
 
+  const renderSubQuestionNav = () => {
+    if (!examState || examState.isComplete) return null;
+    
+    const currentQ = examState.questions[examState.currentQuestion];
+    const currentAnswer = examState.answers[examState.currentQuestion];
+    
+    return (
+      <div className="sub-question-nav">
+        {currentQ.subQuestions.map((sub) => {
+          const isSaved = currentAnswer.subSubmitted[sub.label];
+          const isActive = examState.currentSubQuestion === sub.label;
+          const hasAnswer = currentAnswer.subAnswers[sub.label]?.trim() !== '';
+          
+          return (
+            <button
+              key={sub.label}
+              className={`sub-nav-btn ${isActive ? 'active' : ''} ${isSaved ? 'saved' : ''} ${hasAnswer ? 'has-answer' : ''}`}
+              onClick={() => navigateToSubQuestion(sub.label)}
+            >
+              ({sub.label}) {sub.marks} marks
+              {isSaved && <span className="saved-check">✓</span>}
+            </button>
+          );
+        })}
+      </div>
+    );
+  };
+
+  const renderCurrentSubQuestion = () => {
+    if (!examState) return null;
+    
+    const currentQ = examState.questions[examState.currentQuestion];
+    const currentSub = currentQ.subQuestions.find(s => s.label === examState.currentSubQuestion);
+    const currentAnswer = examState.answers[examState.currentQuestion];
+    
+    if (!currentSub) return null;
+    
+    const isSaved = currentAnswer.subSubmitted[currentSub.label];
+    const currentSubAnswer = currentAnswer.subAnswers[currentSub.label] || '';
+    
+    return (
+      <div className="sub-question-container">
+        <div className="sub-question-header">
+          <span className="sub-question-label">({currentSub.label})</span>
+          <span className="sub-question-marks">{currentSub.marks} marks</span>
+          <span className="sub-question-verb">{currentSub.expectedVerb.toUpperCase()}</span>
+        </div>
+        
+        <div className="sub-question-text">
+          <MarkdownRenderer content={currentSub.text} theme={theme} />
+        </div>
+        
+        {examState.isComplete ? (
+          <div className="graded-answer">
+            <div className="answer-content">
+              <MarkdownRenderer content={currentSubAnswer || "No answer submitted"} theme={theme} />
+            </div>
+            {currentAnswer.marks?.subMarks?.[currentSub.label] !== undefined && (
+              <div className="answer-feedback">
+                <div className="marks-awarded">
+                  <strong>Marks:</strong> {currentAnswer.marks.subMarks[currentSub.label]}/{currentSub.marks}
+                </div>
+                <div className="feedback-text">
+                  <strong>Feedback:</strong> {currentAnswer.feedback?.subFeedback?.[currentSub.label] || "No specific feedback"}
+                </div>
+              </div>
+            )}
+          </div>
+        ) : (
+          <>
+            <textarea
+              className="theory-answer-input"
+              value={currentSubAnswer}
+              onChange={(e) => handleSubAnswerChange(currentSub.label, e.target.value)}
+              placeholder={`Write your answer for sub-question (${currentSub.label}) here... Use Markdown formatting and LaTeX for mathematical expressions.`}
+              disabled={examState.isComplete}
+              rows={8}
+            />
+            <div className="answer-tools">
+              <div className="word-count">
+                Words: {currentSubAnswer.split(/\s+/).filter(word => word.length > 0).length || 0}
+              </div>
+              <div className="answer-status">
+                {isSaved ? (
+                  <span className="status-saved">✓ Saved</span>
+                ) : (
+                  <span className="status-unsaved">○ Unsaved</span>
+                )}
+              </div>
+            </div>
+            {!isSaved && currentSubAnswer.trim() && (
+              <button
+                className="save-answer-btn"
+                onClick={() => saveCurrentSubAnswer(currentSub.label)}
+              >
+                💾 Save Sub-Answer ({currentSub.label})
+              </button>
+            )}
+          </>
+        )}
+      </div>
+    );
+  };
+
   const renderQuestionBoxes = () => {
     if (!examState || examState.isComplete) return null;
     
     return (
       <div className="question-boxes-container">
-        <h4>Questions</h4>
+        <h4>Main Questions</h4>
         <div className="question-boxes-grid">
           {examState.questions.map((q, index) => {
-            const isAnswered = examState.answers[index]?.answer.trim() !== '';
-            const isSaved = examState.answers[index]?.submitted;
+            const isAnswered = Object.values(examState.answers[index]?.subAnswers || {}).some(ans => ans.trim() !== '');
+            const isFullySaved = examState.answers[index]?.submitted;
             const isCurrent = examState.currentQuestion === index;
             const confidence = confidenceLevels[index];
             
             let boxClass = 'question-box';
             if (isCurrent) boxClass += ' current';
-            if (isSaved) boxClass += ' saved';
-            else if (isAnswered) boxClass += ' answered';
+            if (isFullySaved) boxClass += ' fully-saved';
+            else if (isAnswered) boxClass += ' partially-answered';
             else boxClass += ' unanswered';
             if (confidence === 'High') boxClass += ' high-confidence';
             if (confidence === 'Medium') boxClass += ' medium-confidence';
             if (confidence === 'Low') boxClass += ' low-confidence';
+            
+            const savedCount = Object.values(examState.answers[index]?.subSubmitted || {}).filter(v => v === true).length;
+            const totalSubs = q.subQuestions.length;
             
             return (
               <button
@@ -1318,51 +1879,15 @@ Rules:
                 className={boxClass}
                 onClick={() => navigateToQuestion(index)}
                 disabled={examState.isComplete}
-                title={confidence ? `Confidence: ${confidence}` : 'Not rated'}
+                title={`${savedCount}/${totalSubs} sub-questions saved | Confidence: ${confidence || 'Not rated'}`}
               >
                 {index + 1}
-                <div className="question-type-indicator">
-                  {q.questionType === 'short-answer' ? 'SA' : 
-                   q.questionType === 'essay' ? 'ES' :
-                   q.questionType === 'problem-solving' ? 'PS' : 'CS'}
+                <div className="sub-progress">
+                  {savedCount}/{totalSubs}
                 </div>
               </button>
             );
           })}
-        </div>
-        <div className="question-legend">
-          <div className="legend-item">
-            <div className="legend-color current"></div>
-            <span>Current</span>
-          </div>
-          <div className="legend-item">
-            <div className="legend-color saved"></div>
-            <span>Saved</span>
-          </div>
-          <div className="legend-item">
-            <div className="legend-color answered"></div>
-            <span>Answered</span>
-          </div>
-          <div className="legend-item">
-            <div className="legend-color unanswered"></div>
-            <span>Unanswered</span>
-          </div>
-          {showConfidenceCheck && (
-            <>
-              <div className="legend-item">
-                <div className="legend-color high"></div>
-                <span>High Confidence</span>
-              </div>
-              <div className="legend-item">
-                <div className="legend-color medium"></div>
-                <span>Medium Confidence</span>
-              </div>
-              <div className="legend-item">
-                <div className="legend-color low"></div>
-                <span>Low Confidence</span>
-              </div>
-            </>
-          )}
         </div>
       </div>
     );
@@ -1403,15 +1928,22 @@ Rules:
     const savedCount = calculateSavedCount();
     const totalQuestions = examState.questions.length;
     
+    let totalSubs = 0;
+    let savedSubs = 0;
+    for (let i = 0; i < examState.questions.length; i++) {
+      totalSubs += examState.questions[i].subQuestions.length;
+      savedSubs += Object.values(examState.answers[i]?.subSubmitted || {}).filter(v => v === true).length;
+    }
+    
     return (
       <div className="progress-stats">
         <div className="stat-item">
-          <strong>Answered</strong>
+          <strong>Questions</strong>
           <span>{answeredCount}/{totalQuestions}</span>
         </div>
         <div className="stat-item">
-          <strong>Saved</strong>
-          <span>{savedCount}/{totalQuestions}</span>
+          <strong>Sub-Answers</strong>
+          <span>{savedSubs}/{totalSubs}</span>
         </div>
         <div className="stat-item">
           <strong>Confidence</strong>
@@ -1424,6 +1956,192 @@ Rules:
       </div>
     );
   };
+
+  const renderMainContent = () => {
+    if (examStarted && examState) {
+      return renderExamInterface();
+    } else {
+      return renderConfigDetails();
+    }
+  };
+
+  function renderExamInterface() {
+    if (!examState) return null;
+    
+    if (examState.isGrading) {
+      return (
+        <div className="grading-in-progress">
+          <div className="grading-spinner"></div>
+          <h3>📝 Grading Your Answers</h3>
+          <p>Your answers are being analyzed by our AI examiner...</p>
+          <p className="grading-note">This may take a few moments. Please don't close this page.</p>
+        </div>
+      );
+    }
+    
+    if (!examState.isComplete) {
+      const currentQ = examState.questions[examState.currentQuestion];
+      const isFullySaved = examState.answers[examState.currentQuestion]?.submitted;
+      
+      return (
+        <>
+          <div className="exam-header">
+            {renderTimer()}
+            {renderProgressStats()}
+          </div>
+          
+          <div className="exam-content-wrapper">
+            <div className="exam-question-container">
+              <div className="main-question-header">
+                <h2>Question {examState.currentQuestion + 1} of {examState.questions.length}</h2>
+                <div className="total-marks-badge">Total: {currentQ.totalMarks} marks</div>
+                {isFullySaved && (
+                  <div className="fully-saved-badge">✓ All sub-answers saved</div>
+                )}
+              </div>
+              
+              {renderSubQuestionNav()}
+              {renderCurrentSubQuestion()}
+              {renderConfidenceRating()}
+              
+              <div className="exam-navigation">
+                <button
+                  className="nav-btn prev-btn"
+                  onClick={goToPreviousQuestion}
+                  disabled={examState.currentQuestion === 0}
+                >
+                  ← Previous Question
+                </button>
+                
+                <button
+                  className="save-all-btn"
+                  onClick={() => {
+                    const currentAnswers = examState.answers[examState.currentQuestion];
+                    for (const sub of currentQ.subQuestions) {
+                      if (currentAnswers.subAnswers[sub.label]?.trim() && !currentAnswers.subSubmitted[sub.label]) {
+                        saveCurrentSubAnswer(sub.label);
+                      }
+                    }
+                    alert('All unsaved sub-answers for this question have been saved!');
+                  }}
+                >
+                  💾 Save All Sub-Answers
+                </button>
+                
+                <button
+                  className="nav-btn next-btn"
+                  onClick={goToNextQuestion}
+                  disabled={examState.currentQuestion === examState.questions.length - 1}
+                >
+                  Next Question →
+                </button>
+              </div>
+              
+              <div className="exam-submit-section">
+                <button
+                  className="submit-exam-btn"
+                  onClick={handleSubmitExam}
+                  disabled={isLoading}
+                >
+                  {isLoading ? (
+                    <>
+                      <span className="loading-spinner"></span>
+                      Processing...
+                    </>
+                  ) : (
+                    '📤 Submit Exam for Grading'
+                  )}
+                </button>
+                <div className="submit-note">
+                  {examState.answers.filter(a => !a.submitted && 
+                    Object.values(a.subAnswers).some(ans => ans.trim())
+                  ).length} questions with unsaved answers | 
+                  Auto-submit in {formatTime(timeLeft)}
+                </div>
+              </div>
+            </div>
+            
+            {renderQuestionBoxes()}
+          </div>
+        </>
+      );
+    } else {
+      return (
+        <div className="exam-results-container">
+          {examState.performance && (
+            <FeedbackDashboard
+              performance={examState.performance}
+              markingBreakdown={examState.markingBreakdown}
+              cognitiveAnalysis={examState.cognitiveAnalysis}
+              missingPoints={examState.missingPoints}
+              strongPoints={examState.strongPoints}
+              studyPlan={examState.studyPlan}
+              retestPlan={examState.retestPlan}
+              questions={examState.questions.map(q => ({
+                question: q.subQuestions.map(s => `(${s.label}) ${s.text}`).join('\n\n'),
+                questionType: 'essay' as const,
+                maxMarks: q.totalMarks,
+                estimatedTime: 15,
+                markingCriteria: [],
+                modelAnswer: Object.entries(q.modelAnswer.subAnswers).map(([label, ans]) => `(${label}) ${ans}`).join('\n\n')
+              }))}
+              answers={examState.answers.map(a => ({
+                answer: Object.entries(a.subAnswers).map(([label, ans]) => `(${label}) ${ans}`).join('\n\n'),
+                submitted: a.submitted,
+                submittedTime: a.submittedTime,
+                marks: a.marks?.total,
+                feedback: a.feedback?.overall
+              }))}
+              theme={theme}
+              onTakeAnother={handleTakeAnotherPractice}
+              onSeeCorrectAnswers={handleSeeCorrectAnswers}
+              onChat={() => {
+                chatContainerRef.current?.scrollIntoView({ behavior: 'smooth' });
+              }}
+            />
+          )}
+          
+          <div className="exam-chat-interface">
+            <div className="chat-messages-container" ref={chatContainerRef}>
+              {messages.map((message) => (
+                <div key={message.id} className="message-wrapper">
+                  <ChatMessage 
+                    message={message}
+                    onSpeak={(text) => speak(text, message.id)}
+                    isSpeaking={isMessageSpeaking(message.id)}
+                    onShare={() => {
+                      navigator.clipboard.writeText(`${window.location.origin}/exam/message/${message.id}`);
+                    }}
+                  />
+                </div>
+              ))}
+              {isLoading && (
+                <div className="typing-indicator">
+                  <div className="typing-dots">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                  </div>
+                  <span className="typing-text">Processing...</span>
+                </div>
+              )}
+              <div ref={messagesEndRef} />
+            </div>
+            
+            <div className="chat-input-container">
+              <InputField
+                value={chatInput}
+                onChange={setChatInput}
+                onSubmit={handleChatSubmit}
+                loading={isLoading}
+                placeholder="Ask for clarification on feedback, request additional examples, or discuss your answers..."
+              />
+            </div>
+          </div>
+        </div>
+      );
+    }
+  }
 
   const renderSidebar = () => (
     <div className={`sidebar ${sidebarOpen ? 'open' : 'closed'}`}>
@@ -1479,509 +2197,54 @@ Rules:
           
           <div className="exam-history">
             <h4>Theory Exam History</h4>
-            {sessions
-              .filter(session => 
-                session.title.toLowerCase().includes(searchQuery.toLowerCase())
-              )
-              .map((session) => (
-                <div
-                  key={session.id}
-                  className={`exam-session-item ${currentSessionId === session.id ? 'active' : ''}`}
-                  onClick={() => switchToSession(session.id)}
-                >
-                  <div className="session-title">
-                    {session.exam_completed && session.score_percentage !== undefined && (
-                      <span className={`score-indicator ${session.score_percentage >= 70 ? 'pass' : 'fail'}`}>
-                        {session.score_percentage}%
-                      </span>
-                    )}
-                    <span className="session-title-text">{session.title}</span>
-                    {session.isTemporary && ' (New)'}
-                  </div>
-                  <div className="session-info">
-                    <span className="session-timestamp">
-                      {new Date(session.timestamp).toLocaleDateString()}
-                    </span>
-                    <span className="exam-level-badge university">
-                      University
-                    </span>
-                  </div>
-                  <button
-                    className="delete-session-btn"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      deleteSession(session.id);
-                    }}
+            {sessions.length === 0 ? (
+              <div className="no-sessions-message">
+                No theory exams yet. Click "New Theory Exam" to get started!
+              </div>
+            ) : (
+              sessions
+                .filter(session => 
+                  session.title.toLowerCase().includes(searchQuery.toLowerCase())
+                )
+                .map((session) => (
+                  <div
+                    key={session.id}
+                    className={`exam-session-item ${currentSessionId === session.id ? 'active' : ''}`}
+                    onClick={() => switchToSession(session.id)}
                   >
-                    🗑️
-                  </button>
-                </div>
-              ))}
+                    <div className="session-title">
+                      {session.exam_completed && session.score_percentage !== undefined && (
+                        <span className={`score-indicator ${session.score_percentage >= 70 ? 'pass' : 'fail'}`}>
+                          {session.score_percentage}%
+                        </span>
+                      )}
+                      <span className="session-title-text">{session.title}</span>
+                    </div>
+                    <div className="session-info">
+                      <span className="session-timestamp">
+                        {new Date(session.timestamp).toLocaleDateString()}
+                      </span>
+                      <span className="exam-level-badge university">
+                        University
+                      </span>
+                    </div>
+                    <button
+                      className="delete-session-btn"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        deleteSession(session.id);
+                      }}
+                    >
+                      🗑️
+                    </button>
+                  </div>
+                ))
+            )}
           </div>
         </>
       )}
     </div>
   );
-
-  const renderConfigDetails = () => {
-    return (
-      <div className="config-step">
-        <div className="step-header">
-          <h3>Configure Your University Theory Exam</h3>
-          <p className="step-description">Fill in the details below to generate your personalized theory exam</p>
-        </div>
-        
-        <div className="config-form">
-          <div className="form-row">
-            <div className="form-group">
-              <label>Field of Study *</label>
-              <input
-                type="text"
-                value={examConfig.university.fieldOfStudy}
-                onChange={(e) => handleConfigChange('university.fieldOfStudy', e.target.value)}
-                placeholder="e.g., Computer Science, Medicine, Business"
-                className="form-input"
-              />
-            </div>
-            
-            <div className="form-group">
-              <label>Level</label>
-              <select
-                value={examConfig.university.level}
-                onChange={(e) => handleConfigChange('university.level', e.target.value as any)}
-                className="form-input"
-              >
-                <option value="Undergraduate">Undergraduate</option>
-                <option value="Postgraduate">Postgraduate</option>
-                <option value="Researcher">Researcher</option>
-              </select>
-            </div>
-          </div>
-          
-          <div className="form-group full-width">
-            <label>Course/Module *</label>
-            <input
-              type="text"
-              value={examConfig.university.course}
-              onChange={(e) => handleConfigChange('university.course', e.target.value)}
-              placeholder="e.g., Data Structures, Pharmacology, Financial Accounting"
-              className="form-input"
-            />
-          </div>
-          
-          <div className="form-group full-width">
-            <label>Topics (comma-separated) - This will be used as your course synopsis</label>
-            <input
-              type="text"
-              value={tempTopics}
-              onChange={(e) => setTempTopics(e.target.value)}
-              onBlur={handleTopicsBlur}
-              placeholder="e.g., Algorithms, Drug Interactions, Balance Sheets"
-              className="form-input"
-            />
-            <div className="form-hint">Separate topics with commas. These topics will be used to generate questions and feedback.</div>
-          </div>
-          
-          <div className="form-group full-width">
-            <label>Keywords (comma-separated)</label>
-            <input
-              type="text"
-              value={tempKeywords}
-              onChange={(e) => setTempKeywords(e.target.value)}
-              onBlur={handleKeywordsBlur}
-              placeholder="e.g., complexity, dosage, depreciation"
-              className="form-input"
-            />
-            <div className="form-hint">Add keywords to focus on specific concepts.</div>
-          </div>
-          
-          <div className="form-group full-width">
-            <label>Question Types (select multiple)</label>
-            <div className="checkbox-group">
-              <label className="checkbox-label">
-                <input
-                  type="checkbox"
-                  checked={examConfig.university.questionTypes?.includes('short-answer') || false}
-                  onChange={(e) => {
-                    const current = examConfig.university.questionTypes || [];
-                    const newTypes = e.target.checked 
-                      ? [...current, 'short-answer']
-                      : current.filter(t => t !== 'short-answer');
-                    handleConfigChange('university.questionTypes', newTypes);
-                  }}
-                />
-                Short Answer
-              </label>
-              <label className="checkbox-label">
-                <input
-                  type="checkbox"
-                  checked={examConfig.university.questionTypes?.includes('essay') || false}
-                  onChange={(e) => {
-                    const current = examConfig.university.questionTypes || [];
-                    const newTypes = e.target.checked 
-                      ? [...current, 'essay']
-                      : current.filter(t => t !== 'essay');
-                    handleConfigChange('university.questionTypes', newTypes);
-                  }}
-                />
-                Essay
-              </label>
-              <label className="checkbox-label">
-                <input
-                  type="checkbox"
-                  checked={examConfig.university.questionTypes?.includes('problem-solving') || false}
-                  onChange={(e) => {
-                    const current = examConfig.university.questionTypes || [];
-                    const newTypes = e.target.checked 
-                      ? [...current, 'problem-solving']
-                      : current.filter(t => t !== 'problem-solving');
-                    handleConfigChange('university.questionTypes', newTypes);
-                  }}
-                />
-                Problem Solving
-              </label>
-              <label className="checkbox-label">
-                <input
-                  type="checkbox"
-                  checked={examConfig.university.questionTypes?.includes('case-study') || false}
-                  onChange={(e) => {
-                    const current = examConfig.university.questionTypes || [];
-                    const newTypes = e.target.checked 
-                      ? [...current, 'case-study']
-                      : current.filter(t => t !== 'case-study');
-                    handleConfigChange('university.questionTypes', newTypes);
-                  }}
-                />
-                Case Study
-              </label>
-            </div>
-          </div>
-          
-          <div className="form-row">
-            <div className="form-group">
-              <label>Number of Questions</label>
-              <input
-                type="number"
-                min="1"
-                value={tempQuestionCount}
-                onChange={handleQuestionCountChange}
-                onBlur={handleQuestionCountBlur}
-                placeholder="4"
-                className="form-input"
-              />
-              <div className="form-hint">No upper limit - set your preference</div>
-            </div>
-            
-            <div className="form-group">
-              <label>Duration (minutes)</label>
-              <input
-                type="number"
-                min="1"
-                value={tempDuration}
-                onChange={handleDurationChange}
-                onBlur={handleDurationBlur}
-                placeholder="120"
-                className="form-input"
-              />
-              <div className="form-hint">No upper limit - set your preference</div>
-            </div>
-          </div>
-          
-          <div className="form-group checkbox-group">
-            <label className="checkbox-label">
-              <input
-                type="checkbox"
-                checked={showConfidenceCheck}
-                onChange={(e) => setShowConfidenceCheck(e.target.checked)}
-              />
-              <span>Enable confidence tracking after each question</span>
-            </label>
-            <div className="form-hint">Helps identify anxiety patterns and weak areas.</div>
-          </div>
-        </div>
-        
-        <div className="config-navigation">
-          <button
-            className="start-exam-btn"
-            onClick={handleStartExam}
-            disabled={isLoading}
-          >
-            {isLoading ? (
-              <>
-                <span className="loading-spinner"></span>
-                Creating Theory Exam...
-              </>
-            ) : (
-              `📝 Start Theory Practice`
-            )}
-          </button>
-        </div>
-      </div>
-    );
-  };
-
-  const renderTheoryQuestion = () => {
-    if (!examState || !examState.questions[examState.currentQuestion]) return null;
-    
-    const currentQuestion = examState.questions[examState.currentQuestion];
-    const currentAnswer = examState.answers[examState.currentQuestion];
-    const currentConfidence = confidenceLevels[examState.currentQuestion];
-    
-    return (
-      <>
-        <div className="theory-question-header">
-          <div className="question-metadata">
-            <span className="question-type-badge">{currentQuestion.questionType.replace('-', ' ').toUpperCase()}</span>
-            <span className="question-marks">Max Marks: {currentQuestion.maxMarks}</span>
-            <span className="question-time">Est. Time: {currentQuestion.estimatedTime} min</span>
-          </div>
-          <div className="question-number">Question {examState.currentQuestion + 1} of {examState.questions.length}</div>
-        </div>
-        
-        <div className="theory-question">
-          <MarkdownRenderer content={currentQuestion.question} theme={theme} />
-        </div>
-        
-        <div className="marking-criteria">
-          <h4>Marking Criteria:</h4>
-          <ul>
-            {currentQuestion.markingCriteria.map((criterion, idx) => (
-              <li key={idx}>{criterion}</li>
-            ))}
-          </ul>
-        </div>
-        
-        {renderConfidenceRating()}
-        
-        <div className="theory-answer-container">
-          <h4>Your Answer:</h4>
-          {examState.isComplete ? (
-            <div className="graded-answer">
-              <div className="answer-content">
-                <MarkdownRenderer content={currentAnswer?.answer || "No answer submitted"} theme={theme} />
-              </div>
-              {currentAnswer?.marks !== undefined && (
-                <div className="answer-feedback">
-                  <div className="marks-awarded">
-                    <strong>Marks Awarded:</strong> {currentAnswer.marks}/{currentQuestion.maxMarks}
-                  </div>
-                  <div className="feedback-text">
-                    <strong>Feedback:</strong> {currentAnswer.feedback}
-                  </div>
-                </div>
-              )}
-            </div>
-          ) : (
-            <>
-              <textarea
-                className="theory-answer-input"
-                value={currentAnswer?.answer || ''}
-                onChange={(e) => handleAnswerChange(e.target.value)}
-                placeholder="Write your answer here... Use Markdown formatting and LaTeX for mathematical expressions."
-                disabled={examState.isComplete}
-                rows={10}
-              />
-              <div className="answer-tools">
-                <div className="word-count">
-                  Words: {currentAnswer?.answer.split(/\s+/).filter(word => word.length > 0).length || 0}
-                </div>
-                {currentConfidence && (
-                  <div className={`confidence-indicator ${currentConfidence.toLowerCase()}`}>
-                    Confidence: {currentConfidence}
-                  </div>
-                )}
-                <div className="answer-status">
-                  {currentAnswer?.submitted ? (
-                    <span className="status-saved">✓ Saved</span>
-                  ) : (
-                    <span className="status-unsaved">○ Unsaved</span>
-                  )}
-                </div>
-              </div>
-              {!currentAnswer?.submitted && currentAnswer?.answer.trim() && (
-                <button
-                  className="save-answer-btn"
-                  onClick={saveCurrentAnswer}
-                >
-                  💾 Save Answer
-                </button>
-              )}
-            </>
-          )}
-        </div>
-      </>
-    );
-  };
-
-  const renderMainContent = () => {
-    if (examStarted && examState) {
-      return renderExamInterface();
-    } else {
-      return renderConfigDetails();
-    }
-  };
-
-  function renderExamInterface() {
-    if (!examState) return null;
-    
-    if (examState.isGrading) {
-      return (
-        <div className="grading-in-progress">
-          <div className="grading-spinner"></div>
-          <h3>📝 Grading Your Answers</h3>
-          <p>Your answers are being analyzed by our AI examiner...</p>
-          <p className="grading-note">This may take a few moments. Please don't close this page.</p>
-        </div>
-      );
-    }
-    
-    if (!examState.isComplete) {
-      return (
-        <>
-          <div className="exam-header">
-            {renderTimer()}
-            {renderProgressStats()}
-          </div>
-          
-          <div className="exam-content-wrapper">
-            <div className="exam-question-container">
-              {renderTheoryQuestion()}
-              
-              <div className="exam-navigation">
-                <button
-                  className="nav-btn prev-btn"
-                  onClick={goToPrevious}
-                  disabled={examState.currentQuestion === 0}
-                >
-                  ← Previous Question
-                </button>
-                
-                <button
-                  className="save-all-btn"
-                  onClick={() => {
-                    examState.answers.forEach((answer, idx) => {
-                      if (answer.answer.trim() && !answer.submitted) {
-                        const newAnswers = [...examState.answers];
-                        newAnswers[idx] = {
-                          ...newAnswers[idx],
-                          submitted: true,
-                          submittedTime: new Date()
-                        };
-                        if (isMountedRef.current) {
-                          setExamState(prev => prev ? {
-                            ...prev,
-                            answers: newAnswers
-                          } : null);
-                        }
-                      }
-                    });
-                    alert('All unsaved answers have been saved!');
-                  }}
-                >
-                  💾 Save All Answers
-                </button>
-                
-                <button
-                  className="nav-btn next-btn"
-                  onClick={goToNext}
-                  disabled={examState.currentQuestion === examState.questions.length - 1}
-                >
-                  Next Question →
-                </button>
-              </div>
-              
-              <div className="exam-submit-section">
-                <button
-                  className="submit-exam-btn"
-                  onClick={handleSubmitExam}
-                  disabled={isLoading}
-                >
-                  {isLoading ? (
-                    <>
-                      <span className="loading-spinner"></span>
-                      Processing...
-                    </>
-                  ) : (
-                    '📤 Submit Exam for Grading'
-                  )}
-                </button>
-                <div className="submit-note">
-                  {examState.answers.filter(a => !a.submitted && a.answer.trim()).length} unsaved answers | 
-                  Auto-submit in {formatTime(timeLeft)}
-                </div>
-              </div>
-            </div>
-            
-            {renderQuestionBoxes()}
-          </div>
-        </>
-      );
-    } else {
-      // Show premium feedback dashboard when exam is complete
-      return (
-        <div className="exam-results-container">
-          {examState.performance && (
-            <FeedbackDashboard
-              performance={examState.performance}
-              markingBreakdown={examState.markingBreakdown}
-              cognitiveAnalysis={examState.cognitiveAnalysis}
-              missingPoints={examState.missingPoints}
-              strongPoints={examState.strongPoints}
-              studyPlan={examState.studyPlan}
-              retestPlan={examState.retestPlan}
-              questions={examState.questions}
-              answers={examState.answers}
-              theme={theme}
-              onTakeAnother={handleTakeAnotherPractice}
-              onSeeCorrectAnswers={handleSeeCorrectAnswers}
-              onChat={() => {
-                chatContainerRef.current?.scrollIntoView({ behavior: 'smooth' });
-              }}
-            />
-          )}
-          
-          {/* Keep chat interface for additional discussion */}
-          <div className="exam-chat-interface">
-            <div className="chat-messages-container" ref={chatContainerRef}>
-              {messages.map((message) => (
-                <div key={message.id} className="message-wrapper">
-                  <ChatMessage 
-                    message={message}
-                    onSpeak={(text) => speak(text, message.id)}
-                    isSpeaking={isMessageSpeaking(message.id)}
-                    onShare={() => {
-                      navigator.clipboard.writeText(`${window.location.origin}/exam/message/${message.id}`);
-                    }}
-                  />
-                </div>
-              ))}
-              {isLoading && (
-                <div className="typing-indicator">
-                  <div className="typing-dots">
-                    <span></span>
-                    <span></span>
-                    <span></span>
-                  </div>
-                  <span className="typing-text">Processing...</span>
-                </div>
-              )}
-              <div ref={messagesEndRef} />
-            </div>
-            
-            <div className="chat-input-container">
-              <InputField
-                value={chatInput}
-                onChange={setChatInput}
-                onSubmit={handleChatSubmit}
-                loading={isLoading}
-                placeholder="Ask for clarification on feedback, request additional examples, or discuss your answers..."
-              />
-            </div>
-          </div>
-        </div>
-      );
-    }
-  }
 
   return (
     <div className={`theory-exam-simulator ${theme}`}>
@@ -2008,8 +2271,8 @@ Rules:
           )}
 
           <div className="exam-header-section">
-            <h1 className="exam-main-title">📝 Theory Exam Simulator</h1>
-            <p className="exam-subtitle">Practice writing and get AI-powered feedback on your answers</p>
+            <h1 className="exam-main-title">Theory Exam Simulator</h1>
+            <p className="exam-subtitle">Practice structured questions and get AI-powered feedback</p>
           </div>
 
           {errorMessage && (

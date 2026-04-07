@@ -9,14 +9,84 @@
   min-height: 100vh;
   background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%) !important;
   color: #f1f5f9 !important;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+  font-family: 'Times New Roman', Times, Georgia, serif !important; /* Changed to Times New Roman */
   overflow-x: hidden;
 }
 
 /* Override any global chatbot wrapper styles */
 .landing-page * {
   box-sizing: border-box !important;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+  font-family: 'Times New Roman', Times, Georgia, serif !important; /* Changed to Times New Roman */
+}
+
+/* Rest of the CSS remains the same... */
+
+/* Keep specific elements that should maintain readability */
+.landing-page .hero-description {
+  font-size: 1.25rem !important;
+  font-style: italic !important;
+  color: #cbd5e1 !important;
+  line-height: 1.6;
+  margin-bottom: 1.5rem;
+  max-width: 540px;
+  font-family: 'Times New Roman', Times, Georgia, serif !important;
+}
+
+.landing-page .section-subtitle {
+  font-size: 1.25rem !important;
+  color: #94a3b8 !important;
+  max-width: 700px;
+  margin: 0 auto;
+  line-height: 1.6;
+  font-family: 'Times New Roman', Times, Georgia, serif !important;
+}
+
+.landing-page .exam-desc {
+  color: #94a3b8 !important;
+  line-height: 1.6;
+  margin-bottom: 1.5rem;
+  font-size: 0.9375rem !important;
+  font-family: 'Times New Roman', Times, Georgia, serif !important;
+}
+
+.landing-page .feature-detail-desc {
+  color: #94a3b8 !important;
+  line-height: 1.6;
+  margin-bottom: 2rem;
+  font-size: 1.125rem !important;
+  font-family: 'Times New Roman', Times, Georgia, serif !important;
+}
+
+.landing-page .step-desc {
+  color: #94a3b8 !important;
+  line-height: 1.6;
+  font-size: 0.9375rem !important;
+  font-family: 'Times New Roman', Times, Georgia, serif !important;
+}
+
+.landing-page .testimonial-text {
+  font-size: 1.125rem !important;
+  font-style: italic !important;
+  color: #cbd5e1 !important;
+  line-height: 1.8;
+  margin-bottom: 2rem;
+  font-family: 'Times New Roman', Times, Georgia, serif !important;
+}
+
+.landing-page .cta-subtitle {
+  font-size: 1.25rem !important;
+  color: #cbd5e1 !important;
+  line-height: 1.6;
+  margin-bottom: 2.5rem;
+  font-family: 'Times New Roman', Times, Georgia, serif !important;
+}
+
+.landing-page .quote-mark {
+  font-size: 4rem !important;
+  color: #fbbf24 !important;
+  font-family: 'Times New Roman', Times, Georgia, serif !important;
+  line-height: 1;
+  margin-bottom: -2rem;
 }
 
 /* Explicitly reset background containers that might be overriding */
@@ -407,16 +477,20 @@
 .landing-page .hero-badge {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.5rem;
   background: rgba(139, 92, 246, 0.1) !important;
   border: 1px solid rgba(139, 92, 246, 0.3) !important;
   color: #d8b4fe !important;
   padding: 0.5rem 1rem;
   border-radius: 50px;
-  font-size: 0.875rem !important;
+  font-size: 1.125rem !important;
   font-style: italic !important;
   font-weight: 500 !important;
   margin-bottom: 2rem;
+  margin-left: auto;
+  margin-right: auto;
+  width: fit-content;
   animation: pulse 2s ease-in-out infinite;
 }
 
@@ -756,19 +830,21 @@
 
 .landing-page .readiness-header {
   display: flex;
-  align-items: center;
+  align-items: center !important;
   gap: 1rem;
   margin-bottom: 1.5rem;
 }
 
 .landing-page .readiness-header svg {
   color: #fbbf24 !important;
+  align-items: center !important;
 }
 
 .landing-page .readiness-header h3 {
   font-size: 1.25rem !important;
   font-weight: 700 !important;
   color: white !important;
+  align-items: center !important;
   margin: 0;
 }
 

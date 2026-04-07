@@ -9,9 +9,15 @@ interface SubscriptionPlan {
   name: string;
   display_name: string;
   price: number;
-  credits: number;
+  price_ngn: number;
   description: string;
   features: string[];
+  courses_limit: number;
+  theory_marked_limit: number;
+  access_days: number;
+  has_unlimited_mcq: boolean;
+  has_heatmap: boolean;
+  has_priority_marking: boolean;
   popular?: boolean;
 }
 
@@ -22,6 +28,9 @@ interface UserProfile {
   referral_code: string;
   total_referrals: number;
   referral_credits_earned: number;
+  email?: string;
+  full_name?: string;
+  phone?: string;
 }
 
 const Subscription: React.FC = () => {
@@ -42,20 +51,18 @@ const Subscription: React.FC = () => {
   const [referralCode, setReferralCode] = useState('');
   const [showReferralInput, setShowReferralInput] = useState(false);
   const [referralSuccess, setReferralSuccess] = useState('');
-  
-  // Currency states
-  const [selectedCurrency, setSelectedCurrency] = useState('USD');
-  const currencies = [
-    { code: 'USD', symbol: '$', name: 'US Dollar' },
-    { code: 'NGN', symbol: '₦', name: 'Nigerian Naira' },
-    { code: 'KES', symbol: 'KSh', name: 'Kenyan Shilling' },
-    { code: 'GHS', symbol: 'GH₵', name: 'Ghanaian Cedi' },
-    { code: 'ZAR', symbol: 'R', name: 'South African Rand' },
-  ];
 
   useEffect(() => {
     loadUserData();
     loadSubscriptionPlans();
+    // Load Paystack script
+    const script = document.createElement('script');
+    script.src = 'https://js.paystack.co/v1/inline.js';
+    script.async = true;
+    document.body.appendChild(script);
+    return () => {
+      document.body.removeChild(script);
+    };
   }, []);
 
   const loadUserData = async () => {
@@ -68,7 +75,7 @@ const Subscription: React.FC = () => {
 
       const { data: profile, error } = await supabase
         .from('profiles')
-        .select('id, credits, subscription_tier, referral_code, total_referrals, referral_credits_earned')
+        .select('id, credits, subscription_tier, referral_code, total_referrals, referral_credits_earned, email, full_name, phone')
         .eq('id', user.id)
         .single();
 
@@ -84,110 +91,84 @@ const Subscription: React.FC = () => {
 
   const loadSubscriptionPlans = async () => {
     try {
-      // Define default plans if not in database
-      const defaultPlans: SubscriptionPlan[] = [
+      // New exam-focused plans based on your offers
+      const examPlans: SubscriptionPlan[] = [
         {
-          id: 'free',
-          name: 'free',
-          display_name: 'Free Plan',
-          price: 0,
-          credits: 15,
-          description: 'Perfect for trying out the platform',
+          id: 'exam-week',
+          name: 'exam_week',
+          display_name: 'EXAM-WEEK PASS',
+          price: 1.00, // USD equivalent for reference
+          price_ngn: 1450,
+          description: 'For less than a plate of rice, know exactly where you\'ll lose marks tomorrow.',
           features: [
-            '15 initial credits',
-            '5 credits monthly',
-            'Access to all exam types',
-            'Basic features'
-          ]
-        },
-        {
-          id: 'starter',
-          name: 'starter',
-          display_name: 'Starter Plan',
-          price: 3.90,
-          credits: 30,
-          description: 'Get started with more credits',
-          features: [
-            '30 credits immediately',
-            'All exam types',
-            'Priority support',
-            'No monthly credits'
-          ]
-        },
-        {
-          id: 'basic',
-          name: 'basic',
-          display_name: 'Basic Plan',
-          price: 6.90,
-          credits: 75,
-          description: 'Best value for regular users',
-          features: [
-            '75 credits immediately',
-            'All exam types',
-            'Priority support',
-            'No monthly credits',
-            'Faster processing'
+            '1 course',
+            '48 hours access',
+            'Unlimited MCQs',
+            '2 theory answers marked',
+            'Full feedback',
+            'Readiness score'
           ],
+          courses_limit: 1,
+          theory_marked_limit: 2,
+          access_days: 2,
+          has_unlimited_mcq: true,
+          has_heatmap: false,
+          has_priority_marking: false
+        },
+        {
+          id: 'multi-course',
+          name: 'multi_course',
+          display_name: 'MULTI-COURSE PASS',
+          price: 2.33, // USD equivalent for reference
+          price_ngn: 3500,
+          description: 'Use across any of your registered courses.',
+          features: [
+            'Up to 4 courses',
+            '7 days access',
+            'Unlimited MCQs',
+            '8 theory answers marked',
+            'Full feedback',
+            'Heatmap + readiness score'
+          ],
+          courses_limit: 4,
+          theory_marked_limit: 8,
+          access_days: 7,
+          has_unlimited_mcq: true,
+          has_heatmap: true,
+          has_priority_marking: false,
           popular: true
         },
         {
-          id: 'plus',
-          name: 'plus',
-          display_name: 'Plus Plan',
-          price: 11.90,
-          credits: 250,
-          description: 'Great for power users',
+          id: 'semester',
+          name: 'semester',
+          display_name: 'SEMESTER PASS',
+          price: 4.00, // USD equivalent for reference
+          price_ngn: 6000,
+          description: 'Complete semester preparation with priority support.',
           features: [
-            '250 credits immediately',
-            'All exam types',
-            'Priority support',
-            'No monthly credits',
-            'Faster processing',
-            'Advanced analytics'
-          ]
-        },
-        {
-          id: 'pro',
-          name: 'pro',
-          display_name: 'Pro Plan',
-          price: 17.90,
-          credits: 400,
-          description: 'Maximum value for heavy users',
-          features: [
-            '400 credits immediately',
-            'All exam types',
-            'Priority support',
-            'No monthly credits',
-            'Faster processing',
-            'Advanced analytics',
-            'Dedicated support'
-          ]
+            'Up to 10 courses',
+            '30 days access',
+            'Unlimited MCQs',
+            '25 theory answers marked',
+            'Full analytics',
+            'Priority marking (faster AI response)',
+            'Deeper feedback insights',
+            'Heatmap + readiness score'
+          ],
+          courses_limit: 10,
+          theory_marked_limit: 25,
+          access_days: 30,
+          has_unlimited_mcq: true,
+          has_heatmap: true,
+          has_priority_marking: true
         }
       ];
 
-      setPlans(defaultPlans);
-      setSelectedPlan('basic'); // Select Basic plan by default
+      setPlans(examPlans);
+      setSelectedPlan('multi-course'); // Select Multi-Course by default (most popular)
     } catch (err: any) {
       setError('Failed to load subscription plans: ' + err.message);
     }
-  };
-
-  const getCurrencySymbol = (currencyCode: string) => {
-    const currency = currencies.find(c => c.code === currencyCode);
-    return currency?.symbol || '$';
-  };
-
-  const convertPrice = (price: number, fromCurrency: string, toCurrency: string) => {
-    // Simplified conversion rates - in production, use real-time rates
-    const rates: Record<string, Record<string, number>> = {
-      'USD': { 'USD': 1, 'NGN': 1500, 'KES': 150, 'GHS': 12, 'ZAR': 18 },
-      'NGN': { 'USD': 1/1500, 'NGN': 1, 'KES': 0.1, 'GHS': 0.008, 'ZAR': 0.012 },
-      'KES': { 'USD': 1/150, 'NGN': 10, 'KES': 1, 'GHS': 0.08, 'ZAR': 0.12 },
-      'GHS': { 'USD': 1/12, 'NGN': 125, 'KES': 12.5, 'GHS': 1, 'ZAR': 1.5 },
-      'ZAR': { 'USD': 1/18, 'NGN': 83.33, 'KES': 8.33, 'GHS': 0.67, 'ZAR': 1 }
-    };
-
-    return price * (rates[fromCurrency]?.[toCurrency] || 1);
   };
 
   const handlePurchase = async () => {
@@ -198,12 +179,6 @@ const Subscription: React.FC = () => {
 
     const plan = plans.find(p => p.id === selectedPlan);
     if (!plan) return;
-
-    // Free plan doesn't require payment
-    if (plan.name === 'free') {
-      setError('Free plan is already active');
-      return;
-    }
 
     setIsPurchasing(true);
     setError('');
@@ -219,8 +194,10 @@ const Subscription: React.FC = () => {
         .eq('id', user.id)
         .single();
 
-      const convertedPrice = convertPrice(plan.price, 'USD', selectedCurrency);
-      
+      const userEmail = profile?.email || user.email || '';
+      const userName = profile?.full_name || 'User';
+      const userPhone = profile?.phone || '';
+
       // Generate transaction reference
       const transactionRef = `BBTUTOR-${Date.now()}-${Math.random().toString(36).substr(2, 9).toUpperCase()}`;
 
@@ -230,17 +207,18 @@ const Subscription: React.FC = () => {
         .insert({
           user_id: user.id,
           plan_id: plan.id,
-          amount: convertedPrice,
-          currency: selectedCurrency,
+          amount: plan.price_ngn,
+          currency: 'NGN',
           status: 'pending',
           transaction_reference: transactionRef,
           metadata: {
-            plan_name: plan.name,
-            credits: plan.credits,
-            user_email: profile?.email,
-            user_name: profile?.full_name,
-            original_price_usd: plan.price,
-            converted_price: convertedPrice
+            plan_name: plan.display_name,
+            courses_limit: plan.courses_limit,
+            theory_marked_limit: plan.theory_marked_limit,
+            access_days: plan.access_days,
+            has_unlimited_mcq: plan.has_unlimited_mcq,
+            user_email: userEmail,
+            user_name: userName
           }
         })
         .select('id')
@@ -248,81 +226,75 @@ const Subscription: React.FC = () => {
 
       if (txError) throw txError;
 
-      // Initialize Flutterwave payment
-      const payload = {
-        tx_ref: transactionRef,
-        amount: convertedPrice,
-        currency: selectedCurrency,
-        redirect_url: `${window.location.origin}/dashboard/subscription/callback`,
-        customer: {
-          email: profile?.email || user.email || '',
-          name: profile?.full_name || 'User',
-          phone_number: profile?.phone || ''
+      // Initialize Paystack payment
+      const paystackOptions = {
+        key: process.env.REACT_APP_PAYSTACK_PUBLIC_KEY,
+        email: userEmail,
+        amount: plan.price_ngn * 100, // Paystack uses kobo (multiply by 100)
+        ref: transactionRef,
+        metadata: {
+          custom_fields: [
+            {
+              display_name: "Plan Name",
+              variable_name: "plan_name",
+              value: plan.display_name
+            },
+            {
+              display_name: "Courses Limit",
+              variable_name: "courses_limit",
+              value: plan.courses_limit.toString()
+            },
+            {
+              display_name: "Access Days",
+              variable_name: "access_days",
+              value: plan.access_days.toString()
+            },
+            {
+              display_name: "Transaction ID",
+              variable_name: "transaction_id",
+              value: transaction.id.toString()
+            }
+          ]
         },
-        customizations: {
-          title: "BB EdTech - Exam Platform",
-          description: `${plan.display_name} - ${plan.credits} credits`,
-          logo: `${window.location.origin}/logo.png`
+        callback: async (response: any) => {
+          // Payment successful
+          if (response.status === 'success') {
+            // Verify payment on your backend
+            const verifyResponse = await fetch('/api/subscription/verify-paystack', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                transactionRef: response.reference,
+                paystackRef: response.transaction,
+                transactionId: transaction.id
+              })
+            });
+
+            const result = await verifyResponse.json();
+            if (result.success) {
+              setSuccess(`Payment successful! Your ${plan.display_name} has been activated.`);
+              await loadUserData(); // Refresh user data
+              // Redirect to dashboard after 2 seconds
+              setTimeout(() => {
+                navigate('/dashboard');
+              }, 2000);
+            } else {
+              setError('Payment verification failed. Please contact support.');
+            }
+          } else {
+            setError('Payment was not successful. Please try again.');
+          }
+          setIsPurchasing(false);
         },
-        meta: {
-          user_id: user.id,
-          transaction_id: transaction.id,
-          plan_id: plan.id
+        onClose: () => {
+          setIsPurchasing(false);
+          setError('Payment was cancelled. You can try again anytime.');
         }
       };
 
-      // Use Flutterwave inline popup
-      if ((window as any).FlutterwaveCheckout) {
-        (window as any).FlutterwaveCheckout({
-          ...payload,
-          public_key: process.env.REACT_APP_FLUTTERWAVE_PUBLIC_KEY,
-          callback: async (response: any) => {
-            if (response.status === 'successful') {
-              // Verify payment on your backend
-              const verifyResponse = await fetch('/api/subscription/verify', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                  transactionRef: response.tx_ref,
-                  flutterwaveRef: response.flw_ref
-                })
-              });
-
-              const result = await verifyResponse.json();
-              if (result.success) {
-                setSuccess('Payment successful! Credits have been added to your account.');
-                await loadUserData(); // Refresh user data
-              } else {
-                setError('Payment verification failed. Please contact support.');
-              }
-            } else {
-              setError('Payment was not successful. Please try again.');
-            }
-            setIsPurchasing(false);
-          },
-          onclose: () => {
-            setIsPurchasing(false);
-          }
-        });
-      } else {
-        // Fallback: Redirect to Flutterwave
-        const response = await fetch('/api/subscription/initialize', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            planId: plan.id,
-            currency: selectedCurrency,
-            transactionId: transaction.id
-          })
-        });
-
-        const data = await response.json();
-        if (data.checkoutUrl) {
-          window.location.href = data.checkoutUrl;
-        } else {
-          throw new Error('Failed to initialize payment');
-        }
-      }
+      // Open Paystack popup
+      const paystack = new (window as any).PaystackPop();
+      paystack.newTransaction(paystackOptions);
 
     } catch (err: any) {
       console.error('Purchase error:', err);
@@ -353,10 +325,10 @@ const Subscription: React.FC = () => {
       const result = await response.json();
       
       if (result.success) {
-        setReferralSuccess('Referral code applied successfully! You will receive 5 credits when the referred user makes a purchase.');
+        setReferralSuccess('Referral code applied successfully! You will receive bonus benefits when the referred user makes a purchase.');
         setReferralCode('');
         setShowReferralInput(false);
-        await loadUserData(); // Refresh user data
+        await loadUserData();
       } else {
         setError(result.message || 'Failed to apply referral code');
       }
@@ -373,18 +345,10 @@ const Subscription: React.FC = () => {
     }
   };
 
-  const formatPrice = (price: number, currency: string) => {
-    const symbol = getCurrencySymbol(currency);
-    const convertedPrice = convertPrice(price, 'USD', currency);
-    
-    // Format based on currency
-    if (currency === 'NGN' || currency === 'KES' || currency === 'GHS' || currency === 'ZAR') {
-      return `${symbol}${convertedPrice.toFixed(0)}`;
-    }
-    return `${symbol}${convertedPrice.toFixed(2)}`;
+  const formatPriceNGN = (price: number) => {
+    return `₦${price.toLocaleString()}`;
   };
 
-  // Helper function to get selected plan details safely
   const getSelectedPlanDetails = () => {
     if (!selectedPlan) return null;
     return plans.find(p => p.id === selectedPlan);
@@ -410,9 +374,9 @@ const Subscription: React.FC = () => {
         <button className="back-button" onClick={() => navigate('/dashboard')}>
           ← Back to Dashboard
         </button>
-        <h1 className="subscription-title">💰 Subscription & Credits</h1>
+        <h1 className="subscription-title">🎓 Exam Prep Passes</h1>
         <p className="subscription-subtitle">
-          Choose a plan that fits your learning needs. All plans include access to all learning tools.
+          Choose the pass that matches your exam preparation needs. All prices in Nigerian Naira (₦).
         </p>
       </div>
 
@@ -436,75 +400,54 @@ const Subscription: React.FC = () => {
         </div>
       )}
 
-      {/* Current Credit Status */}
+      {/* Current Status Card - Updated for Pass-based system */}
       <div className="current-status-card">
         <div className="status-header">
           <h2>Your Current Status</h2>
         </div>
         <div className="status-content">
           <div className="status-item">
-            <div className="status-label">Available Credits</div>
-            <div className="status-value credit-count">
-              {userProfile?.credits || 0} credits
-            </div>
-          </div>
-          <div className="status-item">
-            <div className="status-label">Current Plan</div>
+            <div className="status-label">Active Pass</div>
             <div className="status-value">
-              {userProfile?.subscription_tier?.charAt(0).toUpperCase() + userProfile?.subscription_tier?.slice(1) || 'Free'} Plan
+              {userProfile?.subscription_tier === 'exam_week' ? 'EXAM-WEEK PASS' :
+               userProfile?.subscription_tier === 'multi_course' ? 'MULTI-COURSE PASS' :
+               userProfile?.subscription_tier === 'semester' ? 'SEMESTER PASS' :
+               'No Active Pass'}
             </div>
           </div>
           <div className="status-item">
             <div className="status-label">Referrals</div>
             <div className="status-value">
-              {userProfile?.total_referrals || 0} referrals • {userProfile?.referral_credits_earned || 0} credits earned
+              {userProfile?.total_referrals || 0} referrals • {userProfile?.referral_credits_earned || 0} bonus credits
             </div>
           </div>
         </div>
       </div>
 
-      {/* Currency Selector */}
-      <div className="currency-selector">
-        <label htmlFor="currency">Select Currency:</label>
-        <select
-          id="currency"
-          value={selectedCurrency}
-          onChange={(e) => setSelectedCurrency(e.target.value)}
-          className="currency-dropdown"
-        >
-          {currencies.map(currency => (
-            <option key={currency.code} value={currency.code}>
-              {currency.name} ({currency.symbol})
-            </option>
-          ))}
-        </select>
-      </div>
-
-      {/* Subscription Plans Grid */}
+      {/* Subscription Plans Grid - Updated with new offers */}
       <div className="plans-section">
-        <h2 className="section-title">Choose Your Plan</h2>
+        <h2 className="section-title">Choose Your Pass</h2>
         <p className="section-subtitle">
-          Each exam session costs 1 credit. Choose how many credits you need.
+          Each pass gives you access to exam simulations, AI marking, and detailed feedback.
         </p>
 
         <div className="plans-grid">
-          {plans.filter(p => p.name !== 'free').map(plan => (
+          {plans.map(plan => (
             <div
               key={plan.id}
               className={`plan-card ${selectedPlan === plan.id ? 'selected' : ''} ${plan.popular ? 'popular' : ''}`}
               onClick={() => setSelectedPlan(plan.id)}
             >
               {plan.popular && (
-                <div className="popular-badge">MOST POPULAR</div>
+                <div className="popular-badge">⭐ MOST POPULAR</div>
               )}
               
               <div className="plan-header">
                 <h3 className="plan-name">{plan.display_name}</h3>
                 <div className="plan-price">
-                  {plan.price === 0 ? 'FREE' : formatPrice(plan.price, selectedCurrency)}
-                  {plan.price > 0 && <span className="price-period">/one-time</span>}
+                  {formatPriceNGN(plan.price_ngn)}
                 </div>
-                <div className="plan-credits">{plan.credits} credits</div>
+                <div className="plan-access">{plan.access_days} days access</div>
               </div>
 
               <div className="plan-description">
@@ -512,38 +455,70 @@ const Subscription: React.FC = () => {
               </div>
 
               <div className="plan-features">
-                {plan.features.map((feature, index) => (
-                  <div key={index} className="feature-item">
-                    <span className="feature-icon">✓</span>
-                    <span className="feature-text">{feature}</span>
+                <div className="feature-item highlight">
+                  <span className="feature-icon">📚</span>
+                  <span className="feature-text">Up to {plan.courses_limit} course{plan.courses_limit > 1 ? 's' : ''}</span>
+                </div>
+                {plan.has_unlimited_mcq && (
+                  <div className="feature-item">
+                    <span className="feature-icon">∞</span>
+                    <span className="feature-text">Unlimited MCQs</span>
                   </div>
-                ))}
-              </div>
-
-              <div className="plan-action">
-                {plan.name === 'free' ? (
-                  <button className="current-plan-btn" disabled>
-                    Current Plan
-                  </button>
-                ) : (
-                  <button
-                    className={`select-plan-btn ${selectedPlan === plan.id ? 'selected' : ''}`}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setSelectedPlan(plan.id);
-                    }}
-                  >
-                    {selectedPlan === plan.id ? '✓ Selected' : 'Select Plan'}
-                  </button>
+                )}
+                <div className="feature-item">
+                  <span className="feature-icon">✍️</span>
+                  <span className="feature-text">{plan.theory_marked_limit} theory answers marked</span>
+                </div>
+                <div className="feature-item">
+                  <span className="feature-icon">📊</span>
+                  <span className="feature-text">Full feedback + Readiness score</span>
+                </div>
+                {plan.has_heatmap && (
+                  <div className="feature-item">
+                    <span className="feature-icon">🔥</span>
+                    <span className="feature-text">Performance heatmap</span>
+                  </div>
+                )}
+                {plan.has_priority_marking && (
+                  <div className="feature-item">
+                    <span className="feature-icon">⚡</span>
+                    <span className="feature-text">Priority marking (faster AI response)</span>
+                  </div>
+                )}
+                {plan.id === 'semester' && (
+                  <div className="feature-item">
+                    <span className="feature-icon">🔍</span>
+                    <span className="feature-text">Deeper feedback insights</span>
+                  </div>
                 )}
               </div>
 
-              {/* Value Indicator */}
-              {plan.price > 0 && (
+              <div className="plan-action">
+                <button
+                  className={`select-plan-btn ${selectedPlan === plan.id ? 'selected' : ''}`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setSelectedPlan(plan.id);
+                  }}
+                >
+                  {selectedPlan === plan.id ? '✓ Selected' : 'Select Pass'}
+                </button>
+              </div>
+
+              {/* Value Highlight */}
+              {plan.id === 'exam-week' && (
+                <div className="value-indicator special">
+                  <span className="value-text">🍚 Less than a plate of rice!</span>
+                </div>
+              )}
+              {plan.id === 'multi-course' && (
                 <div className="value-indicator">
-                  <span className="value-text">
-                    {getCurrencySymbol(selectedCurrency)}{(plan.price / plan.credits).toFixed(4)} per credit
-                  </span>
+                  <span className="value-text">Best value for multiple courses</span>
+                </div>
+              )}
+              {plan.id === 'semester' && (
+                <div className="value-indicator">
+                  <span className="value-text">Complete semester preparation</span>
                 </div>
               )}
             </div>
@@ -554,16 +529,20 @@ const Subscription: React.FC = () => {
         {selectedPlanDetails && (
           <div className="purchase-section">
             <div className="selected-plan-summary">
-              <h3>Selected Plan: {selectedPlanDetails.display_name}</h3>
+              <h3>Selected: {selectedPlanDetails.display_name}</h3>
               <p>
-                You'll receive <strong>{selectedPlanDetails.credits} credits</strong> for{' '}
-                <strong>{formatPrice(selectedPlanDetails.price, selectedCurrency)}</strong>
+                Get <strong>{selectedPlanDetails.access_days} days access</strong> to{' '}
+                <strong>{selectedPlanDetails.courses_limit} course{selectedPlanDetails.courses_limit > 1 ? 's' : ''}</strong> with{' '}
+                <strong>{selectedPlanDetails.theory_marked_limit} marked theory answers</strong>
+              </p>
+              <p className="total-price">
+                Total: <strong>{formatPriceNGN(selectedPlanDetails.price_ngn)}</strong>
               </p>
             </div>
             <button
               className="purchase-btn"
               onClick={handlePurchase}
-              disabled={isPurchasing || selectedPlanDetails.name === 'free'}
+              disabled={isPurchasing}
             >
               {isPurchasing ? (
                 <>
@@ -571,14 +550,41 @@ const Subscription: React.FC = () => {
                   Processing Payment...
                 </>
               ) : (
-                `Buy Now - ${formatPrice(selectedPlanDetails.price, selectedCurrency)}`
+                `Pay ${formatPriceNGN(selectedPlanDetails.price_ngn)} with Paystack`
               )}
             </button>
             <p className="payment-note">
-              Secure payment powered by Flutterwave. All major cards and local payment methods accepted.
+              🔒 Secure payment powered by Paystack. All major cards and local payment methods accepted (Card, Bank Transfer, USSD, QR Code).
             </p>
           </div>
         )}
+      </div>
+
+      {/* What's Included - Detailed Breakdown */}
+      <div className="included-section">
+        <h2 className="section-title">What's Included in Every Pass</h2>
+        <div className="included-grid">
+          <div className="included-card">
+            <div className="included-icon">🎯</div>
+            <h3>Real Exam Simulation</h3>
+            <p>Experience actual exam conditions with timed tests and pressure simulation</p>
+          </div>
+          <div className="included-card">
+            <div className="included-icon">🤖</div>
+            <h3>AI Lecturer Marking</h3>
+            <p>Get your answers marked like a real lecturer would, with detailed feedback</p>
+          </div>
+          <div className="included-card">
+            <div className="included-icon">📈</div>
+            <h3>Performance Analytics</h3>
+            <p>Track your progress with heatmaps, readiness scores, and weak spot identification</p>
+          </div>
+          <div className="included-card">
+            <div className="included-icon">💡</div>
+            <h3>Smart Study Prioritization</h3>
+            <p>AI identifies what to study based on exam patterns and your weak areas</p>
+          </div>
+        </div>
       </div>
 
       {/* Referral Program */}
@@ -586,15 +592,15 @@ const Subscription: React.FC = () => {
         <div className="referral-card">
           <div className="referral-header">
             <h2>🎁 Referral Program</h2>
-            <div className="referral-badge">Earn 5 credits</div>
+            <div className="referral-badge">Earn bonuses</div>
           </div>
           
           <div className="referral-content">
             <div className="referral-info">
-              <h3>Invite friends, earn credits!</h3>
+              <h3>Invite friends, both benefit!</h3>
               <p>
-                Share your referral code with friends. When they sign up and make their first purchase,
-                you'll receive <strong>5 credits</strong> and they'll get <strong>5 extra credits</strong> too!
+                Share your referral code with friends. When they purchase any pass,
+                you'll receive <strong>bonus features</strong> and they'll get <strong>extra benefits</strong> too!
               </p>
               
               <div className="referral-stats">
@@ -604,7 +610,7 @@ const Subscription: React.FC = () => {
                 </div>
                 <div className="referral-stat">
                   <div className="stat-value">{userProfile?.referral_credits_earned || 0}</div>
-                  <div className="stat-label">Credits Earned</div>
+                  <div className="stat-label">Bonuses Earned</div>
                 </div>
               </div>
             </div>
@@ -679,14 +685,14 @@ const Subscription: React.FC = () => {
                 <div className="step-number">3</div>
                 <div className="step-content">
                   <h5>They Purchase</h5>
-                  <p>They buy any subscription plan</p>
+                  <p>They buy any exam pass</p>
                 </div>
               </div>
               <div className="step">
                 <div className="step-number">4</div>
                 <div className="step-content">
                   <h5>You Both Win</h5>
-                  <p>You get 5 credits, they get 5 extra credits</p>
+                  <p>You get bonuses, they get extra benefits</p>
                 </div>
               </div>
             </div>
@@ -694,33 +700,33 @@ const Subscription: React.FC = () => {
         </div>
       </div>
 
-      {/* FAQ Section */}
+      {/* FAQ Section - Updated for Pass-based system */}
       <div className="faq-section">
         <h2 className="section-title">Frequently Asked Questions</h2>
         <div className="faq-grid">
           <div className="faq-item">
-            <h3>How do credits work?</h3>
-            <p>Each exam generation (MCQ, Theory, Adaptive Tutor) costs 1 credit. Credits don't expire for paid plans.</p>
+            <h3>What's the difference between the passes?</h3>
+            <p>EXAM-WEEK PASS (₦1,450) is for 1 course, 48 hours. MULTI-COURSE PASS (₦3,500) is for up to 4 courses, 7 days. SEMESTER PASS (₦6,000) is for up to 10 courses, 30 days with priority marking.</p>
           </div>
           <div className="faq-item">
-            <h3>When will I receive my credits?</h3>
-            <p>Credits are added to your account immediately after successful payment.</p>
+            <h3>How does the AI marking work?</h3>
+            <p>Our AI analyzes your answers against lecturer marking rubrics, showing you exactly where you gain or lose marks, and why.</p>
           </div>
           <div className="faq-item">
-            <h3>Can I get a refund?</h3>
-            <p>We offer refunds within 7 days of purchase if you haven't used any credits. Contact support for refund requests.</p>
+            <h3>Can I upgrade my pass?</h3>
+            <p>Yes! You can upgrade anytime. The cost of your remaining time will be credited toward the new pass.</p>
           </div>
           <div className="faq-item">
             <h3>What payment methods do you accept?</h3>
-            <p>We accept all major credit/debit cards, bank transfers, and local payment methods through Flutterwave.</p>
+            <p>We accept all major cards (Visa, Mastercard, Verve), Bank Transfers, USSD, and QR Code payments via Paystack.</p>
           </div>
           <div className="faq-item">
-            <h3>Do free users get monthly credits?</h3>
-            <p>Yes, free users receive 5 credits every month, up to a maximum of 100 credits.</p>
+            <h3>When does my pass start?</h3>
+            <p>Your pass activates immediately after successful payment confirmation.</p>
           </div>
           <div className="faq-item">
-            <h3>Can I upgrade my plan later?</h3>
-            <p>Yes, you can upgrade anytime. You'll receive the full credit amount of the new plan.</p>
+            <h3>Can I get a refund?</h3>
+            <p>We offer refunds within 24 hours of purchase if you haven't used any of your marked theory answers.</p>
           </div>
         </div>
       </div>
@@ -730,8 +736,8 @@ const Subscription: React.FC = () => {
         <div className="support-card">
           <div className="support-icon">💬</div>
           <div className="support-content">
-            <h3>Need help with your subscription?</h3>
-            <p>Our support team is here to help you with any questions about credits, payments, or plans.</p>
+            <h3>Need help choosing a pass?</h3>
+            <p>Our support team is here to help you find the right pass for your exam preparation needs.</p>
             <button className="support-btn" onClick={() => navigate('/support')}>
               Contact Support
             </button>

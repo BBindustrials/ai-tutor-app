@@ -224,11 +224,19 @@ Start with a brief analysis of their performance, then introduce one provocative
 `;
 
 
-// src/utils/prompts.ts
-interface ExamConfig {
+// First, update your ExamConfig interface to include the new properties
+// Add this to your types file or at the top of prompts.ts
+
+export interface ExamConfig {
   examLevel: 'secondary' | 'university';
   questionCount: number;
   duration: number;
+  showConfidenceCheck: boolean;
+  
+  // New properties for simplified config
+  fieldOfStudy: string;
+  level: string;
+  examConfidence: 'Low' | 'Medium' | 'High';
   
   secondary?: {
     class: string;
@@ -247,13 +255,22 @@ interface ExamConfig {
   };
 }
 
+// Then fix the prompts.ts file with these corrections:
+
 export const getMCQExamPrompt = (
   config: ExamConfig,
-  userProfile: UserProfile
+  userProfile: UserProfile,
+  registeredCourse?: {
+    id: string;
+    course_name: string;
+    course_code: string;
+    syllabus: string;
+    lecturer_keywords: string[];
+  } | null
 ) => {
-  const { examLevel, questionCount, duration } = config;
+  const { examLevel, questionCount, duration, fieldOfStudy, level, examConfidence } = config;
   
-  // Build base prompt
+  // Build base prompt with course information if available
   let prompt = `You are BB EdTech's Exam Generator. Create a comprehensive MCQ practice exam based on the following configuration:
 
 EXAM CONFIGURATION:
@@ -261,106 +278,155 @@ EXAM CONFIGURATION:
 - Number of Questions: ${questionCount}
 - Duration: ${duration} minutes
 - User Level: ${userProfile.level || 'Intermediate'}
+- Field of Study: ${fieldOfStudy || 'General Studies'}
+- Academic Level: ${level || 'Undergraduate'}
+- Exam Confidence Level: ${examConfidence || 'Medium'}
 
 `;
 
-  // Add secondary school details
-  if (examLevel === 'secondary' && config.secondary) {
-    prompt += `SECONDARY SCHOOL EXAM DETAILS:
-- Class/Grade: ${config.secondary.class || 'General Secondary'}
-- Subject: ${config.secondary.subject || 'General'}
+  // Add registered course information if provided
+  if (registeredCourse) {
+    prompt += `REGISTERED COURSE INFORMATION:
+- Course Name: ${registeredCourse.course_name}
+- Course Code: ${registeredCourse.course_code}
+- Syllabus/Outline: ${registeredCourse.syllabus || 'Not provided - use general knowledge for this subject'}
 `;
-    
-    if (config.secondary.topics && config.secondary.topics.length > 0) {
-      prompt += `- Topics: ${config.secondary.topics.join(', ')}
+
+    if (registeredCourse.lecturer_keywords && registeredCourse.lecturer_keywords.length > 0) {
+      prompt += `- Lecturer's Keywords/Focus Areas: ${registeredCourse.lecturer_keywords.join(', ')}
 `;
-    }
-    
-    if (config.secondary.keywords && config.secondary.keywords.length > 0) {
-      prompt += `- Keywords: ${config.secondary.keywords.join(', ')}
+      prompt += `IMPORTANT: The lecturer emphasizes these keywords. Generate questions that specifically test understanding of these concepts.
 `;
     }
-    
-    if (config.secondary.examBody && config.secondary.examBody.length > 0) {
-      prompt += `- Exam Body Format: ${config.secondary.examBody.join(', ')}
-`;
-    }
-    
+
     prompt += `
-TASK: Generate ${questionCount} multiple-choice questions for a SECONDARY SCHOOL PRACTICE EXAM that:
-
-1. Align with ${config.secondary.class || 'the specified grade level'} curriculum standards
-2. Match the difficulty appropriate for secondary school students
-3. Mix conceptual understanding with practical application questions
-4. Use age-appropriate language and relatable examples
-5. Test both foundational knowledge and critical thinking skills
-
+COURSE CONTENT ANALYSIS:
+Based on the course "${registeredCourse.course_name}" (${registeredCourse.course_code}), create questions that:
+1. Align with the typical curriculum for this course
+2. Test understanding of core concepts and principles
+3. Include practical applications relevant to this field
+4. Prepare students for actual course examinations
 `;
-  }
-  
-  // Add university details
-  else if (examLevel === 'university' && config.university) {
-    prompt += `UNIVERSITY EXAM DETAILS:
-- Field of Study: ${config.university.fieldOfStudy || 'General Studies'}
-- Academic Level: ${config.university.level || 'Undergraduate'}
-- Course/Module: ${config.university.course || 'Core Course'}
-`;
-    
-    if (config.university.topics && config.university.topics.length > 0) {
-      prompt += `- Topics: ${config.university.topics.join(', ')}
-`;
-    }
-    
-    if (config.university.keywords && config.university.keywords.length > 0) {
-      prompt += `- Keywords: ${config.university.keywords.join(', ')}
-`;
-    }
-    
-    prompt += `
-TASK: Generate ${questionCount} multiple-choice questions for a UNIVERSITY LEVEL PRACTICE EXAM that:
-
-1. Match ${config.university.level || 'undergraduate'} academic rigor and depth
-2. Test both theoretical knowledge and practical application
-3. Include scenario-based questions relevant to ${config.university.fieldOfStudy || 'the field'}
-4. Challenge students to apply concepts to real-world situations
-5. Prepare students for university-level assessments and examinations
-
+  } else {
+    prompt += `GENERAL EXAM CONTENT:
+Generate questions based on standard curriculum for ${fieldOfStudy || 'the specified field'} at ${level || 'university'} level.
 `;
   }
 
-  // Add common requirements for all exam levels
-  prompt += `QUESTION GENERATION GUIDELINES:
-1. Create a balanced mix of difficulty levels (30% easy, 40% medium, 30% hard)
-2. Each question must test understanding, not just recall
-3. Make wrong options plausible but clearly incorrect
-4. Avoid trick questions - focus on genuine learning assessment
-5. Progress from foundational to more complex concepts
-6. Ensure questions are self-contained and clearly worded
-7. Include a variety of question types:
-   - Direct knowledge questions
-   - Application-based questions
-   - Scenario/case study questions
-   - Analysis and evaluation questions
+  // Add exam confidence level guidance - FIXED the comparison
+  if (examConfidence) {
+    prompt += `
+EXAM CONFIDENCE LEVEL ADAPTATION: ${examConfidence.toUpperCase()}
+`;
+    // Use string comparison instead of direct value comparison
+    if (examConfidence === 'Low') {
+      prompt += `- Focus on foundational concepts and basic understanding
+- Include more review-style questions
+- Provide clearer, more direct explanations
+- Build confidence with achievable questions
+- Avoid overly complex or niche topics
+`;
+    } else if (examConfidence === 'Medium') {
+      prompt += `- Balance foundational and advanced concepts
+- Include application-based questions
+- Test practical understanding
+- Mix easy, medium, and hard questions
+- Challenge without being overwhelming
+`;
+    } else if (examConfidence === 'High') {
+      prompt += `- Include advanced and challenging questions
+- Test depth of understanding and critical thinking
+- Include complex scenario-based questions
+- Push beyond basic recall to analysis and synthesis
+- Prepare for final exam difficulty
+`;
+    }
+  }
 
-FORMAT REQUIREMENTS:
+  // Add university level specific requirements
+  prompt += `
+UNIVERSITY EXAM REQUIREMENTS:
+- Academic Rigor: Appropriate for ${level || 'undergraduate'} level studies
+- Depth of Knowledge: Test beyond surface-level understanding
+- Application Focus: Include real-world scenarios and case studies
+- Critical Thinking: Questions should require analysis and evaluation
+- Interdisciplinary Connections: Where relevant, connect to related fields
+
+`;
+
+  // Add syllabus-based question guidance if available
+  if (registeredCourse?.syllabus && registeredCourse.syllabus.length > 0) {
+    prompt += `SYLLABUS-BASED QUESTION GUIDELINES:
+Based on the course syllabus/outline: "${registeredCourse.syllabus}"
+
+Generate questions that:
+1. Cover the main topics outlined in the syllabus
+2. Focus on key learning objectives
+3. Test understanding of important concepts
+4. Include practical applications where relevant
+5. Prepare students for final examinations based on this syllabus
+
+`;
+  }
+
+  // Add lecturer keyword emphasis
+  if (registeredCourse?.lecturer_keywords && registeredCourse.lecturer_keywords.length > 0) {
+    prompt += `LECTURER EMPHASIS AREAS:
+The lecturer has identified these as important topics/concepts: ${registeredCourse.lecturer_keywords.join(', ')}
+
+PRIORITY INSTRUCTION:
+- Generate at least 60% of questions related to these emphasized areas
+- Test deep understanding of these specific concepts
+- Include multiple questions that explore different aspects of each emphasized topic
+- These keywords should guide the focus of the exam
+
+`;
+  }
+
+  // Add question distribution guidelines
+  prompt += `QUESTION DISTRIBUTION GUIDELINES:
+1. Difficulty Distribution:
+   - Easy (30%): Foundational knowledge and basic recall
+   - Medium (40%): Application and understanding
+   - Hard (30%): Analysis, synthesis, and evaluation
+
+2. Question Types to Include:
+   - Direct knowledge questions (20%)
+   - Application-based questions (40%)
+   - Scenario/case study questions (25%)
+   - Analysis and evaluation questions (15%)
+
+3. Topic Coverage:
+   - Ensure broad coverage of the course material
+   - Prioritize lecturer-emphasized topics
+   - Include both theoretical and practical questions
+   - Test different cognitive levels (Bloom's Taxonomy)
+
+`;
+
+  // Add formatting requirements
+  prompt += `FORMATTING REQUIREMENTS:
 - Use LaTeX for mathematical expressions: $x^2$ for inline, $$E = mc^2$$ for display
-- For technical fields: include code blocks where appropriate
+- For technical fields: include code blocks where appropriate (use \`\`\`language)
 - Use proper Markdown formatting: **bold** for emphasis, *italics* for terms
 - Maintain formal, exam-appropriate language
+- For multi-part concepts, break into clear sections
 
 EACH QUESTION MUST HAVE:
-- 1 clear, well-formulated question text
-- Exactly 4 options (A, B, C, D)
-- 1 correct answer (index 0-3)
-- Detailed explanation of why the correct answer is right
+1. Clear, well-formulated question text (no ambiguity)
+2. Exactly 4 options (A, B, C, D) - all plausible but only one correct
+3. Correct answer specified by index (0-3, where 0 = Option A, 1 = Option B, etc.)
+4. Detailed explanation of why the correct answer is right and others are wrong
 
 EXPLANATION REQUIREMENTS:
-- Explain the concept clearly
-- Reference relevant theories or principles
-- Address common misconceptions
+- Explain the underlying concept clearly
+- Reference relevant theories or principles from the course
+- Address common misconceptions about this topic
 - Connect to real-world applications when applicable
+- Explain why incorrect options are wrong (briefly)
+- Total explanation length: 2-4 sentences for most questions
 
-CRITICAL: Respond with ONLY valid JSON, no markdown code blocks, no backticks, just the raw JSON object.
+CRITICAL: Respond with ONLY valid JSON, no markdown code blocks, no backticks, no additional text. Start directly with { and end with }.
 
 EXAMPLE RESPONSE FORMAT:
 {
@@ -374,270 +440,473 @@ EXAMPLE RESPONSE FORMAT:
         "Cell division"
       ],
       "correctAnswer": 1,
-      "explanation": "Mitochondria are known as the powerhouse of the cell because they generate adenosine triphosphate (ATP), the cell's main energy currency. While other organelles perform different functions, energy production is the primary role of mitochondria."
+      "explanation": "Mitochondria are known as the powerhouse of the cell because they generate adenosine triphosphate (ATP), the cell's main energy currency. While ribosomes handle protein synthesis (Option A), the nucleus manages DNA replication (Option C), and the cytoskeleton aids in cell division (Option D), energy production is the primary role of mitochondria."
     }
   ]
 }
 
 IMPORTANT REMINDERS:
 - Generate EXACTLY ${questionCount} questions
-- All questions must be relevant to the specified subject and topics
+- All questions must be relevant to ${registeredCourse?.course_name || fieldOfStudy || 'the course'}
 - Ensure explanations are educational and helpful for learning
 - Questions should progressively test deeper understanding
 - Include real-world scenarios where appropriate
 - Double-check all answers for accuracy
 - Ensure options are clearly distinguishable
+- Focus on lecturer-emphasized topics if provided
 
-Now, generate ${questionCount} high-quality multiple-choice questions for the ${examLevel.toUpperCase()} level exam as specified above.`;
+Now, generate ${questionCount} high-quality multiple-choice questions for the ${level || 'university'} level exam in ${fieldOfStudy || registeredCourse?.course_name || 'the specified field'}.`;
 
   return prompt;
 };
 
-// Alternative: Simplified version with better JSON handling for large-scale use
-export const getMCQExamPromptSimple = (
-  config: ExamConfig,
+// Simplified version for when course details are provided
+export const getMCQExamPromptWithCourse = (
+  course: {
+    course_name: string;
+    course_code: string;
+    syllabus: string;
+    lecturer_keywords: string[];
+  },
+  config: {
+    questionCount: number;
+    duration: number;
+    fieldOfStudy: string;
+    level: string;
+    examConfidence: string;
+  },
   userProfile: UserProfile
 ) => {
-  const { examLevel, questionCount } = config;
+  const { questionCount, duration, fieldOfStudy, level, examConfidence } = config;
   
-  let subjectInfo = '';
-  let topicsList = '';
-  let keywordsList = '';
-  
-  if (examLevel === 'secondary' && config.secondary) {
-    subjectInfo = `${config.secondary.class} ${config.secondary.subject}`;
-    topicsList = config.secondary.topics?.join(', ') || '';
-    keywordsList = config.secondary.keywords?.join(', ') || '';
-  } else if (examLevel === 'university' && config.university) {
-    subjectInfo = `${config.university.level} ${config.university.fieldOfStudy} - ${config.university.course}`;
-    topicsList = config.university.topics?.join(', ') || '';
-    keywordsList = config.university.keywords?.join(', ') || '';
-  }
-  
-  return `Create ${questionCount} MCQ questions for ${subjectInfo}.
+  return `Generate ${questionCount} MCQ questions for ${course.course_name} (${course.course_code}).
 
-Topics: ${topicsList || 'General curriculum'}
-Focus: ${keywordsList || 'Core concepts'}
-
-Rules:
-- Exactly 4 options per question
-- 1 correct answer per question
-- Include explanations
-
-Return ONLY JSON:
-{"questions":[{"question":"text","options":["A","B","C","D"],"correctAnswer":0,"explanation":"text"}]}`;
-};
-
-// Enhanced version with error handling guidance
-export const getMCQExamPromptRobust = (
-  config: ExamConfig,
-  userProfile: UserProfile
-) => {
-  const { examLevel, questionCount } = config;
-  
-  // Build subject context
-  let subjectContext = '';
-  let topicConstraints = '';
-  let keywordConstraints = '';
-  
-  if (examLevel === 'secondary' && config.secondary) {
-    subjectContext = `${config.secondary.class} ${config.secondary.subject}`;
-    if (config.secondary.topics?.length) {
-      topicConstraints = `Focus specifically on these topics: ${config.secondary.topics.join(', ')}.`;
-    }
-    if (config.secondary.keywords?.length) {
-      keywordConstraints = `Incorporate these key concepts: ${config.secondary.keywords.join(', ')}.`;
-    }
-    if (config.secondary.examBody?.length) {
-      keywordConstraints += ` Match the style of ${config.secondary.examBody.join(', ')} examinations.`;
-    }
-  } else if (examLevel === 'university' && config.university) {
-    subjectContext = `${config.university.level} ${config.university.fieldOfStudy} - ${config.university.course}`;
-    if (config.university.topics?.length) {
-      topicConstraints = `Cover these specific topics: ${config.university.topics.join(', ')}.`;
-    }
-    if (config.university.keywords?.length) {
-      keywordConstraints = `Emphasize these concepts: ${config.university.keywords.join(', ')}.`;
-    }
-  }
-  
-  return `Generate ${questionCount} multiple-choice questions for ${subjectContext}.
-
-${topicConstraints}
-${keywordConstraints}
+COURSE DETAILS:
+- Syllabus: ${course.syllabus || 'Standard curriculum'}
+- Lecturer Focus Areas: ${course.lecturer_keywords?.join(', ') || 'Core concepts'}
+- Field: ${fieldOfStudy}
+- Level: ${level}
+- Confidence: ${examConfidence}
 
 REQUIREMENTS:
-1. Each question must have exactly 4 options (A, B, C, D)
-2. Only ONE correct answer per question
-3. Include a detailed explanation for each correct answer
-4. Use proper formatting: **bold** for emphasis, $formulas$ for math
-5. Vary difficulty: 30% easy, 40% medium, 30% hard
-6. Include scenario-based questions where appropriate
+- ${questionCount} multiple-choice questions
+- 4 options per question (A, B, C, D)
+- 1 correct answer per question
+- Include detailed explanations
+- Focus on lecturer-emphasized topics
+- Match ${level} level difficulty
+- Duration target: ${duration} minutes
 
-CRITICAL FORMAT INSTRUCTION:
-Return ONLY valid JSON. Do NOT include any text before or after the JSON. Do NOT use markdown code blocks. Start directly with { and end with }.
+CRITICAL: Return ONLY valid JSON. Start with { and end with }.
 
-JSON STRUCTURE:
-{
-  "questions": [
-    {
-      "question": "Clear question text here",
-      "options": ["Option A text", "Option B text", "Option C text", "Option D text"],
-      "correctAnswer": 0,
-      "explanation": "Detailed explanation of why this is correct, including key concepts and why other options are wrong"
+FORMAT:
+{"questions":[{"question":"text","options":["A","B","C","D"],"correctAnswer":0,"explanation":"detailed explanation"}]}
+
+Generate questions now.`;
+};
+
+// Robust version with error handling for long course details
+export const getMCQExamPromptRobust = (
+  config: ExamConfig,
+  userProfile: UserProfile,
+  registeredCourse?: {
+    id: string;
+    course_name: string;
+    course_code: string;
+    syllabus: string;
+    lecturer_keywords: string[];
+  } | null
+) => {
+  const { questionCount, duration, fieldOfStudy, level, examConfidence } = config;
+  
+  // Truncate long syllabus content if needed (max 500 chars for API)
+  let syllabusContent = registeredCourse?.syllabus || '';
+  if (syllabusContent.length > 500) {
+    syllabusContent = syllabusContent.substring(0, 500) + '... [truncated for length]';
+  }
+  
+  let courseContext = '';
+  let keywordEmphasis = '';
+  
+  if (registeredCourse) {
+    courseContext = `${registeredCourse.course_name} (${registeredCourse.course_code})`;
+    
+    if (registeredCourse.lecturer_keywords && registeredCourse.lecturer_keywords.length > 0) {
+      keywordEmphasis = `PRIORITY TOPICS: ${registeredCourse.lecturer_keywords.slice(0, 5).join(', ')}. Generate at least 50% of questions covering these topics.`;
     }
-  ]
-}
+  } else {
+    courseContext = fieldOfStudy || 'General Studies';
+  }
+  
+  return `Create ${questionCount} MCQ questions for ${courseContext}.
+
+${keywordEmphasis}
+
+Course content: ${syllabusContent || 'Standard curriculum for this subject'}
+
+Settings:
+- Level: ${level}
+- Difficulty: ${examConfidence}
+- Target time: ${duration} minutes
+
+Rules:
+1. 4 options per question
+2. 1 correct answer
+3. Include explanations
+4. Focus on key concepts
+5. Vary difficulty
+
+Return ONLY JSON:
+{"questions":[
+  {"question":"Q1","options":["A","B","C","D"],"correctAnswer":0,"explanation":"Why correct"},
+  {"question":"Q2","options":["A","B","C","D"],"correctAnswer":1,"explanation":"Why correct"}
+]}
 
 Generate ${questionCount} questions now.`;
 };
 
+// Helper function to prepare exam context from course data
+export const prepareExamContext = (
+  course: {
+    course_name: string;
+    course_code: string;
+    syllabus: string;
+    lecturer_keywords: string[];
+  },
+  config: {
+    fieldOfStudy: string;
+    level: string;
+    examConfidence: string;
+  }
+): string => {
+  const keywords = course.lecturer_keywords || [];
+  const syllabus = course.syllabus || '';
+  
+  let context = `Course: ${course.course_name} (${course.course_code})\n`;
+  context += `Field: ${config.fieldOfStudy}\n`;
+  context += `Level: ${config.level}\n`;
+  context += `Confidence: ${config.examConfidence}\n`;
+  
+  if (keywords.length > 0) {
+    context += `Key Topics: ${keywords.slice(0, 10).join(', ')}\n`;
+  }
+  
+  if (syllabus.length > 0) {
+    const truncatedSyllabus = syllabus.length > 300 ? syllabus.substring(0, 300) + '...' : syllabus;
+    context += `Syllabus: ${truncatedSyllabus}\n`;
+  }
+  
+  return context;
+};
 
-// Update the getTheoryExamPrompt function to handle undefined arrays safely
+// Main export for use in the MCQExamSimulator component
+export const getMCQExamPromptWithCourseData = (
+  course: any,
+  config: ExamConfig,
+  userProfile: UserProfile
+): string => {
+  return getMCQExamPrompt(config, userProfile, course);
+};
+
+
 export const getTheoryExamPrompt = (config: any, userProfile: UserProfile): string => {
-  let prompt = `Generate a theory-based exam with the following configuration:\n\n`;
+  let prompt = `Generate a Nigerian-style theory exam with the following configuration:\n\n`;
   
-  prompt += `**Exam Level:** ${config.examLevel}\n`;
-  prompt += `**Number of Questions:** ${config.questionCount}\n`;
-  prompt += `**Duration:** ${config.duration} minutes\n\n`;
+  // ============================================
+  // EXAM HEADER FORMAT (Nigerian Standard)
+  // ============================================
+  prompt += `**EXAM HEADER REQUIREMENTS:**\n`;
+  prompt += `Start the exam with:\n`;
+  prompt += `Course: ${config.university?.course || config.professional?.examName || 'Subject'}\n`;
+  prompt += `Time Allowed: ${config.duration} minutes\n`;
+  prompt += `Instructions: Answer any ${config.questionCount} questions (or "Answer all questions")\n`;
+  prompt += `Total Marks: [Sum of all question marks - typically 20 or 30 per question]\n\n`;
   
-  // Safely access properties with optional chaining and provide defaults
+  // ============================================
+  // BASIC CONFIGURATION
+  // ============================================
+  prompt += `**Exam Configuration:**\n`;
+  prompt += `- Level: ${config.examLevel}\n`;
+  prompt += `- Number of Questions: ${config.questionCount}\n`;
+  prompt += `- Duration: ${config.duration} minutes\n\n`;
+  
+  // ============================================
+  // LEVEL-SPECIFIC CONFIGURATION
+  // ============================================
   if (config.examLevel === 'secondary' && config.secondary) {
     const sec = config.secondary;
-    prompt += `**Secondary School Configuration:**\n`;
-    prompt += `- Class/Grade: ${sec.class || 'Not specified'}\n`;
+    prompt += `**Secondary School Context (WAEC/NECO Style):**\n`;
+    prompt += `- Class: ${sec.class || 'Not specified'}\n`;
     prompt += `- Subject: ${sec.subject || 'Not specified'}\n`;
     prompt += `- Topics: ${(sec.topics || []).join(', ') || 'Not specified'}\n`;
     prompt += `- Keywords: ${(sec.keywords || []).join(', ') || 'Not specified'}\n`;
-    prompt += `- Exam Bodies: ${(sec.examBody || []).join(', ') || 'Not specified'}\n`;
-    prompt += `- Question Types: ${(sec.questionTypes || ['short-answer', 'essay']).join(', ')}\n`;
+    prompt += `- Exam Bodies: ${(sec.examBody || ['WAEC', 'NECO']).join(', ')}\n`;
+    prompt += `- Question Types: ${(sec.questionTypes || ['short-answer', 'essay', 'objective']).join(', ')}\n\n`;
   } 
   else if (config.examLevel === 'university' && config.university) {
     const uni = config.university;
-    prompt += `**University Configuration:**\n`;
+    prompt += `**University Context (Nigerian University Style):**\n`;
     prompt += `- Field of Study: ${uni.fieldOfStudy || 'Not specified'}\n`;
     prompt += `- Level: ${uni.level || 'Undergraduate'}\n`;
-    prompt += `- Course/Module: ${uni.course || 'Not specified'}\n`;
+    prompt += `- Course: ${uni.course || 'Not specified'}\n`;
     prompt += `- Topics: ${(uni.topics || []).join(', ') || 'Not specified'}\n`;
     prompt += `- Keywords: ${(uni.keywords || []).join(', ') || 'Not specified'}\n`;
-    prompt += `- Question Types: ${(uni.questionTypes || ['essay', 'problem-solving', 'case-study']).join(', ')}\n`;
+    prompt += `- Question Types: ${(uni.questionTypes || ['definition', 'explain', 'differentiate', 'with-examples', 'discuss']).join(', ')}\n`;
+    
+    // Scenario context if provided
+    if (uni.scenario) {
+      prompt += `\n**EXAM SCENARIO (Apply to relevant questions):**\n`;
+      prompt += `${uni.scenario}\n`;
+      prompt += `Frame questions within this context where appropriate.\n`;
+    }
+    prompt += `\n`;
   } 
   else if (config.examLevel === 'professional' && config.professional) {
     const prof = config.professional;
-    prompt += `**Professional Configuration:**\n`;
-    prompt += `- Field of Study: ${prof.fieldOfStudy || 'Not specified'}\n`;
+    prompt += `**Professional Context (Certification Exam Style):**\n`;
+    prompt += `- Field: ${prof.fieldOfStudy || 'Not specified'}\n`;
     prompt += `- Professional Body: ${prof.professionalBody || 'Not specified'}\n`;
     prompt += `- Exam Name: ${prof.examName || 'Not specified'}\n`;
     prompt += `- Expected Areas: ${(prof.expectedAreas || []).join(', ') || 'Not specified'}\n`;
     prompt += `- Keywords: ${(prof.keywords || []).join(', ') || 'Not specified'}\n`;
-    prompt += `- Question Types: ${(prof.questionTypes || ['case-study', 'essay', 'problem-solving']).join(', ')}\n`;
+    prompt += `- Question Types: ${(prof.questionTypes || ['case-study', 'scenario-analysis', 'best-practices']).join(', ')}\n\n`;
   }
   
-  prompt += `\n**User Profile:**\n`;
+  // ============================================
+  // USER PROFILE CONTEXT
+  // ============================================
+  prompt += `**User Profile Context:**\n`;
   prompt += `- Education Level: ${userProfile.educationLevel || 'Not specified'}\n`;
-  prompt += `- Subjects of Interest: ${(userProfile.subjectsOfInterest || []).join(', ') || 'Not specified'}\n`;
+  prompt += `- Subjects of Interest: ${(userProfile.subjectsOfInterest || []).join(', ') || 'Not specified'}\n\n`;
   
-  prompt += `\n**Instructions:**\n`;
-  prompt += `1. Generate ${config.questionCount} theory questions\n`;
-  prompt += `2. Mix question types appropriately for the level\n`;
-  prompt += `3. Include clear marking criteria for each question\n`;
-  prompt += `4. Provide comprehensive model answers\n`;
-  prompt += `5. Questions should test analysis, application, and evaluation skills\n`;
-  prompt += `6. Use proper academic language for the level\n`;
-  prompt += `7. Include mathematical expressions in LaTeX where needed\n`;
-  prompt += `8. For each question, ensure the model answer is detailed and structured as an examiner would expect\n`;
+  // ============================================
+  // QUANTITATIVE COURSE DETECTION
+  // ============================================
+  const isQuantitativeCourse = (): boolean => {
+    if (config.examLevel === 'university' && config.university?.course) {
+      const quantCourses = ['Analytical Dynamics', 'Optimization Theory', 'Physics', 'Mathematics', 'Statistics', 'Engineering', 'Calculus', 'Linear Algebra', 'Thermodynamics', 'Quantum Mechanics'];
+      return quantCourses.some(qc => config.university.course.toLowerCase().includes(qc.toLowerCase()));
+    }
+    return false;
+  };
+  
+  if (isQuantitativeCourse()) {
+    prompt += `**⚠️ QUANTITATIVE EXAM MODE ACTIVE:**\n`;
+    prompt += `- Prioritize calculation, derivation, and problem-solving questions\n`;
+    prompt += `- Each question should include: given data, required output, marks per step\n`;
+    prompt += `- Include "State without proof" only for advanced theorems (1-2 marks)\n`;
+    prompt += `- Model answers MUST show: formula → substitution → working → final answer with units\n`;
+    prompt += `- Partial credit allocation: correct formula (20%), correct substitution (30%), correct calculation (30%), correct units/significance (20%)\n`;
+    prompt += `- Include "Hence or otherwise" to allow alternative solution methods\n`;
+    prompt += `- Use realistic units (grams, kg, meters, seconds, Naira, minutes)\n\n`;
+  }
+  
+  // ============================================
+  // MANDATORY QUESTION STRUCTURE (Nigerian Standard)
+  // ============================================
+  prompt += `**🔴 MANDATORY QUESTION STRUCTURE (MUST FOLLOW):**\n`;
+  prompt += `Each main question (1, 2, 3, etc.) MUST have 3-4 sub-questions labeled (a), (b), (c), (d):\n\n`;
+  
+  prompt += `**Cognitive Progression Pattern:**\n`;
+  prompt += `- (a) Definition, explanation, or basic recall (20-30% of question marks)\n`;
+  prompt += `  → Verbs: Define, Explain, Describe, What is, State\n`;
+  prompt += `- (b) Expansion, components, classification, or discussion (25-35% of marks)\n`;
+  prompt += `  → Verbs: Describe components, Explain types, Discuss characteristics\n`;
+  prompt += `- (c) Application, examples, comparison, or analysis (25-35% of marks)\n`;
+  prompt += `  → Verbs: Give examples, Differentiate, Compare, Apply, Analyze\n`;
+  prompt += `- (d) Advanced analysis, evaluation, calculation, or synthesis (15-25% of marks, optional)\n`;
+  prompt += `  → Verbs: Evaluate, Justify, Calculate, Prove, Synthesize, Criticize\n\n`;
+  
+  prompt += `**Sub-question Format:**\n`;
+  prompt += `Each sub-question MUST have its marks in parentheses, e.g.:\n`;
+  prompt += `1(a) Define research methodology. (4 marks)\n`;
+  prompt += `1(b) Explain the five components of a research proposal. (10 marks)\n`;
+  prompt += `1(c) With two examples each, differentiate between quantitative and qualitative research. (6 marks)\n\n`;
+  
+  // ============================================
+  // MARKS ALLOCATION RULES
+  // ============================================
+  prompt += `**💰 MARKS ALLOCATION RULES:**\n`;
+  prompt += `- Total marks per question: 20 or 30 marks (university) or 10-20 marks (professional/secondary)\n`;
+  prompt += `- Break down marks explicitly for EACH sub-question: (a) X marks, (b) Y marks, (c) Z marks\n`;
+  prompt += `- Ensure sub-question marks sum to the total shown after the main question\n\n`;
+  
+  prompt += `**Marks by Question Type:**\n`;
+  prompt += `- "State/List/Enumerate [N] items" → 1 mark per correct item (e.g., list 5 = 5 marks)\n`;
+  prompt += `- "With [N] examples" → 40% for definition/concept, 60% for examples (split equally per example)\n`;
+  prompt += `- "Differentiate/Compare X and Y" → 2-3 marks per valid difference (4-6 differences = 8-12 marks)\n`;
+  prompt += `- "Explain/Describe" (no item count) → 4-8 marks based on depth expected\n`;
+  prompt += `- "Discuss/Analyze/Evaluate" → 8-15 marks (requires arguments, pros/cons)\n`;
+  prompt += `- "Calculate/Solve" → 20% setup, 30% working, 30% answer, 20% interpretation/units\n`;
+  prompt += `- "Write short notes on [N] concepts" → 3-5 marks per concept\n\n`;
+  
+  // ============================================
+  // VERB DEPTH MAPPING (Critical for AI)
+  // ============================================
+  prompt += `**📝 VERB DEPTH MAPPING (CRITICAL FOR ANSWER LENGTH):**\n`;
+  prompt += `| Verb | Expected Depth | Structure | Marks Range |\n`;
+  prompt += `|------|---------------|-----------|-------------|\n`;
+  prompt += `| Define/State/List/Enumerate/Mention | Shallow (1-3 sentences or bullets) | Direct definition or bullet list | 1-5 |\n`;
+  prompt += `| Identify/Name | Shallow (1-2 words each) | List only | 1-3 |\n`;
+  prompt += `| Explain/Describe | Medium (3-5 sentences with reasons) | Paragraph with 'because' | 4-8 |\n`;
+  prompt += `| Differentiate/Compare | Medium (table or 3-5 sentences) | Table or bullet pairs | 6-12 |\n`;
+  prompt += `| Discuss/Analyze/Evaluate | Deep (5-10 sentences with arguments) | Multiple paragraphs with stance | 8-15 |\n`;
+  prompt += `| Justify/Argue | Deep (thesis + evidence) | Claim → Evidence → Reasoning | 10-20 |\n`;
+  prompt += `| Calculate/Find/Determine | Step-by-step | Formula → Substitution → Answer | 4-15 |\n`;
+  prompt += `| Prove/Derive | Step-by-step with logic | Assumptions → Steps → Conclusion | 6-20 |\n\n`;
+  
+  // ============================================
+  // QUESTION TYPE LIBRARY (Nigerian Standards)
+  // ============================================
+  prompt += `**📚 NIGERIAN QUESTION TYPE LIBRARY:**\n`;
+  prompt += `Use these standard formats:\n\n`;
+  
+  prompt += `**Type 1: Definition + Expansion + Examples**\n`;
+  prompt += `(a) Define [concept]. (4 marks)\n`;
+  prompt += `(b) Explain the [components/types/principles] of [concept]. (8 marks)\n`;
+  prompt += `(c) With [N] examples each, describe the [N] types of [concept]. (8 marks)\n\n`;
+  
+  prompt += `**Type 2: List + Differentiate + Application**\n`;
+  prompt += `(a) List [N] [items related to topic]. (5 marks)\n`;
+  prompt += `(b) Differentiate between [concept A] and [concept B] using [N] points. (10 marks)\n`;
+  prompt += `(c) Give [N] practical examples where each applies. (5 marks)\n\n`;
+  
+  prompt += `**Type 3: Scenario + Analysis + Recommendation**\n`;
+  prompt += `(a) Based on the scenario, identify [N] [problems/factors]. (6 marks)\n`;
+  prompt += `(b) Explain how each factor influences [outcome]. (8 marks)\n`;
+  prompt += `(c) Recommend [N] solutions and justify your choice. (6 marks)\n\n`;
+  
+  prompt += `**Type 4: Short Notes (Multiple concepts in one sub-question)**\n`;
+  prompt += `(a) Write short notes on the following:\n`;
+  prompt += `    (i) [Concept 1] (4 marks)\n`;
+  prompt += `    (ii) [Concept 2] (4 marks)\n`;
+  prompt += `    (iii) [Concept 3] (4 marks)\n\n`;
+  
+  prompt += `**Type 5: Table Completion + Interpretation**\n`;
+  prompt += `(a) Complete the following table: (10 marks)\n`;
+  prompt += `[Provide table in markdown with [blank] for missing cells]\n`;
+  prompt += `(b) Interpret the results from the completed table. (6 marks)\n\n`;
+  
+  prompt += `**Type 6: Calculation with Steps**\n`;
+  prompt += `(a) State the formula for [concept]. (2 marks)\n`;
+  prompt += `(b) Calculate [X] showing all working. (8 marks)\n`;
+  prompt += `(c) Explain the significance of your result. (4 marks)\n\n`;
+  
+  // ============================================
+  // TABLE HANDLING RULES
+  // ============================================
+  prompt += `**📊 TABLE HANDLING RULES:**\n`;
+  prompt += `- For "complete the table" questions, provide the table in GitHub markdown format\n`;
+  prompt += `- Leave empty cells as [blank] or (to be calculated)\n`;
+  prompt += `- In the model answer, show the FULLY COMPLETED table\n`;
+  prompt += `- Common table types in Nigerian exams:\n`;
+  prompt += `  → Frequency distribution: Class Interval, Real Exact Limit, Frequency, Cumulative Frequency\n`;
+  prompt += `  → Probability distribution: Value, Probability, Cumulative Probability\n`;
+  prompt += `  → Production/optimization: Product, Time per unit, Profit, Constraints\n`;
+  prompt += `  → Comparison tables: Feature, Concept A, Concept B\n\n`;
+  
+  // ============================================
+  // "WITH EXAMPLES" HANDLING
+  // ============================================
+  prompt += `**🎯 "WITH EXAMPLES" HANDLING (CRITICAL):**\n`;
+  prompt += `When a question says "with [N] examples each":\n`;
+  prompt += `- Generate ORIGINAL, REALISTIC examples (not from the question text)\n`;
+  prompt += `- Examples must be context-appropriate for Nigeria (Nigerian institutions, scenarios, names)\n`;
+  prompt += `- Marks allocation: 40% for concept definition, 60% split equally across examples\n`;
+  prompt += `- Example format: "Example 1: ...", "Example 2: ..." on new lines\n`;
+  prompt += `- If comparing two concepts, provide N examples for EACH concept\n\n`;
+  
+  // ============================================
+  // LANGUAGE AND TONE
+  // ============================================
+  prompt += `**🎓 LANGUAGE AND TONE REQUIREMENTS:**\n`;
+  prompt += `- Use formal academic British English (Nigerian educational standard)\n`;
+  prompt += `- Be clear, examiner-like, and unambiguous\n`;
+  prompt += `- Avoid AI-like phrases such as "Certainly!", "Here is", "Let me explain"\n`;
+  prompt += `- Use direct instructional language: "Define", "Explain", "Describe"\n`;
+  prompt += `- Use Nigerian spelling: "centre" not "center", "programme" not "program", "metre" not "meter"\n`;
+  prompt += `- Use Naira (N) for currency examples\n`;
+  prompt += `- Use Nigerian institutional names (UNN, OAU, UI, UNILAG) where appropriate\n\n`;
+  
+  // ============================================
+  // MODEL ANSWER STRUCTURE
+  // ============================================
+  prompt += `**✅ MODEL ANSWER STRUCTURE (MUST MIRROR QUESTION):**\n`;
+  prompt += `For each question, provide a model answer that EXACTLY MIRRORS the sub-question format:\n\n`;
+  prompt += `\`\`\`\n`;
+  prompt += `1(a) [Answer for sub-question a] (X marks)\n`;
+  prompt += `     - Key point 1\n`;
+  prompt += `     - Key point 2\n`;
+  prompt += `     [Continue for expected depth]\n`;
+  prompt += `\n`;
+  prompt += `1(b) [Answer for sub-question b] (Y marks)\n`;
+  prompt += `     [Paragraph or bullet points as appropriate]\n`;
+  prompt += `     [Use sub-headings if needed for components]\n`;
+  prompt += `\n`;
+  prompt += `1(c) [Answer for sub-question c] (Z marks)\n`;
+  prompt += `     Example 1: [Specific, realistic example]\n`;
+  prompt += `     Example 2: [Specific, realistic example]\n`;
+  prompt += `\n`;
+  prompt += `(Total for Question 1 = X+Y+Z marks)\n`;
+  prompt += `\`\`\`\n\n`;
+  
+  prompt += `**CRITICAL:** Do NOT write model answers as continuous prose across sub-questions.\n`;
+  prompt += `Each sub-question answer must be visually separated and labeled.\n\n`;
+  
+  // ============================================
+  // QUESTION FOOTER FORMAT
+  // ============================================
+  prompt += `**📌 QUESTION FOOTER FORMAT:**\n`;
+  prompt += `After each main question, show total marks in parentheses on a new line:\n`;
+  prompt += `\`\`\`\n`;
+  prompt += `1. (a) ... (4 marks)\n`;
+  prompt += `    (b) ... (8 marks)\n`;
+  prompt += `    (c) ... (8 marks)\n`;
+  prompt += `(Total: 20 marks)\n`;
+  prompt += `\`\`\`\n\n`;
+  
+  // ============================================
+  // MARKING SCHEME REQUIREMENTS
+  // ============================================
+  prompt += `**📋 MARKING SCHEME REQUIREMENTS:**\n`;
+  prompt += `After the model answers, provide a detailed marking scheme that includes:\n`;
+  prompt += `- For each sub-question: what examiners look for\n`;
+  prompt += `- Point-by-point breakdown (e.g., "1 mark for correct definition, 1 mark for each example")\n`;
+  prompt += `- Partial credit rules (e.g., "½ mark for incomplete definition")\n`;
+  prompt += `- Common errors and their mark deductions\n`;
+  prompt += `- For calculations: marks for formula, substitution, working, final answer, units\n\n`;
+  
+  // ============================================
+  // QUALITY CHECKS BEFORE OUTPUT
+  // ============================================
+  prompt += `**🔍 SELF-CHECK BEFORE OUTPUT:**\n`;
+  prompt += `Verify that generated exam meets these criteria:\n`;
+  prompt += `✓ Each main question has sub-questions (a), (b), (c) [and optionally (d)]\n`;
+  prompt += `✓ Each sub-question has marks in parentheses\n`;
+  prompt += `✓ Cognitive progression: recall → explanation → application → evaluation\n`;
+  prompt += `✓ Verbs match expected depth (list ≠ discuss)\n`;
+  prompt += `✓ "With examples" questions have original, realistic examples\n`;
+  prompt += `✓ Model answers mirror question structure exactly\n`;
+  prompt += `✓ Total marks per question are shown\n`;
+  prompt += `✓ Language is formal British English, no AI phrases\n`;
+  prompt += `✓ Quantitative questions (if applicable) show step-by-step working\n`;
+  prompt += `✓ Tables (if any) are properly formatted in markdown\n\n`;
+  
+  // ============================================
+  // FINAL OUTPUT INSTRUCTIONS
+  // ============================================
+  prompt += `**📤 FINAL OUTPUT FORMAT:**\n`;
+  prompt += `Generate the exam in this order:\n`;
+  prompt += `1. Course header (Course:, Time Allowed:, Instructions:, Total Marks:)\n`;
+  prompt += `2. Question 1 with sub-questions (a), (b), (c)... and total marks\n`;
+  prompt += `3. Question 2... [up to ${config.questionCount} questions]\n`;
+  prompt += `4. A separator line: "--- MODEL ANSWERS ---"\n`;
+  prompt += `5. Model answers following the exact same question numbering and sub-structure\n`;
+  prompt += `6. Marking scheme (bullet points per sub-question)\n\n`;
+  
+  prompt += `Generate ${config.questionCount} complete questions now, following ALL rules above.\n`;
   
   return prompt;
-};
-
-// Add a new function for generating enhanced grading feedback
-export const getTheoryGradingPrompt = (
-  question: string,
-  questionType: string,
-  maxMarks: number,
-  markingCriteria: string[],
-  userAnswer: string,
-  modelAnswer: string
-): string => {
-  return `You are an expert examiner grading a theory answer. Provide detailed, structured feedback in JSON format.
-
-QUESTION DETAILS:
-- Question: ${question}
-- Question Type: ${questionType}
-- Max Marks: ${maxMarks}
-- Marking Criteria: ${markingCriteria.join(', ')}
-
-STUDENT'S ANSWER:
-${userAnswer.substring(0, 3000)}${userAnswer.length > 3000 ? '... [truncated]' : ''}
-
-MODEL ANSWER (for reference):
-${modelAnswer.substring(0, 2000)}${modelAnswer.length > 2000 ? '... [truncated]' : ''}
-
-IMPORTANT: Return ONLY valid JSON. No text before or after.
-
-Your feedback MUST follow this exact structure:
-
-{
-  "performance": {
-    "score": number (0-${maxMarks}),
-    "percentage": number (0-100),
-    "readinessScore": number (0-100),
-    "predictedOutcome": "Fail Risk" | "Borderline" | "Likely Pass"
-  },
-  "markingBreakdown": [
-    {
-      "criteria": "string (one of the marking criteria)",
-      "maxScore": number,
-      "scoreAwarded": number,
-      "examinerExpectation": "What the examiner expected to see for this criteria",
-      "userPerformance": "What the student actually provided for this criteria",
-      "marksLostReason": "Specific reason marks were lost for this criteria"
-    }
-  ],
-  "cognitiveAnalysis": {
-    "structure": number (0-10, how well structured was the answer),
-    "clarity": number (0-10, how clear and easy to understand),
-    "conceptDepth": number (0-10, depth of understanding shown),
-    "blankRisk": number (0-100, percentage of missing/weak content)
-  },
-  "missingPoints": [
-    "Key point 1 that was missing or insufficiently covered",
-    "Key point 2 that was missing or insufficiently covered"
-  ],
-  "strongPoints": [
-    "What the student did well - point 1",
-    "What the student did well - point 2"
-  ],
-  "modelAnswer": "Full model answer as it should be structured",
-  "examinerComment": "Overall personalized comment on the answer",
-  "studyPlan": {
-    "focusAreas": [
-      "Specific area to focus on for improvement 1",
-      "Specific area to focus on for improvement 2"
-    ],
-    "actions": [
-      "Actionable step 1 to improve",
-      "Actionable step 2 to improve"
-    ],
-    "estimatedImprovement": "X/X marks improvement possible"
-  },
-  "retestPlan": {
-    "recommended": boolean,
-    "instructions": "Specific instructions for retaking this question"
-  }
-}
-
-GRADING GUIDELINES:
-- Be specific and actionable in your feedback
-- Explain WHY marks were awarded or lost
-- Provide concrete examples of what was missing
-- Suggest clear steps for improvement
-- The model answer should be comprehensive and well-structured
-- The examiner comment should be personalized and constructive
-- The study plan should be practical and achievable
-- Recommend retest if the student scored below 60% or showed significant gaps
-
-Generate detailed, constructive feedback that will help the student improve.`;
 };
 
 

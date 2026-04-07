@@ -60,7 +60,7 @@ export const callOpenRouterApi = async (
         // Switch to Gemini Pro for better math accuracy
         model: 'google/gemini-2.5-flash',
         messages,
-        temperature: 0.1, // Lower temperature for more deterministic math answers
+        temperature: 0.7, // Lower temperature for more deterministic math answers
         max_tokens: 8000, // Increased for longer responses (15+ questions)
         stream: false
       })

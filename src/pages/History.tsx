@@ -4,20 +4,24 @@ import { ChatMessage as ChatMessageType } from '../types';
 import ChatMessage from '../components/common/ChatMessage';
 import '../styles/components/History.css';
 
-interface ChatSession {
+interface ExamSession {
   id: string;
   title: string;
   timestamp: Date;
   messages: ChatMessageType[];
-  chat_type: string;
-  source: 'chat_sessions' | 'exam_sessions'; // Track where session came from
+  exam_type: 'mcq-exam' | 'theory-exam';
   score_percentage?: number;
   exam_level?: string;
   question_count?: number;
+  total_questions?: number;
+  correct_answers?: number;
+  feedback_summary?: string;
+  duration_minutes?: number;
+  difficulty?: string;
 }
 
 const History: React.FC = () => {
-  const [sessions, setSessions] = useState<ChatSession[]>([]);
+  const [sessions, setSessions] = useState<ExamSession[]>([]);
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string>('');
   const [filter, setFilter] = useState<string>('all');
@@ -38,70 +42,61 @@ const History: React.FC = () => {
     }
 
     try {
-      // Load chat_sessions (regular chat sessions)
-      let chatSessionsQuery = supabase
-        .from('chat_sessions')
-        .select('*')
-        .eq('user_id', user.id);
+      let allExamSessions: ExamSession[] = [];
 
-      if (filter !== 'all' && filter !== 'mcq-exam') {
-        chatSessionsQuery = chatSessionsQuery.eq('chat_type', filter);
-      } else if (filter === 'mcq-exam') {
-        // For MCQ exam filter, only get chat_sessions that are mcq-exam type
-        chatSessionsQuery = chatSessionsQuery.eq('chat_type', 'mcq-exam');
-      }
-
-      const { data: chatSessionsData, error: chatSessionsError } = await chatSessionsQuery.order('created_at', { ascending: false });
-
-      if (chatSessionsError) {
-        throw new Error('Error loading chat sessions: ' + chatSessionsError.message);
-      }
-
-      // Load exam_sessions (MCQ exam sessions)
-      let examSessionsQuery = supabase
+      // Load MCQ exam sessions
+      let mcqQuery = supabase
         .from('exam_sessions')
         .select('*')
         .eq('user_id', user.id)
         .eq('exam_type', 'mcq-simulator');
 
-      if (filter === 'mcq-exam' || filter === 'all') {
-        // Only load exam sessions when filter is 'mcq-exam' or 'all'
-        const { data: examSessionsData, error: examSessionsError } = await examSessionsQuery.order('created_at', { ascending: false });
-
-        if (examSessionsError) {
-          console.error('Error loading exam sessions:', examSessionsError);
-        }
-
-        // Combine and load all sessions
-        const allSessions = await Promise.all([
-          ...(chatSessionsData || []).map(loadChatSession),
-          ...(examSessionsData || []).map(loadExamSession)
-        ]);
-
-        // Type guard function to filter out null values
-        const isNotNull = <T,>(value: T | null): value is T => value !== null;
-
-        // Filter out null sessions and sort by timestamp
-        const sortedSessions = allSessions
-          .filter(isNotNull)
-          .sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime());
-
-        setSessions(sortedSessions);
-      } else {
-        // Only load chat sessions for other filters
-        const chatSessions = await Promise.all(
-          (chatSessionsData || []).map(loadChatSession)
-        );
-
-        // Type guard function to filter out null values
-        const isNotNull = <T,>(value: T | null): value is T => value !== null;
-
-        const filteredChatSessions = chatSessions
-          .filter(isNotNull)
-          .sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime());
-
-        setSessions(filteredChatSessions);
+      if (filter !== 'all' && filter !== 'mcq-exam') {
+        // If filter is not all or mcq-exam, don't load MCQ sessions
+        mcqQuery = mcqQuery.eq('exam_type', 'none'); // This will return empty
       }
+
+      const { data: mcqSessionsData, error: mcqError } = await mcqQuery.order('created_at', { ascending: false });
+
+      if (mcqError) {
+        console.error('Error loading MCQ sessions:', mcqError);
+      }
+
+      // Load Theory exam sessions
+      let theoryQuery = supabase
+        .from('exam_sessions')
+        .select('*')
+        .eq('user_id', user.id)
+        .eq('exam_type', 'theory-simulator');
+
+      if (filter !== 'all' && filter !== 'theory-exam') {
+        theoryQuery = theoryQuery.eq('exam_type', 'none');
+      }
+
+      const { data: theorySessionsData, error: theoryError } = await theoryQuery.order('created_at', { ascending: false });
+
+      if (theoryError) {
+        console.error('Error loading Theory sessions:', theoryError);
+      }
+
+      // Process MCQ sessions
+      const mcqProcessed = await Promise.all(
+        (mcqSessionsData || []).map(session => loadExamSession(session, 'mcq-exam'))
+      );
+
+      // Process Theory sessions
+      const theoryProcessed = await Promise.all(
+        (theorySessionsData || []).map(session => loadExamSession(session, 'theory-exam'))
+      );
+
+      // Combine and filter out null values
+      allExamSessions = [...mcqProcessed, ...theoryProcessed]
+        .filter((session): session is ExamSession => session !== null);
+
+      // Sort by timestamp (newest first)
+      allExamSessions.sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime());
+
+      setSessions(allExamSessions);
     } catch (error: any) {
       setErrorMessage(error.message);
       console.error('Error loading sessions:', error);
@@ -110,45 +105,9 @@ const History: React.FC = () => {
     }
   };
 
-  const loadChatSession = async (session: any): Promise<ChatSession | null> => {
+  const loadExamSession = async (session: any, examType: 'mcq-exam' | 'theory-exam'): Promise<ExamSession | null> => {
     try {
-      // Load messages for chat_session
-      const { data: msgs, error: msgError } = await supabase
-        .from('chat_messages')
-        .select('*')
-        .eq('session_id', session.id)
-        .order('created_at', { ascending: true });
-
-      if (msgError) {
-        console.error('Error loading chat messages:', msgError);
-      }
-
-      return {
-        id: session.id,
-        title: session.title,
-        timestamp: new Date(session.created_at),
-        chat_type: session.chat_type,
-        source: 'chat_sessions',
-        messages: msgs?.map(msg => ({
-          id: msg.id?.toString() || Date.now().toString(),
-          role: msg.role,
-          content: msg.content,
-          timestamp: new Date(msg.created_at),
-          chat_type: session.chat_type,
-        })) || [],
-        score_percentage: session.exam_score,
-        exam_level: session.exam_level,
-        question_count: session.exam_question_count,
-      };
-    } catch (error) {
-      console.error('Error processing chat session:', error);
-      return null;
-    }
-  };
-
-  const loadExamSession = async (session: any): Promise<ChatSession | null> => {
-    try {
-      // Load messages for exam_session
+      // Load messages for exam_session from exam_messages table
       const { data: msgs, error: msgError } = await supabase
         .from('exam_messages')
         .select('*')
@@ -159,22 +118,51 @@ const History: React.FC = () => {
         console.error('Error loading exam messages:', msgError);
       }
 
+      // Load feedback if available from exam_feedback table
+      const { data: feedback, error: feedbackError } = await supabase
+        .from('exam_feedback')
+        .select('*')
+        .eq('exam_session_id', session.id)
+        .single();
+
+      if (feedbackError && feedbackError.code !== 'PGRST116') {
+        console.error('Error loading feedback:', feedbackError);
+      }
+
+      // Format messages with proper structure for display
+      const formattedMessages = (msgs || []).map(msg => ({
+        id: msg.id?.toString() || Date.now().toString(),
+        role: msg.role,
+        content: msg.content,
+        timestamp: new Date(msg.created_at),
+        chat_type: examType,
+      }));
+
+      // If there's feedback, add it as a system message
+      if (feedback && feedback.feedback_text) {
+        formattedMessages.push({
+          id: `feedback-${session.id}`,
+          role: 'assistant',
+          content: `📊 **Exam Feedback**\n\nScore: ${feedback.score_percentage || session.score_percentage}%\n\n${feedback.feedback_text}`,
+          timestamp: new Date(session.created_at),
+          chat_type: examType,
+        });
+      }
+
       return {
         id: session.id,
-        title: session.title,
+        title: session.title || `${examType === 'mcq-exam' ? 'MCQ Exam' : 'Theory Exam'} - ${new Date(session.created_at).toLocaleDateString()}`,
         timestamp: new Date(session.created_at),
-        chat_type: 'mcq-exam',
-        source: 'exam_sessions',
-        messages: msgs?.map(msg => ({
-          id: msg.id?.toString() || Date.now().toString(),
-          role: msg.role,
-          content: msg.content,
-          timestamp: new Date(msg.created_at),
-          chat_type: 'mcq-exam',
-        })) || [],
-        score_percentage: session.score_percentage,
-        exam_level: session.exam_level,
+        exam_type: examType,
+        messages: formattedMessages,
+        score_percentage: session.score_percentage || feedback?.score_percentage,
+        exam_level: session.exam_level || session.difficulty,
         question_count: session.question_count,
+        total_questions: session.total_questions || session.question_count,
+        correct_answers: session.correct_answers,
+        feedback_summary: feedback?.feedback_text,
+        duration_minutes: session.duration_minutes,
+        difficulty: session.difficulty,
       };
     } catch (error) {
       console.error('Error processing exam session:', error);
@@ -186,56 +174,42 @@ const History: React.FC = () => {
     setSelectedSessionId(sessionId);
   };
 
-  const getChatTypeIcon = (chatType: string) => {
-    switch (chatType) {
-      case 'confusion-solver':
-        return '🧠';
-      case 'socratic-tutor':
-        return '🏛️';
-      case 'math-explainer':
-        return '➗';
-      case 'adaptive-tutor':
-        return '🔬';
-      case 'idd-guide':
-        return '🗺️';
-      case 'pro-mentor':
-        return '🎓';
-      case 'bb-preneur':
-        return '💼';
+  const getExamTypeIcon = (examType: string) => {
+    switch (examType) {
       case 'mcq-exam':
         return '📝';
       case 'theory-exam':
         return '📘';
-      case 'document-question-extractor':
-        return '📚';
       default:
-        return '💬';
+        return '📋';
     }
   };
 
-  const getChatTypeName = (chatType: string) => {
-    switch (chatType) {
-      case 'confusion-solver':
-        return 'Confusion Solver';
-      case 'socratic-tutor':
-        return 'Socratic Tutor';
-      case 'math-explainer':
-        return 'Math Explainer';
-      case 'adaptive-tutor':
-        return 'Adaptive Tutor';
-      case 'idd-guide':
-        return 'IDD Guide';
-      case 'pro-mentor':
-        return 'Pro Mentor';
-      case 'bb-preneur':
-        return 'BB Preneur';
+  const getExamTypeName = (examType: string) => {
+    switch (examType) {
       case 'mcq-exam':
         return 'MCQ Exam Simulator';
       case 'theory-exam':
         return 'Theory Exam Simulator';
       default:
-        return chatType;
+        return examType;
     }
+  };
+
+  const getScoreColor = (score: number | undefined) => {
+    if (score === undefined) return 'score-unknown';
+    if (score >= 80) return 'score-excellent';
+    if (score >= 70) return 'score-pass';
+    if (score >= 50) return 'score-average';
+    return 'score-fail';
+  };
+
+  const getScoreLabel = (score: number | undefined) => {
+    if (score === undefined) return 'Not graded';
+    if (score >= 80) return 'Excellent';
+    if (score >= 70) return 'Pass';
+    if (score >= 50) return 'Needs Improvement';
+    return 'Needs Significant Improvement';
   };
 
   const selectedSession = sessions.find(session => session.id === selectedSessionId);
@@ -243,16 +217,16 @@ const History: React.FC = () => {
   // Count sessions by type
   const sessionCounts = {
     all: sessions.length,
-    'confusion-solver': sessions.filter(s => s.chat_type === 'confusion-solver').length,
-    'socratic-tutor': sessions.filter(s => s.chat_type === 'socratic-tutor').length,
-    'math-explainer': sessions.filter(s => s.chat_type === 'math-explainer').length,
-    'adaptive-tutor': sessions.filter(s => s.chat_type === 'adaptive-tutor').length,
-    'idd-guide': sessions.filter(s => s.chat_type === 'idd-guide').length,
-    'pro-mentor': sessions.filter(s => s.chat_type === 'pro-mentor').length,
-    'bb-preneur': sessions.filter(s => s.chat_type === 'bb-preneur').length,
-    'mcq-exam': sessions.filter(s => s.chat_type === 'mcq-exam').length,
-    'theory-exam': sessions.filter(s => s.chat_type === 'theory-exam').length,
+    'mcq-exam': sessions.filter(s => s.exam_type === 'mcq-exam').length,
+    'theory-exam': sessions.filter(s => s.exam_type === 'theory-exam').length,
   };
+
+  // Calculate average scores
+  const mcqScores = sessions.filter(s => s.exam_type === 'mcq-exam' && s.score_percentage !== undefined).map(s => s.score_percentage!);
+  const theoryScores = sessions.filter(s => s.exam_type === 'theory-exam' && s.score_percentage !== undefined).map(s => s.score_percentage!);
+  
+  const avgMcqScore = mcqScores.length > 0 ? (mcqScores.reduce((a, b) => a + b, 0) / mcqScores.length).toFixed(1) : 'N/A';
+  const avgTheoryScore = theoryScores.length > 0 ? (theoryScores.reduce((a, b) => a + b, 0) / theoryScores.length).toFixed(1) : 'N/A';
 
   return (
     <div className="history-wrapper">
@@ -262,40 +236,54 @@ const History: React.FC = () => {
           <span>{errorMessage}</span>
         </div>
       )}
-      <h1 className="history-title">Chat History</h1>
+      
+      <div className="history-header">
+        <h1 className="history-title">📊 Exam History</h1>
+        <p className="history-subtitle">Review your past exam attempts, scores, and feedback</p>
+      </div>
       
       {/* Filter controls */}
       <div className="history-filters">
-        <label>Filter by chat type: </label>
-        <select 
-          value={filter} 
-          onChange={(e) => setFilter(e.target.value)}
-          className="filter-select"
-        >
-          <option value="all">All Chats ({sessionCounts.all})</option>
-          <option value="confusion-solver">Confusion Solver ({sessionCounts['confusion-solver']})</option>
-          <option value="socratic-tutor">Socratic Tutor ({sessionCounts['socratic-tutor']})</option>
-          <option value="math-explainer">Math Explainer ({sessionCounts['math-explainer']})</option>
-          <option value="adaptive-tutor">Adaptive Tutor ({sessionCounts['adaptive-tutor']})</option>
-          <option value="idd-guide">IDD Guide ({sessionCounts['idd-guide']})</option>
-          <option value="pro-mentor">Pro Mentor ({sessionCounts['pro-mentor']})</option>
-          <option value="bb-preneur">BB Preneur ({sessionCounts['bb-preneur']})</option>
-          <option value="mcq-exam">MCQ Exam Simulator ({sessionCounts['mcq-exam']})</option>
-          <option value="theory-exam">Theory Exam Simulator ({sessionCounts['theory-exam']})</option>
-        </select>
+        <div className="filter-buttons">
+          <button 
+            className={`filter-btn ${filter === 'all' ? 'active' : ''}`}
+            onClick={() => setFilter('all')}
+          >
+            All Exams ({sessionCounts.all})
+          </button>
+          <button 
+            className={`filter-btn mcq ${filter === 'mcq-exam' ? 'active' : ''}`}
+            onClick={() => setFilter('mcq-exam')}
+          >
+            📝 MCQ Exams ({sessionCounts['mcq-exam']})
+          </button>
+          <button 
+            className={`filter-btn theory ${filter === 'theory-exam' ? 'active' : ''}`}
+            onClick={() => setFilter('theory-exam')}
+          >
+            📘 Theory Exams ({sessionCounts['theory-exam']})
+          </button>
+        </div>
       </div>
 
       {loading ? (
         <div className="loading-container">
           <div className="loading-spinner"></div>
-          <p>Loading sessions...</p>
+          <p>Loading your exam history...</p>
         </div>
       ) : (
         <div className="history-container">
           <div className="session-list">
-            <h2>Sessions ({sessions.length})</h2>
+            <div className="session-list-header">
+              <h2>Your Exam Sessions</h2>
+              <span className="session-count">{sessions.length} total</span>
+            </div>
             {sessions.length === 0 ? (
-              <p className="no-sessions">No chat sessions found.</p>
+              <div className="no-sessions">
+                <div className="no-sessions-icon">📭</div>
+                <p>No exam sessions found.</p>
+                <p className="no-sessions-hint">Complete an exam to see your history here.</p>
+              </div>
             ) : (
               <ul>
                 {sessions.map(session => (
@@ -305,27 +293,31 @@ const History: React.FC = () => {
                     onClick={() => handleSelectSession(session.id)}
                   >
                     <div className="session-header">
-                      <span className="chat-type-icon">
-                        {getChatTypeIcon(session.chat_type)}
+                      <span className="exam-type-icon">
+                        {getExamTypeIcon(session.exam_type)}
                       </span>
                       <div className="session-title">
                         {session.title}
-                        {session.source === 'exam_sessions' && session.score_percentage !== undefined && (
-                          <span className={`session-score ${session.score_percentage >= 70 ? 'score-pass' : 'score-fail'}`}>
-                            {session.score_percentage}%
-                          </span>
-                        )}
                       </div>
                     </div>
                     <div className="session-details">
-                      <span className="chat-type-name">
-                        {getChatTypeName(session.chat_type)}
-                        {session.exam_level && (
-                          <span className="exam-level"> • {session.exam_level}</span>
+                      <span className="exam-type-name">
+                        {getExamTypeName(session.exam_type)}
+                        {session.difficulty && (
+                          <span className={`exam-difficulty ${session.difficulty}`}>
+                            • {session.difficulty}
+                          </span>
                         )}
                       </span>
-                      <div className="session-timestamp">
-                        {session.timestamp.toLocaleDateString()} • {session.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      <div className="session-score-info">
+                        {session.score_percentage !== undefined && (
+                          <span className={`session-score ${getScoreColor(session.score_percentage)}`}>
+                            {session.score_percentage}%
+                          </span>
+                        )}
+                        <span className="session-timestamp">
+                          {session.timestamp.toLocaleDateString()} • {session.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        </span>
                       </div>
                     </div>
                   </li>
@@ -333,34 +325,66 @@ const History: React.FC = () => {
               </ul>
             )}
           </div>
+          
           <div className="session-messages">
             {selectedSession ? (
               <>
-                <div className="session-header">
-                  <span className="chat-type-icon">
-                    {getChatTypeIcon(selectedSession.chat_type)}
-                  </span>
-                  <h2>{selectedSession.title}</h2>
-                  <span className="chat-type-badge">
-                    {getChatTypeName(selectedSession.chat_type)}
-                    {selectedSession.exam_level && (
-                      <span className="exam-level"> • {selectedSession.exam_level}</span>
-                    )}
-                  </span>
+                <div className="session-messages-header">
+                  <div className="session-header-info">
+                    <span className="exam-type-icon-large">
+                      {getExamTypeIcon(selectedSession.exam_type)}
+                    </span>
+                    <div>
+                      <h2>{selectedSession.title}</h2>
+                      <div className="session-meta">
+                        <span className="exam-type-badge">
+                          {getExamTypeName(selectedSession.exam_type)}
+                        </span>
+                        {selectedSession.difficulty && (
+                          <span className={`difficulty-badge ${selectedSession.difficulty}`}>
+                            {selectedSession.difficulty}
+                          </span>
+                        )}
+                        {selectedSession.question_count && (
+                          <span className="question-count-badge">
+                            📊 {selectedSession.question_count} questions
+                          </span>
+                        )}
+                        {selectedSession.duration_minutes && (
+                          <span className="duration-badge">
+                            ⏱️ {selectedSession.duration_minutes} min
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                  
                   {selectedSession.score_percentage !== undefined && (
-                    <div className="session-score-display">
-                      Score: <span className={`score-value ${selectedSession.score_percentage >= 70 ? 'score-pass' : 'score-fail'}`}>
-                        {selectedSession.score_percentage}%
-                      </span>
+                    <div className="score-summary-card">
+                      <div className="score-circle">
+                        <div className="score-percentage">{selectedSession.score_percentage}%</div>
+                        <div className="score-label">{getScoreLabel(selectedSession.score_percentage)}</div>
+                      </div>
+                      <div className="score-details">
+                        <div className="score-detail-item">
+                          <span className="detail-label">Correct Answers:</span>
+                          <span className="detail-value">{selectedSession.correct_answers || Math.round((selectedSession.score_percentage / 100) * (selectedSession.question_count || 0))} / {selectedSession.question_count}</span>
+                        </div>
+                        <div className="score-detail-item">
+                          <span className="detail-label">Exam Level:</span>
+                          <span className="detail-value">{selectedSession.exam_level || selectedSession.difficulty || 'Standard'}</span>
+                        </div>
+                      </div>
                     </div>
                   )}
                 </div>
+                
                 <div className="messages-container">
                   {selectedSession.messages.length === 0 ? (
                     <p className="no-messages">No messages in this session.</p>
                   ) : (
-                    selectedSession.messages.map(message => (
-                      <ChatMessage key={message.id} message={message} />
+                    selectedSession.messages.map((message, index) => (
+                      <ChatMessage key={`${selectedSession.id}-msg-${index}`} message={message} />
                     ))
                   )}
                 </div>
@@ -368,43 +392,16 @@ const History: React.FC = () => {
             ) : (
               <div className="no-session-selected">
                 <div className="welcome-message">
-                  <h3>Welcome to History</h3>
-                  <p>Select a session to view its messages.</p>
+                  <div className="welcome-icon">📊</div>
+                  <h3>Select an Exam Session</h3>
+                  <p>Choose an exam from the list to view your performance, feedback, and detailed answers.</p>
                 </div>
                 <div className="session-stats">
-                  <h4>Session Statistics</h4>
+                  <h4>Performance Summary</h4>
                   <div className="stats-grid">
                     <div className="stat-item">
                       <span className="stat-value">{sessionCounts.all}</span>
-                      <span className="stat-label">Total Sessions</span>
-                    </div>
-                    <div className="stat-item">
-                      <span className="stat-value">{sessionCounts['confusion-solver']}</span>
-                      <span className="stat-label">Confusion Solver</span>
-                    </div>
-                    <div className="stat-item">
-                      <span className="stat-value">{sessionCounts['socratic-tutor']}</span>
-                      <span className="stat-label">Socratic Tutor</span>
-                    </div>
-                    <div className="stat-item">
-                      <span className="stat-value">{sessionCounts['math-explainer']}</span>
-                      <span className="stat-label">Math Explainer</span>
-                    </div>
-                    <div className="stat-item">
-                      <span className="stat-value">{sessionCounts['adaptive-tutor']}</span>
-                      <span className="stat-label">Adaptive Tutor</span>
-                    </div>
-                    <div className="stat-item">
-                      <span className="stat-value">{sessionCounts['idd-guide']}</span>
-                      <span className="stat-label">IDD Guide</span>
-                    </div>
-                    <div className="stat-item">
-                      <span className="stat-value">{sessionCounts['pro-mentor']}</span>
-                      <span className="stat-label">Pro Mentor</span>
-                    </div>
-                    <div className="stat-item">
-                      <span className="stat-value">{sessionCounts['bb-preneur']}</span>
-                      <span className="stat-label">BB Preneur</span>
+                      <span className="stat-label">Total Exams</span>
                     </div>
                     <div className="stat-item">
                       <span className="stat-value">{sessionCounts['mcq-exam']}</span>
@@ -413,6 +410,18 @@ const History: React.FC = () => {
                     <div className="stat-item">
                       <span className="stat-value">{sessionCounts['theory-exam']}</span>
                       <span className="stat-label">Theory Exams</span>
+                    </div>
+                    <div className="stat-item">
+                      <span className="stat-value">{avgMcqScore}%</span>
+                      <span className="stat-label">Avg MCQ Score</span>
+                    </div>
+                    <div className="stat-item">
+                      <span className="stat-value">{avgTheoryScore}%</span>
+                      <span className="stat-label">Avg Theory Score</span>
+                    </div>
+                    <div className="stat-item">
+                      <span className="stat-value">{sessions.filter(s => s.score_percentage && s.score_percentage >= 70).length}</span>
+                      <span className="stat-label">Passed Exams</span>
                     </div>
                   </div>
                 </div>

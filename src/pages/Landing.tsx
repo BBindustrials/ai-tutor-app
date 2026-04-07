@@ -8,7 +8,8 @@ import {
   GraduationCap, Briefcase, Smartphone, Globe, Sparkles,
   ArrowRight, Star, ChevronRight, PlayCircle, Video, X, Menu,
   AlertTriangle, Battery, WifiOff, Timer, Lightbulb, FileQuestion,
-  Calculator, Microscope, Scale, PenTool
+  Calculator, Microscope, Scale, PenTool, Crown, GitBranch,
+  Layers, LineChart
 } from "lucide-react";
 import './Landing.css';
 
@@ -40,15 +41,15 @@ const getYouTubeThumbnailUrl = (videoId: string, quality = "hqdefault") => {
   return `https://img.youtube.com/vi/${videoId}/${quality}.jpg`;
 };
 
-// Nigerian University Exam Types (refined for ICP - removed professional certifications)
+// Nigerian University Exam Types (Undergraduate & Postgraduate)
 const supportedExams = [
-  { icon: <Calculator />, title: "CBT Semester Exams", desc: "Computer-Based Tests, MCQs, multiple choice questions" },
+  { icon: <Calculator />, title: "CBT Semester Exams", desc: "Computer-Based Tests, MCQs, for Undergraduates" },
   { icon: <PenTool />, title: "Theory & Essay Exams", desc: "Long-form answers, case studies, application questions" },
   { icon: <Scale />, title: "Departmental Tests", desc: "Continuous assessment, quizzes, mid-semester exams" },
-  { icon: <BookOpen />, title: "Post-UTME & JAMB", desc: "University entrance exams, screening tests" },
+  { icon: <Crown />, title: "Postgraduate Exams", desc: "Advanced coursework, comprehensive exams, proposals" },
 ];
 
-// Core Features - Reframed for ICP pain points
+// Core Features - Reframed for both Undergraduate & Postgraduate pain points
 const coreFeatures = [
   {
     icon: <Brain />,
@@ -69,7 +70,7 @@ const coreFeatures = [
     color: "var(--primary-purple)",
     youtubeId: YOUTUBE_VIDEOS.AI_EXPLANATIONS,
     benefits: [
-      "See exactly how your lecturer thinks",
+      "See exactly how your lecturer/supervisor thinks",
       "Learn common mistake patterns",
       "Understand marking rubrics clearly"
     ]
@@ -77,7 +78,7 @@ const coreFeatures = [
   {
     icon: <BarChart3 />,
     title: "Know What You Don't Know",
-    description: "Forget bulky notes without direction. Our AI identifies the exact topics where you're weak, so you focus only on what matters in your remaining days. Stop wasting time on what you already know.",
+    description: "Forget bulky notes without direction. Our AI identifies the exact topics where you're weak, so you focus only on what matters in your remaining hours. Stop wasting time on what you already know.",
     color: "var(--primary-green)",
     youtubeId: YOUTUBE_VIDEOS.PERFORMANCE_ANALYTICS,
     benefits: [
@@ -88,8 +89,8 @@ const coreFeatures = [
   },
   {
     icon: <Zap />,
-    title: "What to Study When Time is Short",
-    description: "With 7 days left, you can't cover everything. Our AI prioritizes the highest-yield topics most likely to appear in your exam, based on past question patterns and syllabus weighting.",
+    title: "What to Study When Time is Critical",
+    description: "With 24 hours left, you can't cover everything. Our AI prioritizes the highest-yield topics most likely to appear in your exam, based on past question patterns and syllabus weighting.",
     color: "var(--primary-orange)",
     youtubeId: YOUTUBE_VIDEOS.ADAPTIVE_TUTOR,
     benefits: [
@@ -100,17 +101,28 @@ const coreFeatures = [
   }
 ];
 
-// Target Audience - Focused on Nigerian students (removed corporate)
+// Target Audience - Focused on Nigerian Undergraduates & Postgraduates
 const targetAudiences = [
   {
     title: "Nigerian University Students",
     icon: <GraduationCap />,
     image: UniversityImage,
     needs: [
-      "7-14 days to exams and feeling uncertain",
+      "24 hours to exams and feeling uncertain",
       "Practicing but no one to mark your answers",
       "Struggling to know what will come out",
       "Going blank during actual exams"
+    ]
+  },
+  {
+    title: "Postgraduate Students",
+    icon: <Award />,
+    image: ProfessionalImage,
+    needs: [
+      "Advanced coursework and comprehensive exams",
+      "Thesis/dissertation defense preparation",
+      "Understanding supervisor expectations",
+      "Research methodology and proposal defense"
     ]
   },
   {
@@ -122,64 +134,54 @@ const targetAudiences = [
       "Understand marking rubrics clearly",
       "Develop structured answer techniques"
     ]
-  },
-  {
-    title: "Final Year Students",
-    icon: <Award />,
-    image: ProfessionalImage,
-    needs: [
-      "Project defense preparation",
-      "Comprehensive revision",
-      "High-stakes exam confidence"
-    ]
   }
 ];
 
 // Benefits with Nigerian context
 const benefits = [
-  { icon: <Clock />, stat: "72%", desc: "Stop wasting time on wrong topics" },
+  { icon: <Clock />, stat: "10x", desc: "Faster revision" },
   { icon: <TrendingUp />, stat: "40%", desc: "Average score improvement" },
   { icon: <Target />, stat: "85%", desc: "Know exactly what to study" },
-  { icon: <Shield />, stat: "78%", desc: "Less anxiety entering exam hall" }
+  { icon: <Shield />, stat: "3x", desc: "Improved confidence" }
 ];
 
-// How It Works - Reframed for last-minute prep
+// How It Works - Reframed for 24-hour prep
 const workflowSteps = [
   { number: "01", title: "Take Your Diagnostic Simulation", desc: "See exactly where you stand in 30 minutes. Get your readiness score and identify knowledge gaps immediately." },
-  { number: "02", title: "Get Your Personalized Focus Areas", desc: "Our AI shows you the 3-5 topics that will make the biggest difference in your score with limited time left." },
-  { number: "03", title: "Master Lecturer Expectations", desc: "Practice with real exam conditions and get detailed feedback on how your lecturer would grade your responses." },
+  { number: "02", title: "Get Your Personalized Focus Areas", desc: "Our AI shows you the 3-5 topics that will make the biggest difference in your score with the time you have left." },
+  { number: "03", title: "Master Examiner Expectations", desc: "Practice with real exam conditions and get detailed feedback on how your lecturer or supervisor would grade your responses." },
   { number: "04", title: "Walk Into Your Exam Confident", desc: "When you've simulated the real thing multiple times, the actual exam feels like just another practice session." }
 ];
 
-// Testimonials - Nigerian-focused
+// Testimonials - Nigerian-focused (Undergraduate & Postgraduate)
 const testimonials = [
   {
-    quote: "I had 10 days to my 300-level exams and felt completely lost. The bulky notes were overwhelming, and I kept forgetting what I studied. BB EDTECH AI showed me exactly what would likely come out. When I sat for the exam, it felt like just another simulation.",
+    quote: "I had less than 24 hours to my 300-level exams and felt completely lost. BB EDTECH AI showed me exactly what would likely come out. When I sat for the exam, it felt like just another simulation.",
     author: "Tolu A.",
     role: "300L Computer Science, UNILAG",
     score: "Highest grade in 3 years"
   },
   {
-    quote: "My friends and I were studying together but we were all guessing. No one had a marking scheme. The AI pointed out patterns in my mistakes I never noticed. I went from panic to confidence in one week.",
+    quote: "As a postgraduate student preparing for my comprehensive exams, I was overwhelmed. The AI's detailed feedback on my practice answers helped me understand what my supervisors were looking for.",
+    author: "Dr. Emeka O.",
+    role: "PhD Candidate, UI",
+    score: "Passed with distinction"
+  },
+  {
+    quote: "My friends and I were studying together but we were all guessing. The AI pointed out patterns in my mistakes I never noticed. I went from panic to confidence in hours.",
     author: "Chioma O.",
     role: "Final Year, UNN",
     score: "Graduated with First Class"
   },
   {
-    quote: "I was studying past questions but getting no feedback. The AI's explanation engine showed me why my answers were wrong and how to structure them better. Game changer for my GPA.",
-    author: "Adaeze E.",
-    role: "200L Medicine, OAU",
-    score: "Improved from 3.2 to 4.1 CGPA"
-  },
-  {
     quote: "The real exam simulation prepared me for the pressure. When I sat for the actual exam, it felt like just another practice session. No more going blank under pressure.",
     author: "Oluwatosin B.",
-    role: "400L Engineering, FUTA",
+    role: "MSc Engineering, FUTA",
     score: "Graduated with distinction"
   }
 ];
 
-// Nigerian Universities List (kept but will be commented out in render)
+// Nigerian Universities List
 const nigerianUniversities = [
   "UNILAG", "UNN", "OAU", "UI", "FUTA", "Covenant", "LASU", "UNIBEN", "ABU", "UNIMAID"
 ];
@@ -217,7 +219,7 @@ export default function LandingPage() {
   const [videoTitle, setVideoTitle] = useState("");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [currentFeatureIndex, setCurrentFeatureIndex] = useState(0);
-  const [examDaysLeft, setExamDaysLeft] = useState(7); // Default to 7 days
+  const [examHoursLeft, setExamHoursLeft] = useState(24); // Changed to 24 hours
 
   // Navigation handlers
   const handleGetStarted = () => navigate('/signup');
@@ -308,12 +310,12 @@ export default function LandingPage() {
   const [workflowRef, workflowVisible] = useScrollAnimation(0.3);
   const [testimonialsRef, testimonialsVisible] = useScrollAnimation(0.3);
 
-  // Readiness Check Questions
+  // Readiness Check Questions (Updated for both levels)
   const readinessQuestions = [
     "I've studied but can't tell what will come out",
     "I practice but have no one to mark my answers",
     "I go blank under pressure in exams",
-    "I have less than 2 weeks but too much to cover",
+    "I have less than 24 hours but too much to cover",
     "I struggle with calculation/application questions"
   ];
   
@@ -439,32 +441,36 @@ export default function LandingPage() {
         )}
       </header>
 
-      {/* Hero Section - Reframed with new headline */}
+      {/* Hero Section - UPDATED with 24-hour urgency */}
       <section
         ref={heroRef}
         className={`hero-section ${heroVisible ? "fade-in" : "fade-hidden"}`}
       >
         <div className="hero-container">
           <div className="hero-content">
+            {/* SUPER-TEXT: Are you ready? */}
             <div className="hero-badge urgent-badge">
               <AlertTriangle size={16} />
-              <span>⚠️ Exam in 7-14 days? This is for you</span>
+              <span>24 Hours Left - Are You Ready?</span>
             </div>
             
+            {/* HERO TEXT: Exam in 24 hours? Test yourself the way your lecturer will score you. */}
             <h1 className="hero-title">
-              Stop Guessing What to Read.
-              <span className="gradient-text"> Prepare Exactly the Way Your Lecturer Will Mark.</span>
+              Exam in <span className="highlight-text">24 hours</span>?
+              <span className="gradient-text"> Test yourself the way your lecturer will score you.</span>
             </h1>
             
+            {/* SUBTEXT: Updated for 24-hour urgency */}
             <p className="hero-description"> 
-              You've read your notes. You've done past questions. But you're still not sure if you're ready.
-              Get AI-powered exam simulation that tells you exactly where you stand—and what you need to focus on before exam day.
+              You've read your notes. You've done past questions. But you're not sure if you're ready. 
+              Let our AI simulate your exam, mark your answers like a lecturer, and tell you the exact 
+              places you may lose marks—<strong>before you even enter the hall</strong>.
             </p>
             
-            {/* Urgency Timer */}
+            {/* Urgency Timer - Updated to 24 hours */}
             <div className="urgency-timer">
               <Timer size={20} />
-              <span>⏳ Most students waste their last 72 hours on the wrong material. Don't be one of them.</span>
+              <span>⏳ Stop wasting your last 24 hours cramming everything. Be smarter than your peers!</span>
             </div>
             
             <div className="hero-stats">
@@ -479,7 +485,7 @@ export default function LandingPage() {
             
             <div className="hero-actions">
               <button className="cta-primary" onClick={handleGetStarted}>
-                Get Started Now
+                Start Your 24-Hour Plan Now 🚀
               </button>
               <button className="cta-secondary" onClick={handleProductTour}>
                 <Video size={20} />
@@ -498,19 +504,9 @@ export default function LandingPage() {
               </div>
               <div className="trust-item">
                 <Shield size={16} />
-                <span>Resume after power interruption</span>
+                <span>Resume after interruption</span>
               </div>
             </div>
-            
-            {/* University Proof - Commented out as requested */}
-            {/* <div className="university-proof">
-              <p>Trusted by students at:</p>
-              <div className="university-list">
-                {nigerianUniversities.map((uni, i) => (
-                  <span key={i} className="uni-badge">{uni}</span>
-                ))}
-              </div>
-            </div> */}
           </div>
           
           <div className="hero-visual">
@@ -562,16 +558,16 @@ export default function LandingPage() {
             {readinessCount >= 3 && (
               <div className="readiness-warning">
                 <AlertTriangle size={20} />
-                <span>You need structured simulation before exam day. Less than 2 weeks is enough—if you focus on the right things.</span>
+                <span>You need structured simulation before exam day. 24 hours is enough—if you focus on the right things.</span>
                 <button className="readiness-cta" onClick={handleGetStarted}>
-                  See Your Personalized Plan
+                  Get Your 24-Hour Plan
                 </button>
               </div>
             )}
             {readinessCount > 0 && readinessCount < 3 && (
               <div className="readiness-info">
                 <Lightbulb size={20} />
-                <span>You're on the right track. Let us help you close the remaining gaps.</span>
+                <span>You're on the right track. Let us help you close the remaining gaps in the next 24 hours.</span>
                 <button className="readiness-cta secondary" onClick={handleGetStarted}>
                   Start Your Diagnostic
                 </button>
@@ -581,13 +577,13 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Supported Exams Section - Updated for Nigerian Undergraduates */}
+      {/* Supported Exams Section - Updated for Nigerian Undergraduates & Postgraduates */}
       <section id="exams" className="exams-section">
         <div className="container">
           <div className="section-header">
-            <h2 className="section-title">Exam Types Nigerian Undergraduates Face</h2>
+            <h2 className="section-title">Exam Types for Undergraduates & Postgraduates</h2>
             <p className="section-subtitle">
-              From CBT to theory papers—we simulate them all
+              Practice the exam formats most relevant to your academic journey.
             </p>
           </div>
           
@@ -614,9 +610,9 @@ export default function LandingPage() {
       >
         <div className="container">
           <div className="section-header">
-            <h2 className="section-title">How We Transform Your Last-Minute Prep</h2>
+            <h2 className="section-title">How We Transform Your Critical Last-Minute Prep</h2>
             <p className="section-subtitle">
-              Stop guessing. Start knowing.
+              Stop guessing. Start knowing. In just 24 hours.
             </p>
           </div>
           
@@ -689,7 +685,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Who It's For - Focused on Nigerian students */}
+      {/* Who It's For - Focused on Nigerian students (Undergraduate & Postgraduate) */}
       <section
         id="who-its-for"
         ref={audienceRef}
@@ -699,7 +695,7 @@ export default function LandingPage() {
           <div className="section-header">
             <h2 className="section-title">Designed for Nigerian Students Who Want Results</h2>
             <p className="section-subtitle">
-              If any of this sounds like you, you're in the right place
+              From 100-level to PhD — we've got you covered
             </p>
           </div>
           
@@ -776,17 +772,17 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* 7-Day Last-Minute Prep Plan */}
+      {/* 24-Hour Last-Minute Prep Plan - UPDATED */}
       <section className="last-minute-plan">
         <div className="container">
           <div className="plan-header">
-            <h2>What to Do When You Have 7 Days Left</h2>
-            <p>No more cramming. No more going blank. A structured plan for your last week.</p>
+            <h2>What to Do When You Have <span className="highlight-text">24 Hours Left</span></h2>
+            <p>No more cramming. No more going blank. A structured plan for your final day.</p>
           </div>
           
           <div className="plan-grid">
             <div className="plan-day">
-              <div className="day-number">Day 1-2</div>
+              <div className="day-number">Hour 1-3</div>
               <div className="day-content">
                 <h4>Take Diagnostic AI Exam</h4>
                 <ul>
@@ -798,7 +794,7 @@ export default function LandingPage() {
             </div>
             <ArrowRight className="plan-arrow" size={32} />
             <div className="plan-day">
-              <div className="day-number">Day 3-4</div>
+              <div className="day-number">Hour 4-12</div>
               <div className="day-content">
                 <h4>Focus on Weak Areas</h4>
                 <ul>
@@ -810,7 +806,7 @@ export default function LandingPage() {
             </div>
             <ArrowRight className="plan-arrow" size={32} />
             <div className="plan-day">
-              <div className="day-number">Day 5-6</div>
+              <div className="day-number">Hour 13-20</div>
               <div className="day-content">
                 <h4>Take Second Simulation</h4>
                 <ul>
@@ -822,7 +818,7 @@ export default function LandingPage() {
             </div>
             <ArrowRight className="plan-arrow" size={32} />
             <div className="plan-day highlight">
-              <div className="day-number">Day 7</div>
+              <div className="day-number">Final 4 Hours</div>
               <div className="day-content">
                 <h4>Confidence Review</h4>
                 <ul>
@@ -846,7 +842,7 @@ export default function LandingPage() {
           <div className="section-header">
             <h2 className="section-title">Your Path to Exam Confidence</h2>
             <p className="section-subtitle">
-              Four steps from uncertainty to certainty
+              Four steps from uncertainty to certainty — in just 24 hours
             </p>
           </div>
           
@@ -869,7 +865,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Testimonials - Nigerian-focused */}
+      {/* Testimonials - Nigerian-focused (Undergraduate & Postgraduate) */}
       <section
         id="testimonials"
         ref={testimonialsRef}
@@ -879,7 +875,7 @@ export default function LandingPage() {
           <div className="section-header">
             <h2 className="section-title">From Panic to Confidence</h2>
             <p className="section-subtitle">
-              Real results from Nigerian students
+              Real results from Nigerian undergraduates and postgraduates
             </p>
           </div>
           
@@ -920,18 +916,18 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Final CTA - Urgent */}
+      {/* Final CTA - Urgent 24-Hour */}
       <section className="final-cta">
         <div className="container">
           <div className="cta-content">
-            <h2 className="cta-title">Your Exam is Days Away. Don't Waste Another Hour Guessing.</h2>
+            <h3 className="cta-title">Your Exam is Just Hours Away. <span className="highlight-text">Every Minute Counts.</span></h3>
             <p className="cta-subtitle">
               In the time it takes to read this, you could have taken a 10-minute diagnostic and know exactly where you stand.
-              Stop the panic. Get clarity now.
+              Stop the panic. Get clarity now — with only 24 hours left.
             </p>
             <div className="cta-buttons">
               <button className="cta-btn-primary" onClick={handleGetStarted}>
-                Start Your Diagnostic Now
+                Start Your 24-Hour Diagnostic Now ⚡
               </button>
               <button className="cta-btn-secondary" onClick={handleProductTour}>
                 <Video size={20} />
@@ -941,15 +937,15 @@ export default function LandingPage() {
             <div className="cta-features">
               <div className="feature-item">
                 <CheckCircle size={20} />
-                <span>Know exactly what to study</span>
+                <span>Know exactly what to study in your final hours</span>
               </div>
               <div className="feature-item">
                 <CheckCircle size={20} />
-                <span>Get lecturer-level feedback</span>
+                <span>Get lecturer-level feedback instantly</span>
               </div>
               <div className="feature-item">
                 <CheckCircle size={20} />
-                <span>Walk in confident</span>
+                <span>Walk into your exam confident and prepared</span>
               </div>
             </div>
           </div>
@@ -973,7 +969,7 @@ export default function LandingPage() {
                 </div>
               </div>
               <p className="footer-tagline">
-                AI-powered exam training that bridges understanding and performance.
+                AI-powered exam training for Nigerian undergraduates and postgraduates — bridging understanding and performance.
               </p>
             </div>
             
@@ -1008,7 +1004,7 @@ export default function LandingPage() {
           </div>
           
           <div className="footer-bottom">
-            <p>© {new Date().getFullYear()} BB EDTECH<sup>AI</sup>. All rights reserved.</p>
+            <p>© {new Date().getFullYear()} BB EDTECH<sup>AI</sup>. All rights reserved. Empowering Nigerian students from undergraduate to postgraduate.</p>
           </div>
         </div>
       </footer>

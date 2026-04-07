@@ -3,7 +3,7 @@
 import React, {useState, useEffect, useCallback, useRef} from 'react';
 import {callOpenRouterApi} from '../../services/openrouterApi';
 import {UserProfile, ChatMessage as ChatMessageType} from '../../types';
-import {getMCQExamPrompt} from '../../utils/prompts';
+import {getMCQExamPromptWithCourseData} from '../../utils/prompts';
 import {supabase} from '../../services/supabase';
 import ChatMessage from '../common/ChatMessage';
 import InputField from '../common/InputField';
@@ -82,21 +82,18 @@ interface ExamConfig {
   duration: number;
   showConfidenceCheck: boolean;
   
-  secondary?: {
-    class: string;
-    subject: string;
-    topics: string[];
-    keywords: string[];
-    examBody?: string[];
-  };
-  
-  university?: {
-    fieldOfStudy: string;
-    level: 'Undergraduate' | 'Postgraduate' | 'Researcher';
-    course: string;
-    topics: string[];
-    keywords: string[];
-  };
+  // Simplified for registered courses
+  fieldOfStudy: string;
+  level: string;
+  examConfidence: 'Low' | 'Medium' | 'High';
+}
+
+interface RegisteredCourse {
+  id: string;
+  course_name: string;
+  course_code: string;
+  syllabus: string;
+  lecturer_keywords: string[];
 }
 
 interface MCQExamSimulatorProps {
@@ -105,10 +102,6 @@ interface MCQExamSimulatorProps {
 }
 
 // Utility functions
-const parseCommaSeparated = (value: string): string[] => {
-  return value.split(',').map(item => item.trim()).filter(item => item.length > 0);
-};
-
 const parseNumberInput = (value: string, max: number, defaultValue: number): number => {
   if (value === '') return defaultValue;
   const num = parseInt(value);
@@ -153,28 +146,25 @@ const MCQExamSimulator: React.FC<MCQExamSimulatorProps> = ({userProfile, session
   const [searchQuery, setSearchQuery] = useState('');
   const [showCorrectAnswers, setShowCorrectAnswers] = useState(false);
   
-  // Exam configuration states
-  const [configStep, setConfigStep] = useState<'level' | 'details'>('level');
+  // Registered courses state
+  const [registeredCourses, setRegisteredCourses] = useState<RegisteredCourse[]>([]);
+  const [selectedCourse, setSelectedCourse] = useState<RegisteredCourse | null>(null);
+  const [loadingCourses, setLoadingCourses] = useState(false);
+  
+  // Exam configuration states - simplified (removed level selection)
   const [examConfig, setExamConfig] = useState<ExamConfig>({
-    examLevel: 'secondary',
+    examLevel: 'university',
     questionCount: 10,
     duration: 10,
     showConfidenceCheck: true,
-    secondary: {
-      class: '',
-      subject: '',
-      topics: [],
-      keywords: [],
-      examBody: []
-    }
+    fieldOfStudy: '',
+    level: 'Undergraduate',
+    examConfidence: 'Medium'
   });
 
   // Temporary state for number inputs
   const [tempQuestionCount, setTempQuestionCount] = useState<string>('10');
   const [tempDuration, setTempDuration] = useState<string>('10');
-  const [tempTopics, setTempTopics] = useState<string>('');
-  const [tempKeywords, setTempKeywords] = useState<string>('');
-  const [tempExamBody, setTempExamBody] = useState<string>('');
   
   // Exam-specific states
   const [examState, setExamState] = useState<ExamState | null>(null);
@@ -197,19 +187,43 @@ const MCQExamSimulator: React.FC<MCQExamSimulatorProps> = ({userProfile, session
   const timerIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const isMountedRef = useRef(true);
 
+  // Load registered courses
+  useEffect(() => {
+    loadRegisteredCourses();
+  }, []);
+
+  const loadRegisteredCourses = async () => {
+    setLoadingCourses(true);
+    try {
+      const {data: {user}, error: authError} = await supabase.auth.getUser();
+      if (authError || !user) {
+        console.log('User not authenticated');
+        return;
+      }
+
+      const {data: courses, error: coursesError} = await supabase
+        .from('courses')
+        .select('id, course_name, course_code, syllabus, lecturer_keywords')
+        .eq('user_id', user.id)
+        .order('created_at', {ascending: false});
+
+      if (coursesError) {
+        console.error('Error loading courses:', coursesError);
+        return;
+      }
+
+      setRegisteredCourses(courses || []);
+    } catch (error) {
+      console.error('Error in loadRegisteredCourses:', error);
+    } finally {
+      setLoadingCourses(false);
+    }
+  };
+
   // Sync temporary states with config
   useEffect(() => {
     setTempQuestionCount(examConfig.questionCount.toString());
     setTempDuration(examConfig.duration.toString());
-
-    if (examConfig.examLevel === 'secondary' && examConfig.secondary) {
-      setTempTopics(examConfig.secondary.topics?.join(', ') || '');
-      setTempKeywords(examConfig.secondary.keywords?.join(', ') || '');
-      setTempExamBody(examConfig.secondary.examBody?.join(', ') || '');
-    } else if (examConfig.examLevel === 'university' && examConfig.university) {
-      setTempTopics(examConfig.university.topics?.join(', ') || '');
-      setTempKeywords(examConfig.university.keywords?.join(', ') || '');
-    }
   }, [examConfig]);
 
   const scrollToBottom = () => {
@@ -269,6 +283,7 @@ const MCQExamSimulator: React.FC<MCQExamSimulatorProps> = ({userProfile, session
       
       for (const session of sessionData) {
         try {
+          // IMPORTANT: Use 'session_id' column name for exam_messages
           const {data: msgs, error: msgError} = await supabase
             .from('exam_messages')
             .select('*')
@@ -286,7 +301,7 @@ const MCQExamSimulator: React.FC<MCQExamSimulatorProps> = ({userProfile, session
               timestamp: new Date(msg.created_at),
               chat_type: 'mcq-exam',
             })) || [],
-            examLevel: session.exam_level,
+            examLevel: session.exam_level || 'university',
             config: session.config,
             exam_completed: session.exam_completed,
             exam_results: session.exam_results,
@@ -335,7 +350,7 @@ const MCQExamSimulator: React.FC<MCQExamSimulatorProps> = ({userProfile, session
       title: 'New MCQ Exam',
       timestamp: new Date(),
       messages: [],
-      examLevel: 'secondary',
+      examLevel: 'university',
       config: examConfig,
       isTemporary: true,
       exam_completed: false,
@@ -347,11 +362,11 @@ const MCQExamSimulator: React.FC<MCQExamSimulatorProps> = ({userProfile, session
       setMessages([]);
       setExamStarted(false);
       setExamState(null);
-      setConfigStep('level');
       setShowCorrectAnswers(false);
     }
   };
 
+  // IMPORTANT: Fixed column name to 'session_id' (not 'exam_session_id')
   const saveChatMessage = async (sessionId: string, role: 'user' | 'assistant', content: string) => {
     if (!sessionId || sessionId.startsWith('temp-')) return null;
 
@@ -359,7 +374,7 @@ const MCQExamSimulator: React.FC<MCQExamSimulatorProps> = ({userProfile, session
       const {data, error} = await supabase
         .from('exam_messages')
         .insert({
-          session_id: sessionId,
+          session_id: sessionId,  // Correct column name
           role,
           content,
           created_at: new Date().toISOString(),
@@ -478,19 +493,17 @@ const MCQExamSimulator: React.FC<MCQExamSimulatorProps> = ({userProfile, session
     ).length;
     const blankRisk = Math.round((blankRiskQuestions / examState.questions.length) * 100);
     
-    // Get topics from config
-    const configTopics = examConfig.examLevel === 'secondary' && examConfig.secondary?.topics?.length
-      ? examConfig.secondary.topics
-      : examConfig.examLevel === 'university' && examConfig.university?.topics?.length
-      ? examConfig.university.topics
+    // Get topics from selected course
+    const courseTopics = selectedCourse?.syllabus 
+      ? selectedCourse.syllabus.split(',').map(t => t.trim()).filter(t => t.length > 0)
       : ['General Concepts', 'Key Principles', 'Applications', 'Problem Solving'];
     
     const weakTopics: { topic: string; priority: 'HIGH' | 'MEDIUM'; missedCount: number }[] = [];
     const strongTopics: string[] = [];
     
     // Analyze topics based on answers
-    configTopics.forEach((topic, idx) => {
-      const topicQuestionCount = Math.ceil(examState.questions.length / configTopics.length);
+    courseTopics.forEach((topic, idx) => {
+      const topicQuestionCount = Math.ceil(examState.questions.length / courseTopics.length);
       const startIdx = idx * topicQuestionCount;
       const endIdx = Math.min(startIdx + topicQuestionCount, examState.questions.length);
       const topicAnswers = answers.slice(startIdx, endIdx);
@@ -644,7 +657,7 @@ const MCQExamSimulator: React.FC<MCQExamSimulatorProps> = ({userProfile, session
       }
     }, 1000);
 
-  }, [currentSessionId, examIntegrity, examConfig.duration]);
+  }, [currentSessionId, examIntegrity, examConfig.duration, selectedCourse]);
 
   useEffect(() => {
     if (examState && !examState.isComplete && timeLeft > 0) {
@@ -689,80 +702,8 @@ const MCQExamSimulator: React.FC<MCQExamSimulatorProps> = ({userProfile, session
     }
   }, [examState, timeLeft, calculateScore]);
 
-  // Navigation handlers
-  const handleLevelSelect = (level: 'secondary' | 'university') => {
-    setExamConfig(prev => {
-      const newConfig: ExamConfig = {
-        ...prev,
-        examLevel: level,
-        questionCount: level === 'secondary' ? 10 : 15,
-        duration: level === 'secondary' ? 10 : 20,
-        showConfidenceCheck: prev.showConfidenceCheck
-      };
-      
-      if (level === 'secondary') {
-        newConfig.secondary = {
-          class: prev.secondary?.class || '',
-          subject: prev.secondary?.subject || '',
-          topics: prev.secondary?.topics || [],
-          keywords: prev.secondary?.keywords || [],
-          examBody: prev.secondary?.examBody || []
-        };
-        delete newConfig.university;
-      } else {
-        newConfig.university = {
-          fieldOfStudy: prev.university?.fieldOfStudy || '',
-          level: prev.university?.level || 'Undergraduate',
-          course: prev.university?.course || '',
-          topics: prev.university?.topics || [],
-          keywords: prev.university?.keywords || []
-        };
-        delete newConfig.secondary;
-      }
-      
-      return newConfig;
-    });
-    setConfigStep('details');
-  };
-
   const handleConfigChange = (field: string, value: any) => {
-    setExamConfig(prev => {
-      const newConfig = {...prev};
-      
-      if (field.startsWith('secondary.')) {
-        const subField = field.split('.')[1];
-        if (!newConfig.secondary) {
-          newConfig.secondary = {
-            class: '',
-            subject: '',
-            topics: [],
-            keywords: [],
-            examBody: []
-          };
-        }
-        newConfig.secondary = {...newConfig.secondary, [subField]: value};
-      } else if (field.startsWith('university.')) {
-        const subField = field.split('.')[1];
-        if (!newConfig.university) {
-          newConfig.university = {
-            fieldOfStudy: '',
-            level: 'Undergraduate',
-            course: '',
-            topics: [],
-            keywords: []
-          };
-        }
-        newConfig.university = {...newConfig.university, [subField]: value};
-      } else if (field === 'questionCount') {
-        newConfig.questionCount = value;
-      } else if (field === 'duration') {
-        newConfig.duration = value;
-      } else if (field === 'showConfidenceCheck') {
-        newConfig.showConfidenceCheck = value;
-      }
-      
-      return newConfig;
-    });
+    setExamConfig(prev => ({...prev, [field]: value}));
   };
 
   const handleQuestionCountChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -770,7 +711,7 @@ const MCQExamSimulator: React.FC<MCQExamSimulatorProps> = ({userProfile, session
     setTempQuestionCount(value);
     
     if (value !== '') {
-      const max = examConfig.examLevel === 'secondary' ? 50 : 60;
+      const max = 60;
       const num = parseNumberInput(value, max, 10);
       handleConfigChange('questionCount', num);
     }
@@ -781,7 +722,7 @@ const MCQExamSimulator: React.FC<MCQExamSimulatorProps> = ({userProfile, session
     setTempDuration(value);
     
     if (value !== '') {
-      const maxDuration = examConfig.examLevel === 'secondary' ? 180 : 240;
+      const maxDuration = 240;
       const num = parseNumberInput(value, maxDuration, 10);
       handleConfigChange('duration', num);
     }
@@ -789,66 +730,29 @@ const MCQExamSimulator: React.FC<MCQExamSimulatorProps> = ({userProfile, session
 
   const handleQuestionCountBlur = () => {
     if (tempQuestionCount === '') {
-      const defaultValue = examConfig.examLevel === 'secondary' ? 10 : 15;
-      setTempQuestionCount(defaultValue.toString());
-      handleConfigChange('questionCount', defaultValue);
+      setTempQuestionCount('10');
+      handleConfigChange('questionCount', 10);
     }
   };
 
   const handleDurationBlur = () => {
     if (tempDuration === '') {
-      const defaultValue = examConfig.examLevel === 'secondary' ? 10 : 20;
-      setTempDuration(defaultValue.toString());
-      handleConfigChange('duration', defaultValue);
-    }
-  };
-
-  const handleTopicsBlur = () => {
-    const topics = parseCommaSeparated(tempTopics);
-    if (examConfig.examLevel === 'secondary' && examConfig.secondary) {
-      handleConfigChange('secondary.topics', topics);
-    } else if (examConfig.examLevel === 'university' && examConfig.university) {
-      handleConfigChange('university.topics', topics);
-    }
-  };
-
-  const handleKeywordsBlur = () => {
-    const keywords = parseCommaSeparated(tempKeywords);
-    if (examConfig.examLevel === 'secondary' && examConfig.secondary) {
-      handleConfigChange('secondary.keywords', keywords);
-    } else if (examConfig.examLevel === 'university' && examConfig.university) {
-      handleConfigChange('university.keywords', keywords);
-    }
-  };
-
-  const handleExamBodyBlur = () => {
-    if (examConfig.examLevel === 'secondary' && examConfig.secondary) {
-      const examBody = parseCommaSeparated(tempExamBody);
-      handleConfigChange('secondary.examBody', examBody);
+      setTempDuration('10');
+      handleConfigChange('duration', 10);
     }
   };
 
   const validateConfig = () => {
     setErrorDetails('');
     
-    if (examConfig.examLevel === 'secondary' && examConfig.secondary) {
-      if (!examConfig.secondary.class.trim()) {
-        setErrorMessage('Class/Grade is required');
-        return false;
-      }
-      if (!examConfig.secondary.subject.trim()) {
-        setErrorMessage('Subject is required');
-        return false;
-      }
-    } else if (examConfig.examLevel === 'university' && examConfig.university) {
-      if (!examConfig.university.fieldOfStudy.trim()) {
-        setErrorMessage('Field of Study is required');
-        return false;
-      }
-      if (!examConfig.university.course.trim()) {
-        setErrorMessage('Course/Module is required');
-        return false;
-      }
+    if (!selectedCourse) {
+      setErrorMessage('Please select a registered course');
+      return false;
+    }
+    
+    if (!examConfig.fieldOfStudy.trim()) {
+      setErrorMessage('Field of Study is required');
+      return false;
     }
     
     if (examConfig.questionCount < 1) {
@@ -868,12 +772,9 @@ const MCQExamSimulator: React.FC<MCQExamSimulatorProps> = ({userProfile, session
     
     const newSession = createNewSessionAndReturn();
     
-    let title = '';
-    if (examConfig.examLevel === 'secondary' && examConfig.secondary) {
-      title = `${examConfig.secondary.class} ${examConfig.secondary.subject} Practice`;
-    } else if (examConfig.examLevel === 'university' && examConfig.university) {
-      title = `${examConfig.university.course} Exam Practice`;
-    }
+    const title = selectedCourse 
+      ? `${selectedCourse.course_name} (${selectedCourse.course_code}) - MCQ Practice`
+      : `${examConfig.fieldOfStudy} ${examConfig.level} MCQ Practice`;
 
     const sessionToSave = {
       ...newSession,
@@ -894,7 +795,7 @@ const MCQExamSimulator: React.FC<MCQExamSimulatorProps> = ({userProfile, session
       setCurrentSessionId(newSessionId);
     }
 
-    const configMessage = `Starting ${examConfig.questionCount}-question ${examConfig.examLevel} exam...`;
+    const configMessage = `Starting ${examConfig.questionCount}-question exam for ${selectedCourse?.course_name || examConfig.fieldOfStudy}...`;
     const userMessage: ChatMessageType = {
       id: Date.now().toString(),
       role: 'user',
@@ -910,11 +811,14 @@ const MCQExamSimulator: React.FC<MCQExamSimulatorProps> = ({userProfile, session
     await saveChatMessage(newSessionId, 'user', userMessage.content);
 
     try {
-      const examPrompt = getMCQExamPrompt(examConfig, userProfile);
+      // Use the imported prompt function with course data
+      const examPrompt = getMCQExamPromptWithCourseData(selectedCourse, examConfig, userProfile);
       
       const systemMessage = `You are an MCQ Exam Generator for BB EdTech. Generate exactly ${examConfig.questionCount} multiple-choice questions.
 
 CRITICAL: You MUST generate EXACTLY ${examConfig.questionCount} questions - no more, no less.
+
+IMPORTANT: Use the course syllabus and lecturer keywords provided to create relevant questions.
 
 Format your response as valid JSON:
 {
@@ -970,7 +874,7 @@ Format your response as valid JSON:
       const assistantMessage: ChatMessageType = {
         id: (Date.now() + 1).toString(),
         role: 'assistant',
-        content: `## 📚 Exam Started! ⏱️\n\nYou have **${examConfig.duration} minutes** to complete **${examConfig.questionCount}** questions.\n\n### Instructions:\n1. Read each question carefully\n2. Select the best answer\n3. ${showConfidenceCheck ? 'Rate your confidence after each answer' : ''}\n4. Use navigation buttons to move between questions\n5. Submit when you're ready\n6. Timer will auto-submit when time expires\n\n**Good luck!** 🍀`,
+        content: `## 📚 Exam Started! ⏱️\n\n**Course:** ${selectedCourse?.course_name} (${selectedCourse?.course_code})\n**Field of Study:** ${examConfig.fieldOfStudy}\n**Level:** ${examConfig.level}\n\nYou have **${examConfig.duration} minutes** to complete **${examConfig.questionCount}** questions.\n\n### Instructions:\n1. Read each question carefully\n2. Select the best answer\n3. ${showConfidenceCheck ? 'Rate your confidence after each answer' : ''}\n4. Use navigation buttons to move between questions\n5. Submit when you're ready\n6. Timer will auto-submit when time expires\n\n**Good luck!** 🍀`,
         timestamp: new Date(),
         chat_type: 'mcq-exam',
       };
@@ -983,12 +887,12 @@ Format your response as valid JSON:
 
     } catch (error: any) {
       console.error('Error generating exam:', error);
-      setErrorMessage('Failed to generate exam. Please try again.');
+      setErrorMessage('Failed to generate exam. Please try again with shorter course details or fewer questions.');
       
       const errorMsg: ChatMessageType = {
         id: (Date.now() + 1).toString(),
         role: 'assistant',
-        content: 'Sorry, I encountered an error while generating the exam. Please try again with different configuration.',
+        content: 'Sorry, I encountered an error while generating the exam. Please try again with a different course or fewer questions.',
         timestamp: new Date(),
         chat_type: 'mcq-exam',
       };
@@ -1010,7 +914,7 @@ Format your response as valid JSON:
       title: 'New MCQ Exam',
       timestamp: new Date(),
       messages: [],
-      examLevel: 'secondary',
+      examLevel: 'university',
       config: examConfig,
       isTemporary: true,
       exam_completed: false,
@@ -1022,7 +926,6 @@ Format your response as valid JSON:
       setMessages([]);
       setExamStarted(false);
       setExamState(null);
-      setConfigStep('level');
       setShowCorrectAnswers(false);
     }
     
@@ -1122,6 +1025,7 @@ Format your response as valid JSON:
   const handleTakeAnotherPractice = () => {
     createNewSessionAndReturn();
     setShowCorrectAnswers(false);
+    setSelectedCourse(null);
   };
 
   const handleSeeCorrectAnswers = () => {
@@ -1147,7 +1051,6 @@ Format your response as valid JSON:
         setMessages(session.messages);
         setExamStarted(false);
         setExamState(null);
-        setConfigStep('level');
         setShowCorrectAnswers(false);
         
         if (session.config) {
@@ -1425,6 +1328,187 @@ Format your response as valid JSON:
     );
   };
 
+  const renderCourseSelection = () => {
+    if (loadingCourses) {
+      return (
+        <div className="loading-courses">
+          <div className="loading-spinner-small"></div>
+          <span>Loading your registered courses...</span>
+        </div>
+      );
+    }
+
+    if (registeredCourses.length === 0) {
+      return (
+        <div className="no-courses-message">
+          <p>⚠️ No registered courses found.</p>
+          <p>Please go to <strong>Course Registration</strong> to add your courses first.</p>
+          <button 
+            className="go-to-courses-btn"
+            onClick={() => window.location.href = '/courses'}
+          >
+            📚 Go to Course Registration
+          </button>
+        </div>
+      );
+    }
+
+    return (
+      <div className="course-selection-container">
+        <label className="form-label">Select Registered Course *</label>
+        <select
+          className="form-select"
+          value={selectedCourse?.id || ''}
+          onChange={(e) => {
+            const course = registeredCourses.find(c => c.id === e.target.value);
+            setSelectedCourse(course || null);
+          }}
+        >
+          <option value="">-- Select a course --</option>
+          {registeredCourses.map(course => (
+            <option key={course.id} value={course.id}>
+              {course.course_name} ({course.course_code})
+            </option>
+          ))}
+        </select>
+        {selectedCourse && (
+          <div className="selected-course-info">
+            <div className="course-detail">
+              <strong>📖 Course:</strong> {selectedCourse.course_name}
+            </div>
+            <div className="course-detail">
+              <strong>🔖 Code:</strong> {selectedCourse.course_code}
+            </div>
+            {selectedCourse.lecturer_keywords && selectedCourse.lecturer_keywords.length > 0 && (
+              <div className="course-detail">
+                <strong>🔑 Keywords:</strong> {selectedCourse.lecturer_keywords.join(', ')}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  const renderConfigDetails = () => {
+    return (
+      <div className="config-step">
+        <div className="step-header">
+          <h3>Configure Your Exam</h3>
+        </div>
+        
+        <div className="config-form">
+          {/* Course Selection - from registered courses */}
+          <div className="form-group full-width">
+            {renderCourseSelection()}
+          </div>
+          
+          <div className="form-row">
+            <div className="form-group">
+              <label>Field of Study *</label>
+              <input
+                type="text"
+                value={examConfig.fieldOfStudy}
+                onChange={(e) => handleConfigChange('fieldOfStudy', e.target.value)}
+                placeholder="e.g., Computer Science, Medicine, Engineering"
+                className="form-input"
+              />
+            </div>
+            
+            <div className="form-group">
+              <label>Level *</label>
+              <select
+                value={examConfig.level}
+                onChange={(e) => handleConfigChange('level', e.target.value)}
+                className="form-input"
+              >
+                <option value="Undergraduate">Undergraduate</option>
+                <option value="Postgraduate">Postgraduate</option>
+                <option value="Researcher">Researcher</option>
+                <option value="Professional">Professional</option>
+              </select>
+            </div>
+          </div>
+          
+          <div className="form-row">
+            <div className="form-group">
+              <label>Number of Questions</label>
+              <input
+                type="number"
+                min="1"
+                max="60"
+                value={tempQuestionCount}
+                onChange={handleQuestionCountChange}
+                onBlur={handleQuestionCountBlur}
+                placeholder="10"
+                className="form-input"
+              />
+              <div className="form-hint">Range: 1-60</div>
+            </div>
+            
+            <div className="form-group">
+              <label>Duration (minutes)</label>
+              <input
+                type="number"
+                min="1"
+                max="240"
+                value={tempDuration}
+                onChange={handleDurationChange}
+                onBlur={handleDurationBlur}
+                placeholder="10"
+                className="form-input"
+              />
+              <div className="form-hint">Range: 1-240 minutes</div>
+            </div>
+          </div>
+          
+          <div className="form-group full-width">
+            <label>Exam Confidence Level</label>
+            <select
+              value={examConfig.examConfidence}
+              onChange={(e) => handleConfigChange('examConfidence', e.target.value)}
+              className="form-input"
+            >
+              <option value="Low">Low - Basic understanding, need practice</option>
+              <option value="Medium">Medium - Comfortable with most topics</option>
+              <option value="High">High - Confident, ready for final exam</option>
+            </select>
+            <div className="form-hint">This helps adjust question difficulty and feedback.</div>
+          </div>
+          
+          <div className="form-group checkbox-group">
+            <label className="checkbox-label">
+              <input
+                type="checkbox"
+                checked={showConfidenceCheck}
+                onChange={(e) => setShowConfidenceCheck(e.target.checked)}
+              />
+              <span>Enable confidence tracking after each question</span>
+            </label>
+            <div className="form-hint">Helps identify anxiety patterns and weak areas.</div>
+          </div>
+        </div>
+        
+        <div className="config-navigation">
+          <button
+            className="start-exam-btn"
+            onClick={handleStartExam}
+            disabled={isLoading || !selectedCourse}
+          >
+            {isLoading ? (
+              <>
+                <span className="loading-spinner"></span>
+                Creating Practice Test...
+              </>
+            ) : (
+              `🚀 Start MCQ Practice`
+            )}
+          </button>
+        </div>
+      </div>
+    );
+  };
+
   const renderSidebar = () => (
     <div className={`sidebar ${sidebarOpen ? 'open' : 'closed'}`}>
       <div className="sidebar-header">
@@ -1508,353 +1592,6 @@ Format your response as valid JSON:
     </div>
   );
 
-  const renderLevelSelection = () => (
-    <div className="config-step">
-      <div className="step-header">
-        <h3>Step 1: Select Exam Level</h3>
-        <p className="step-description">Choose your exam category:</p>
-      </div>
-      
-      <div className="level-selection-grid">
-        <div
-          className={`level-card ${examConfig.examLevel === 'secondary' ? 'selected' : ''}`}
-          onClick={() => handleLevelSelect('secondary')}
-        >
-          <div className="level-icon">🏫</div>
-          <h4>Secondary School Exam</h4>
-          <p>For high school and senior secondary examinations</p>
-          <div className="level-tag">Classes 9-12</div>
-        </div>
-        
-        <div
-          className={`level-card ${examConfig.examLevel === 'university' ? 'selected' : ''}`}
-          onClick={() => handleLevelSelect('university')}
-        >
-          <div className="level-icon">🎓</div>
-          <h4>University Exam</h4>
-          <p>For undergraduate and postgraduate examinations</p>
-          <div className="level-tag">Higher Education</div>
-        </div>
-      </div>
-    </div>
-  );
-
-  const renderConfigDetails = () => {
-    switch(examConfig.examLevel) {
-      case 'secondary':
-        return (
-          <div className="config-step">
-            <div className="step-header">
-              <h3>Step 2: Configure Secondary School Exam</h3>
-              <button
-                className="back-to-level-btn"
-                onClick={() => setConfigStep('level')}
-              >
-                ← Back
-              </button>
-            </div>
-            
-            <div className="config-form">
-              <div className="form-row">
-                <div className="form-group">
-                  <label>Class/Grade *</label>
-                  <input
-                    type="text"
-                    value={examConfig.secondary?.class || ''}
-                    onChange={(e) => handleConfigChange('secondary.class', e.target.value)}
-                    placeholder="e.g., Grade 10, Class 12, SS2"
-                    className="form-input"
-                  />
-                </div>
-                
-                <div className="form-group">
-                  <label>Subject *</label>
-                  <input
-                    type="text"
-                    value={examConfig.secondary?.subject || ''}
-                    onChange={(e) => handleConfigChange('secondary.subject', e.target.value)}
-                    placeholder="e.g., Mathematics, Physics, Biology"
-                    className="form-input"
-                  />
-                </div>
-              </div>
-              
-              <div className="form-group full-width">
-                <label>Topics (comma-separated)</label>
-                <input
-                  type="text"
-                  value={tempTopics}
-                  onChange={(e) => setTempTopics(e.target.value)}
-                  onBlur={handleTopicsBlur}
-                  placeholder="e.g., Algebra, Geometry, Trigonometry, Calculus"
-                  className="form-input"
-                />
-                <div className="form-hint">Separate topics with commas. More specific topics = better questions.</div>
-              </div>
-              
-              <div className="form-group full-width">
-                <label>Keywords (comma-separated)</label>
-                <input
-                  type="text"
-                  value={tempKeywords}
-                  onChange={(e) => setTempKeywords(e.target.value)}
-                  onBlur={handleKeywordsBlur}
-                  placeholder="e.g., equations, functions, graphs, derivatives"
-                  className="form-input"
-                />
-                <div className="form-hint">Add keywords to focus on specific concepts.</div>
-              </div>
-              
-              <div className="form-group full-width">
-                <label>Exam Body (comma-separated)</label>
-                <input
-                  type="text"
-                  value={tempExamBody}
-                  onChange={(e) => setTempExamBody(e.target.value)}
-                  onBlur={handleExamBodyBlur}
-                  placeholder="e.g., WAEC, NECO, JAMB, Cambridge"
-                  className="form-input"
-                />
-                <div className="form-hint">Optional: Specify exam board for tailored questions.</div>
-              </div>
-              
-              <div className="form-row">
-                <div className="form-group">
-                  <label>Number of Questions</label>
-                  <input
-                    type="number"
-                    min="1"
-                    max="50"
-                    value={tempQuestionCount}
-                    onChange={handleQuestionCountChange}
-                    onBlur={handleQuestionCountBlur}
-                    placeholder="10"
-                    className="form-input"
-                  />
-                  <div className="form-hint">Range: 1-50</div>
-                </div>
-                
-                <div className="form-group">
-                  <label>Duration (minutes)</label>
-                  <input
-                    type="number"
-                    min="1"
-                    max="180"
-                    value={tempDuration}
-                    onChange={handleDurationChange}
-                    onBlur={handleDurationBlur}
-                    placeholder="10"
-                    className="form-input"
-                  />
-                  <div className="form-hint">Range: 1-180 minutes</div>
-                </div>
-              </div>
-              
-              <div className="form-group checkbox-group">
-                <label className="checkbox-label">
-                  <input
-                    type="checkbox"
-                    checked={showConfidenceCheck}
-                    onChange={(e) => setShowConfidenceCheck(e.target.checked)}
-                  />
-                  <span>Enable confidence tracking after each question</span>
-                </label>
-                <div className="form-hint">Helps identify anxiety patterns and weak areas.</div>
-              </div>
-            </div>
-            
-            <div className="config-navigation">
-              <button
-                className="start-exam-btn"
-                onClick={handleStartExam}
-                disabled={isLoading}
-              >
-                {isLoading ? (
-                  <>
-                    <span className="loading-spinner"></span>
-                    Creating Practice Test...
-                  </>
-                ) : (
-                  `🚀 Start MCQ Practice`
-                )}
-              </button>
-            </div>
-          </div>
-        );
-      case 'university':
-        return (
-          <div className="config-step">
-            <div className="step-header">
-              <h3>Step 2: Configure University Exam</h3>
-              <button
-                className="back-to-level-btn"
-                onClick={() => setConfigStep('level')}
-              >
-                ← Back
-              </button>
-            </div>
-            
-            <div className="config-form">
-              <div className="form-row">
-                <div className="form-group">
-                  <label>Field of Study *</label>
-                  <input
-                    type="text"
-                    value={examConfig.university?.fieldOfStudy || ''}
-                    onChange={(e) => handleConfigChange('university.fieldOfStudy', e.target.value)}
-                    placeholder="e.g., Computer Science, Medicine, Business"
-                    className="form-input"
-                  />
-                </div>
-                
-                <div className="form-group">
-                  <label>Level</label>
-                  <select
-                    value={examConfig.university?.level || 'Undergraduate'}
-                    onChange={(e) => handleConfigChange('university.level', e.target.value)}
-                    className="form-input"
-                  >
-                    <option value="Undergraduate">Undergraduate</option>
-                    <option value="Postgraduate">Postgraduate</option>
-                    <option value="Researcher">Researcher</option>
-                  </select>
-                </div>
-              </div>
-              
-              <div className="form-group full-width">
-                <label>Course/Module *</label>
-                <input
-                  type="text"
-                  value={examConfig.university?.course || ''}
-                  onChange={(e) => handleConfigChange('university.course', e.target.value)}
-                  placeholder="e.g., Data Structures, Pharmacology, Financial Accounting"
-                  className="form-input"
-                />
-              </div>
-              
-              <div className="form-group full-width">
-                <label>Topics (comma-separated)</label>
-                <input
-                  type="text"
-                  value={tempTopics}
-                  onChange={(e) => setTempTopics(e.target.value)}
-                  onBlur={handleTopicsBlur}
-                  placeholder="e.g., Algorithms, Drug Interactions, Balance Sheets"
-                  className="form-input"
-                />
-                <div className="form-hint">Separate topics with commas. More specific topics = better questions.</div>
-              </div>
-              
-              <div className="form-group full-width">
-                <label>Keywords (comma-separated)</label>
-                <input
-                  type="text"
-                  value={tempKeywords}
-                  onChange={(e) => setTempKeywords(e.target.value)}
-                  onBlur={handleKeywordsBlur}
-                  placeholder="e.g., complexity, dosage, depreciation"
-                  className="form-input"
-                />
-                <div className="form-hint">Add keywords to focus on specific concepts.</div>
-              </div>
-              
-              <div className="form-row">
-                <div className="form-group">
-                  <label>Number of Questions</label>
-                  <input
-                    type="number"
-                    min="1"
-                    max="60"
-                    value={tempQuestionCount}
-                    onChange={handleQuestionCountChange}
-                    onBlur={handleQuestionCountBlur}
-                    placeholder="15"
-                    className="form-input"
-                  />
-                  <div className="form-hint">Range: 1-60</div>
-                </div>
-                
-                <div className="form-group">
-                  <label>Duration (minutes)</label>
-                  <input
-                    type="number"
-                    min="1"
-                    max="240"
-                    value={tempDuration}
-                    onChange={handleDurationChange}
-                    onBlur={handleDurationBlur}
-                    placeholder="20"
-                    className="form-input"
-                  />
-                  <div className="form-hint">Range: 1-240 minutes</div>
-                </div>
-              </div>
-              
-              <div className="form-group checkbox-group">
-                <label className="checkbox-label">
-                  <input
-                    type="checkbox"
-                    checked={showConfidenceCheck}
-                    onChange={(e) => setShowConfidenceCheck(e.target.checked)}
-                  />
-                  <span>Enable confidence tracking after each question</span>
-                </label>
-                <div className="form-hint">Helps identify anxiety patterns and weak areas.</div>
-              </div>
-            </div>
-            
-            <div className="config-navigation">
-              <button
-                className="start-exam-btn"
-                onClick={handleStartExam}
-                disabled={isLoading}
-              >
-                {isLoading ? (
-                  <>
-                    <span className="loading-spinner"></span>
-                    Creating Practice Test...
-                  </>
-                ) : (
-                  `🚀 Start MCQ Practice`
-                )}
-              </button>
-            </div>
-          </div>
-        );
-      default:
-        return null;
-    }
-  };
-
-  const renderProgressIndicator = () => (
-    <div className="progress-indicator">
-      <div className={`progress-step ${configStep === 'level' ? 'active' : 'completed'}`}>
-        <div className="step-circle">1</div>
-        <div className="step-label">Exam Level</div>
-      </div>
-      <div className="progress-line"></div>
-      <div className={`progress-step ${configStep === 'details' ? 'active' : ''}`}>
-        <div className="step-circle">2</div>
-        <div className="step-label">Configuration</div>
-      </div>
-    </div>
-  );
-
-  const renderActionButtons = () => {
-    if (!examState?.isComplete) return null;
-    
-    return (
-      <div className="action-buttons-container">
-        <button className="action-btn see-answers" onClick={handleSeeCorrectAnswers}>
-          📖 See Correct Answers
-        </button>
-        <button className="action-btn take-another" onClick={handleTakeAnotherPractice}>
-          📝 Take Another Practice
-        </button>
-      </div>
-    );
-  };
-
   const renderMainContent = () => {
     if (showCorrectAnswers && examState?.isComplete) {
       return renderCorrectAnswers();
@@ -1864,14 +1601,9 @@ Format your response as valid JSON:
       return renderExamInterface();
     } else {
       return (
-        <>
-          {configStep === 'level' && renderLevelSelection()}
-          {configStep === 'details' && (
-            <div className="config-details-container">
-              {renderConfigDetails()}
-            </div>
-          )}
-        </>
+        <div className="config-details-container">
+          {renderConfigDetails()}
+        </div>
       );
     }
   };
@@ -2106,9 +1838,7 @@ Format your response as valid JSON:
 
           <div className="exam-header-section">
             <h1 className="exam-main-title">📚 MCQ Exam Simulator</h1>
-            <p className="exam-subtitle">Configure your personalized MCQ practice test in 2 simple steps</p>
-            
-            {!examStarted && renderProgressIndicator()}
+            <p className="exam-subtitle">Select a registered course and configure your personalized MCQ practice test</p>
           </div>
 
           {errorMessage && (
