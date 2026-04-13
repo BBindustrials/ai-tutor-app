@@ -1,5 +1,7 @@
 // src/types/index.ts
 export interface UserProfile {
+  [x: string]: string;
+  subscription_tier: string;
   subjectsOfInterest: any;
   firstName: any;
   lastName: any;
