@@ -1,0 +1,574 @@
+/* SubscriptionModal.css - Complete Version */
+/* Matching Landing Page Dark Theme with Purple/Gold Gradients */
+
+/* ============================================ */
+/* MODAL OVERLAY                                */
+/* ============================================ */
+
+.subscription-modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.85);
+  backdrop-filter: blur(12px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  animation: fadeIn 0.3s ease-out;
+}
+
+/* ============================================ */
+/* MODAL CONTAINER                              */
+/* ============================================ */
+
+.subscription-modal-container {
+  position: relative;
+  width: 90%;
+  max-width: 550px;
+  max-height: 90vh;
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+  border-radius: 28px;
+  box-shadow: 0 25px 50px rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+  animation: slideUp 0.3s ease-out;
+  border: 1px solid rgba(139, 92, 246, 0.3);
+}
+
+/* Light Theme - Modal Container */
+.subscription-modal-container.light {
+  background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+  border: 1px solid rgba(139, 92, 246, 0.2);
+}
+
+/* ============================================ */
+/* CLOSE BUTTON                                 */
+/* ============================================ */
+
+.modal-close-btn {
+  position: absolute;
+  top: 16px;
+  right: 20px;
+  width: 36px;
+  height: 36px;
+  background: rgba(139, 92, 246, 0.1);
+  border: 1px solid rgba(139, 92, 246, 0.3);
+  border-radius: 50%;
+  font-size: 24px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  z-index: 10;
+  color: #cbd5e1;
+}
+
+.modal-close-btn:hover {
+  background: rgba(239, 68, 68, 0.2);
+  border-color: #ef4444;
+  color: #ef4444;
+  transform: scale(1.05);
+}
+
+/* Light Theme Close Button */
+.light .modal-close-btn {
+  background: rgba(0, 0, 0, 0.05);
+  color: #64748b;
+}
+
+.light .modal-close-btn:hover {
+  background: rgba(239, 68, 68, 0.1);
+  color: #ef4444;
+}
+
+/* ============================================ */
+/* MODAL CONTENT (Initial View)                 */
+/* ============================================ */
+
+.modal-content {
+  padding: 40px 35px 35px;
+  text-align: center;
+}
+
+/* Modal Icon */
+.modal-icon {
+  font-size: 64px;
+  margin-bottom: 20px;
+  animation: bounce 0.5s ease-out;
+}
+
+/* Modal Title */
+.modal-content h2 {
+  font-size: 28px;
+  font-weight: 800;
+  margin: 0 0 12px;
+  background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+
+.light .modal-content h2 {
+  background: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Modal Message */
+.modal-message {
+  font-size: 16px;
+  line-height: 1.6;
+  margin: 0 0 25px;
+  color: #cbd5e1;
+}
+
+.light .modal-message {
+  color: #475569;
+}
+
+/* ============================================ */
+/* USAGE STATS                                  */
+/* ============================================ */
+
+.usage-stats {
+  background: rgba(30, 41, 59, 0.6);
+  border-radius: 16px;
+  padding: 20px;
+  margin-bottom: 30px;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.light .usage-stats {
+  background: rgba(241, 245, 249, 0.8);
+  border: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+.stat {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.light .stat {
+  border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+.stat:last-child {
+  border-bottom: none;
+}
+
+.stat-label {
+  font-size: 14px;
+  font-weight: 500;
+  color: #94a3b8;
+}
+
+.light .stat-label {
+  color: #64748b;
+}
+
+.stat-value {
+  font-size: 14px;
+  font-weight: 700;
+  color: #fbbf24;
+}
+
+.light .stat-value {
+  color: #8b5cf6;
+}
+
+/* ============================================ */
+/* MODAL BUTTONS                                */
+/* ============================================ */
+
+.modal-buttons {
+  display: flex;
+  gap: 15px;
+  margin-bottom: 20px;
+}
+
+.btn-secondary,
+.btn-primary {
+  flex: 1;
+  padding: 14px 20px;
+  border: none;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  text-align: center;
+}
+
+/* Secondary Button (Maybe Later) */
+.btn-secondary {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #cbd5e1;
+}
+
+.light .btn-secondary {
+  background: rgba(0, 0, 0, 0.05);
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  color: #64748b;
+}
+
+.btn-secondary:hover {
+  background: rgba(239, 68, 68, 0.1);
+  border-color: rgba(239, 68, 68, 0.3);
+  color: #f87171;
+  transform: translateY(-2px);
+}
+
+/* Primary Button (View Plans) */
+.btn-primary {
+  background: linear-gradient(135deg, #8b5cf6, #6d28d9);
+  color: white;
+  box-shadow: 0 4px 12px rgba(139, 92, 246, 0.3);
+}
+
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(139, 92, 246, 0.4);
+  filter: brightness(1.05);
+}
+
+/* ============================================ */
+/* MODAL FOOTER TEXT                            */
+/* ============================================ */
+
+.modal-footer-text {
+  font-size: 13px;
+  color: #94a3b8;
+  margin: 0;
+  line-height: 1.5;
+}
+
+.light .modal-footer-text {
+  color: #94a3b8;
+}
+
+/* ============================================ */
+/* SUBSCRIPTION EMBED (Full Page View)          */
+/* ============================================ */
+
+.subscription-embed {
+  width: 100%;
+  height: 85vh;
+  overflow-y: auto;
+  background: #0f172a;
+}
+
+/* Scrollbar for Subscription Embed */
+.subscription-embed::-webkit-scrollbar {
+  width: 8px;
+}
+
+.subscription-embed::-webkit-scrollbar-track {
+  background: #1e293b;
+  border-radius: 4px;
+}
+
+.subscription-embed::-webkit-scrollbar-thumb {
+  background: linear-gradient(135deg, #8b5cf6, #fbbf24);
+  border-radius: 4px;
+}
+
+/* Light Theme Embed */
+.light .subscription-embed {
+  background: #f8fafc;
+}
+
+.light .subscription-embed::-webkit-scrollbar-track {
+  background: #e2e8f0;
+}
+
+/* ============================================ */
+/* ANIMATIONS                                   */
+/* ============================================ */
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(30px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes bounce {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+/* ============================================ */
+/* RESPONSIVE DESIGN                            */
+/* ============================================ */
+
+/* Tablet */
+@media (max-width: 768px) {
+  .subscription-modal-container {
+    width: 95%;
+    max-width: 500px;
+  }
+  
+  .modal-content {
+    padding: 35px 25px 30px;
+  }
+  
+  .modal-icon {
+    font-size: 52px;
+  }
+  
+  .modal-content h2 {
+    font-size: 24px;
+  }
+  
+  .modal-message {
+    font-size: 14px;
+  }
+  
+  .btn-secondary,
+  .btn-primary {
+    padding: 12px 16px;
+    font-size: 14px;
+  }
+  
+  .subscription-embed {
+    height: 80vh;
+  }
+}
+
+/* Mobile */
+@media (max-width: 480px) {
+  .subscription-modal-container {
+    width: 98%;
+    max-width: none;
+    border-radius: 20px;
+  }
+  
+  .modal-content {
+    padding: 30px 20px 25px;
+  }
+  
+  .modal-icon {
+    font-size: 48px;
+    margin-bottom: 15px;
+  }
+  
+  .modal-content h2 {
+    font-size: 22px;
+  }
+  
+  .modal-message {
+    font-size: 13px;
+    margin-bottom: 20px;
+  }
+  
+  .usage-stats {
+    padding: 15px;
+    margin-bottom: 25px;
+  }
+  
+  .stat {
+    padding: 8px 0;
+  }
+  
+  .stat-label,
+  .stat-value {
+    font-size: 13px;
+  }
+  
+  .modal-buttons {
+    flex-direction: column;
+    gap: 12px;
+  }
+  
+  .btn-secondary,
+  .btn-primary {
+    width: 100%;
+    padding: 12px;
+  }
+  
+  .modal-footer-text {
+    font-size: 11px;
+  }
+  
+  .modal-close-btn {
+    top: 12px;
+    right: 16px;
+    width: 32px;
+    height: 32px;
+    font-size: 20px;
+  }
+  
+  .subscription-embed {
+    height: 75vh;
+  }
+}
+
+/* Small Mobile */
+@media (max-width: 360px) {
+  .modal-content {
+    padding: 25px 16px 20px;
+  }
+  
+  .modal-icon {
+    font-size: 40px;
+  }
+  
+  .modal-content h2 {
+    font-size: 20px;
+  }
+  
+  .modal-message {
+    font-size: 12px;
+  }
+  
+  .usage-stats {
+    padding: 12px;
+  }
+  
+  .stat-label,
+  .stat-value {
+    font-size: 12px;
+  }
+}
+
+/* ============================================ */
+/* DARK MODE SPECIFIC OVERRIDES                 */
+/* ============================================ */
+
+@media (prefers-color-scheme: dark) {
+  .subscription-modal-container:not(.light) {
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+  }
+}
+
+/* ============================================ */
+/* LOADING STATE (Optional)                     */
+/* ============================================ */
+
+.modal-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 40px;
+  text-align: center;
+  color: #ff7b00;
+}
+
+.loading-spinner-modal {
+  width: 48px;
+  height: 48px;
+  border: 3px solid rgba(139, 92, 246, 0.2);
+  border-top: 3px solid #8b5cf6;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin-bottom: 20px;
+}
+
+.modal-loading p {
+  color: #fa7c07;
+  font-size: 14px;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ============================================ */
+/* SUCCESS STATE (Optional)                     */
+/* ============================================ */
+
+.modal-success {
+  text-align: center;
+  padding: 40px;
+}
+
+.success-icon {
+  font-size: 64px;
+  margin-bottom: 20px;
+  animation: bounce 0.5s ease-out;
+}
+
+.modal-success h3 {
+  font-size: 24px;
+  font-weight: 700;
+  margin: 0 0 12px;
+  color: #10b981;
+}
+
+.modal-success p {
+  color: #cbd5e1;
+  margin-bottom: 25px;
+}
+
+.light .modal-success p {
+  color: #64748b;
+}
+
+/* ============================================ */
+/* HIGH CONTRAST MODE                           */
+/* ============================================ */
+
+@media (prefers-contrast: high) {
+  .subscription-modal-container {
+    border: 2px solid #fbbf24;
+  }
+  
+  .btn-primary {
+    background: #8b5cf6;
+    border: 1px solid white;
+  }
+  
+  .btn-secondary {
+    border: 1px solid white;
+  }
+}
+
+/* ============================================ */
+/* REDUCED MOTION                               */
+/* ============================================ */
+
+@media (prefers-reduced-motion: reduce) {
+  .subscription-modal-overlay,
+  .subscription-modal-container,
+  .modal-icon,
+  .btn-secondary,
+  .btn-primary {
+    animation: none;
+    transition: none;
+  }
+  
+  .modal-icon {
+    animation: none;
+  }
+}

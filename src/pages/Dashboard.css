@@ -1008,6 +1008,7 @@
   height: 100vh;
   gap: 24px;
   width: 100%;
+  color:orange !important;
 }
 
 .dashboard-wrapper .spinner-large {

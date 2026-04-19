@@ -10,6 +10,9 @@ import InputField from '../common/InputField';
 import MarkdownRenderer from '../common/MarkdownRenderer';
 import {useTTS} from '../../contexts/TTSContext';
 import MCQFeedbackDashboard from './MCQFeedbackDashboard';
+import SubscriptionModal from '../common/SubscriptionModal';
+import {useSubscription} from '../../hooks/useSubscription';
+// Remove the CSS import if file doesn't exist - comment out for now
 import '../../styles/components/MCQExamSimulator.css';
 
 interface ExamQuestion {
@@ -83,6 +86,7 @@ interface ExamConfig {
   showConfidenceCheck: boolean;
   fieldOfStudy: string;
   level: string;
+  examConfidence?: 'High' | 'Medium' | 'Low';
 }
 
 interface RegisteredCourse {
@@ -131,6 +135,51 @@ const calculateRecallStrength = (confidenceLevels: ('High' | 'Medium' | 'Low' | 
 };
 
 const MCQExamSimulator: React.FC<MCQExamSimulatorProps> = ({userProfile, sessionId}) => {
+  // ============================================================
+  // SUBSCRIPTION INTEGRATION WITH DEBUGGING
+  // ============================================================
+  const [showSubscriptionModal, setShowSubscriptionModal] = useState(false);
+  const [subscriptionBlockingMessage, setSubscriptionBlockingMessage] = useState('');
+  
+  // Get the correct profile ID from auth
+  const [actualProfileId, setActualProfileId] = useState<string>('');
+  
+  // Fetch the actual profile ID from auth
+  useEffect(() => {
+    const getProfileId = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        console.log('🔐 Auth user ID for MCQ:', user.id);
+        setActualProfileId(user.id);
+      } else {
+        console.log('⚠️ No authenticated user found for MCQ');
+      }
+    };
+    getProfileId();
+  }, []);
+  
+  // Use the subscription hook with the actual profile ID
+  const { 
+    checkExamAccess, 
+    remainingAttempts, 
+    hasActiveSubscription,
+    currentPlan,
+    subscription,
+    refreshSubscription,
+    deductExamAttempt,
+    loading: subscriptionLoading
+  } = useSubscription(actualProfileId);
+  
+  // Debug subscription info
+  useEffect(() => {
+    console.log('📊 MCQ SUBSCRIPTION DEBUG INFO:');
+    console.log('Profile ID:', actualProfileId);
+    console.log('Remaining Attempts:', remainingAttempts);
+    console.log('Has Active Subscription:', hasActiveSubscription);
+    console.log('Current Plan:', currentPlan);
+    console.log('Subscription:', subscription);
+  }, [actualProfileId, remainingAttempts, hasActiveSubscription, currentPlan, subscription]);
+
   // State declarations
   const [sessions, setSessions] = useState<ExamSession[]>([]);
   const [currentSessionId, setCurrentSessionId] = useState<string>('');
@@ -148,11 +197,6 @@ const MCQExamSimulator: React.FC<MCQExamSimulatorProps> = ({userProfile, session
   const [selectedCourse, setSelectedCourse] = useState<RegisteredCourse | null>(null);
   const [loadingCourses, setLoadingCourses] = useState(false);
   
-  // Subscription tracking state
-  const [remainingMCQAttempts, setRemainingMCQAttempts] = useState<number>(0);
-  const [mcqAttemptsUsed, setMcqAttemptsUsed] = useState<number>(0);
-  const [currentPlanLimit, setCurrentPlanLimit] = useState<number>(0);
-  
   // Exam configuration states
   const [examConfig, setExamConfig] = useState<ExamConfig>({
     examLevel: 'university',
@@ -160,7 +204,8 @@ const MCQExamSimulator: React.FC<MCQExamSimulatorProps> = ({userProfile, session
     duration: 10,
     showConfidenceCheck: true,
     fieldOfStudy: '',
-    level: 'Undergraduate'
+    level: 'Undergraduate',
+    examConfidence: 'medium' as 'High' | 'Medium' | 'Low'
   });
 
   // Temporary state for number inputs
@@ -189,54 +234,10 @@ const MCQExamSimulator: React.FC<MCQExamSimulatorProps> = ({userProfile, session
   const isMountedRef = useRef(true);
   const isSwitchingSessionRef = useRef(false);
 
-  // Get MCQ attempts count directly from database
-  const getMCQAttemptsCount = useCallback(async (): Promise<number> => {
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return 0;
-      
-      const { count, error } = await supabase
-        .from('exam_sessions')
-        .select('*', { count: 'exact', head: true })
-        .eq('user_id', user.id)
-        .eq('exam_type', 'mcq-simulator')
-        .eq('exam_completed', true);
-      
-      if (error) throw error;
-      return count || 0;
-    } catch (err) {
-      console.error('Error getting MCQ attempts count:', err);
-      return 0;
-    }
-  }, []);
-
-  // Update subscription limits
-  const updateSubscriptionLimits = useCallback(async () => {
-    const userSubscriptionTier = userProfile?.subscription_tier || 'free';
-    const used = await getMCQAttemptsCount();
-    setMcqAttemptsUsed(used);
-    
-    const limits: Record<string, { mcqLimit: number; durationLimit: number; questionLimit: number; displayName: string; color: string }> = {
-      free: { mcqLimit: 1, durationLimit: 30, questionLimit: 20, displayName: 'Free Tier', color: '#10b981' },
-      exam_week: { mcqLimit: 999, durationLimit: 48, questionLimit: 50, displayName: 'EXAM-WEEK PASS', color: '#f59e0b' },
-      multi_course: { mcqLimit: 999, durationLimit: 168, questionLimit: 100, displayName: 'MULTI-COURSE PASS', color: '#8b5cf6' },
-      semester: { mcqLimit: 999, durationLimit: 720, questionLimit: 200, displayName: 'SEMESTER PASS', color: '#ec4899' }
-    };
-    
-    const currentLimit = limits[userSubscriptionTier] || limits.free;
-    setCurrentPlanLimit(currentLimit.mcqLimit);
-    setRemainingMCQAttempts(Math.max(0, currentLimit.mcqLimit - used));
-  }, [userProfile, getMCQAttemptsCount]);
-
   // Load registered courses
   useEffect(() => {
     loadRegisteredCourses();
   }, []);
-
-  // Update subscription limits when sessions change or component mounts
-  useEffect(() => {
-    updateSubscriptionLimits();
-  }, [sessions, updateSubscriptionLimits]);
 
   const loadRegisteredCourses = async () => {
     setLoadingCourses(true);
@@ -501,8 +502,24 @@ const MCQExamSimulator: React.FC<MCQExamSimulatorProps> = ({userProfile, session
     }
   };
 
-  const calculateScore = useCallback(async (answers: number[], examState: ExamState | null, confidenceLevels: ('High' | 'Medium' | 'Low' | null)[]) => {
+  // Check subscription before starting exam
+  const checkSubscriptionAndStartExam = async (): Promise<boolean> => {
+    const accessCheck = await checkExamAccess('mcq');
+    
+    if (!accessCheck.canAccess) {
+      setSubscriptionBlockingMessage(accessCheck.message || 'You need an active subscription to take MCQ exams. Upgrade to continue!');
+      setShowSubscriptionModal(true);
+      return false;
+    }
+    
+    return true;
+  };
+
+  const calculateScore = useCallback(async (answers: number[], examState: ExamState | null, confidenceLevelsParam: ('High' | 'Medium' | 'Low' | null)[]) => {
     if (!examState) return;
+
+    console.log('🎯 Starting MCQ calculateScore...');
+    console.log('Current remaining attempts before grading:', remainingAttempts);
 
     const correctCount = answers.filter((ans, idx) => 
       ans === examState.questions[idx].correctAnswer
@@ -512,7 +529,7 @@ const MCQExamSimulator: React.FC<MCQExamSimulatorProps> = ({userProfile, session
     const timeTaken = Math.round((Date.now() - examState.startTime.getTime()) / 1000 / 60);
     const totalTime = examConfig.duration;
     const speedEfficiency = calculateSpeedEfficiency(timeTaken, totalTime);
-    const recallStrength = calculateRecallStrength(confidenceLevels);
+    const recallStrength = calculateRecallStrength(confidenceLevelsParam);
     
     const readinessScore = Math.min(100, Math.max(0, Math.round(
       (score * 0.6) + (speedEfficiency * 0.25) + (recallStrength * 0.15)
@@ -533,7 +550,7 @@ const MCQExamSimulator: React.FC<MCQExamSimulatorProps> = ({userProfile, session
     }
     
     const blankRiskQuestions = answers.filter((ans, idx) => 
-      ans === -1 || confidenceLevels[idx] === 'Low'
+      ans === -1 || confidenceLevelsParam[idx] === 'Low'
     ).length;
     const blankRisk = Math.round((blankRiskQuestions / examState.questions.length) * 100);
     
@@ -596,13 +613,13 @@ const MCQExamSimulator: React.FC<MCQExamSimulatorProps> = ({userProfile, session
     }
     
     const confidencePercentage = Math.round(
-      confidenceLevels.filter(c => c !== null).length > 0
-        ? confidenceLevels.reduce((acc, c) => {
+      confidenceLevelsParam.filter(c => c !== null).length > 0
+        ? confidenceLevelsParam.reduce((acc, c) => {
             if (c === 'High') return acc + 100;
             if (c === 'Medium') return acc + 60;
             if (c === 'Low') return acc + 30;
             return acc + 50;
-          }, 0) / confidenceLevels.filter(c => c !== null).length
+          }, 0) / confidenceLevelsParam.filter(c => c !== null).length
         : 50
     );
     
@@ -688,7 +705,7 @@ const MCQExamSimulator: React.FC<MCQExamSimulatorProps> = ({userProfile, session
         endTime: new Date(),
         showResults: true,
         answers: answers,
-        confidenceLevels: confidenceLevels,
+        confidenceLevels: confidenceLevelsParam,
         timeTaken: timeTaken,
         readinessScore: readinessScore,
         predictedOutcome: predictedOutcome,
@@ -696,16 +713,52 @@ const MCQExamSimulator: React.FC<MCQExamSimulatorProps> = ({userProfile, session
       } : null);
     }
 
-    // Update subscription limits after exam completion
-    await updateSubscriptionLimits();
-
-    setTimeout(() => {
-      if (isMountedRef.current) {
-        loadSessions();
+    // ============================================================
+    // DEDUCT EXAM ATTEMPT AFTER SUCCESSFUL GRADING
+    // ============================================================
+    console.log('🎯 About to deduct MCQ exam attempt...');
+    console.log('Current remaining attempts before deduction:', remainingAttempts);
+    
+    if (actualProfileId) {
+      console.log('📞 Calling deductExamAttempt for MCQ with profileId:', actualProfileId);
+      
+      try {
+        const deducted = await deductExamAttempt(0, 'mcq');
+        console.log('✅ deductExamAttempt returned:', deducted);
+        
+        if (deducted) {
+          console.log('✅ MCQ exam attempt successfully deducted');
+          
+          // Wait a moment for the database to update
+          await new Promise(resolve => setTimeout(resolve, 500));
+          
+          // Refresh subscription to update remaining attempts in UI
+          await refreshSubscription();
+          console.log('🔄 Subscription refreshed after MCQ deduction');
+          
+          // Direct database check after deduction
+          const { data: postCheck, error: postError } = await supabase
+            .from('profiles')
+            .select('current_exam_attempts')
+            .eq('id', actualProfileId)
+            .single();
+          
+          if (postError) {
+            console.error('❌ Post-deduction DB check error:', postError);
+          } else {
+            console.log('📊 Post-deduction DB check - New attempts:', postCheck?.current_exam_attempts);
+          }
+        } else {
+          console.error('❌ Failed to deduct MCQ exam attempt - deductExamAttempt returned false');
+        }
+      } catch (error) {
+        console.error('❌ Error during deductExamAttempt:', error);
       }
-    }, 1000);
+    } else {
+      console.warn('⚠️ Skipping deduction - profileId missing');
+    }
 
-  }, [currentSessionId, examIntegrity, examConfig.duration, selectedCourse, updateSubscriptionLimits]);
+  }, [currentSessionId, examIntegrity, examConfig.duration, selectedCourse, deductExamAttempt, refreshSubscription, actualProfileId, remainingAttempts]);
 
   useEffect(() => {
     if (examState && !examState.isComplete && timeLeft > 0) {
@@ -814,51 +867,16 @@ const MCQExamSimulator: React.FC<MCQExamSimulatorProps> = ({userProfile, session
   const handleStartExam = async () => {
     if (!validateConfig()) return;
     
-    const userSubscriptionTier = userProfile?.subscription_tier || 'free';
+    // Check subscription first
+    const hasAccess = await checkSubscriptionAndStartExam();
+    if (!hasAccess) return;
     
-    const limits: Record<string, { mcqLimit: number; durationLimit: number; questionLimit: number; displayName: string; color: string }> = {
-      free: { mcqLimit: 1, durationLimit: 30, questionLimit: 20, displayName: 'Free Tier', color: '#10b981' },
-      exam_week: { mcqLimit: 999, durationLimit: 48, questionLimit: 50, displayName: 'EXAM-WEEK PASS', color: '#f59e0b' },
-      multi_course: { mcqLimit: 999, durationLimit: 168, questionLimit: 100, displayName: 'MULTI-COURSE PASS', color: '#8b5cf6' },
-      semester: { mcqLimit: 999, durationLimit: 720, questionLimit: 200, displayName: 'SEMESTER PASS', color: '#ec4899' }
-    };
-    
-    const currentLimit = limits[userSubscriptionTier] || limits.free;
-    
-    // Check if user has exceeded their MCQ attempt limit
-    if (mcqAttemptsUsed >= currentLimit.mcqLimit && userSubscriptionTier === 'free') {
-      setErrorMessage(`You've reached your ${currentLimit.mcqLimit} MCQ practice limit for Free Tier. Please upgrade to continue practicing.`);
+    // Check if user has remaining attempts
+    if (remainingAttempts <= 0) {
+      setSubscriptionBlockingMessage('You have no exam attempts remaining. Please upgrade your plan to continue.');
+      setShowSubscriptionModal(true);
       return;
     }
-    
-    // Override config based on subscription if needed
-    let finalQuestionCount = examConfig.questionCount;
-    let finalDuration = examConfig.duration;
-    let warningMessage = '';
-    
-    if (finalQuestionCount > currentLimit.questionLimit) {
-      finalQuestionCount = currentLimit.questionLimit;
-      warningMessage = `Note: Your plan allows up to ${currentLimit.questionLimit} questions per practice. Adjusting from ${examConfig.questionCount} to ${finalQuestionCount}.`;
-    }
-    
-    if (finalDuration > currentLimit.durationLimit) {
-      finalDuration = currentLimit.durationLimit;
-      if (!warningMessage) {
-        warningMessage = `Note: Your plan allows up to ${currentLimit.durationLimit} minutes per practice. Adjusting from ${examConfig.duration} to ${finalDuration} minutes.`;
-      }
-    }
-    
-    if (warningMessage) {
-      setErrorMessage(warningMessage);
-      setTimeout(() => setErrorMessage(''), 5000);
-    }
-    
-    // Update config with limited values for this session
-    const limitedConfig = {
-      ...examConfig,
-      questionCount: finalQuestionCount,
-      duration: finalDuration
-    };
     
     setIsLoading(true);
     setErrorMessage('');
@@ -874,7 +892,7 @@ const MCQExamSimulator: React.FC<MCQExamSimulatorProps> = ({userProfile, session
       ...newSession,
       title,
       examLevel: examConfig.examLevel,
-      config: limitedConfig
+      config: examConfig
     };
     
     const savedSession = await saveExamSession(sessionToSave);
@@ -889,7 +907,7 @@ const MCQExamSimulator: React.FC<MCQExamSimulatorProps> = ({userProfile, session
       setCurrentSessionId(newSessionId);
     }
 
-    const configMessage = `Starting ${finalQuestionCount}-question exam for ${selectedCourse?.course_name || examConfig.fieldOfStudy}...`;
+    const configMessage = `Starting ${examConfig.questionCount}-question exam for ${selectedCourse?.course_name || examConfig.fieldOfStudy}...`;
     const userMessage: ChatMessageType = {
       id: Date.now().toString(),
       role: 'user',
@@ -905,11 +923,11 @@ const MCQExamSimulator: React.FC<MCQExamSimulatorProps> = ({userProfile, session
     await saveChatMessage(newSessionId, 'user', userMessage.content);
 
     try {
-      const examPrompt = getMCQExamPromptWithCourseData(selectedCourse, limitedConfig, userProfile);
+      const examPrompt = getMCQExamPromptWithCourseData(selectedCourse, examConfig, userProfile);
       
-      const systemMessage = `You are an MCQ Exam Generator for BB EdTech. Generate exactly ${finalQuestionCount} multiple-choice questions.
+      const systemMessage = `You are an MCQ Exam Generator for BB EdTech. Generate exactly ${examConfig.questionCount} multiple-choice questions.
 
-CRITICAL: You MUST generate EXACTLY ${finalQuestionCount} questions - no more, no less.
+CRITICAL: You MUST generate EXACTLY ${examConfig.questionCount} questions - no more, no less.
 
 IMPORTANT: Use the course syllabus and lecturer keywords provided to create relevant questions.
 
@@ -936,11 +954,11 @@ Format your response as valid JSON:
         throw new Error('No questions generated');
       }
       
-      if (examData.questions.length !== finalQuestionCount) {
-        if (examData.questions.length > finalQuestionCount) {
-          examData.questions = examData.questions.slice(0, finalQuestionCount);
+      if (examData.questions.length !== examConfig.questionCount) {
+        if (examData.questions.length > examConfig.questionCount) {
+          examData.questions = examData.questions.slice(0, examConfig.questionCount);
         } else {
-          throw new Error(`Expected ${finalQuestionCount} questions but got ${examData.questions.length}`);
+          throw new Error(`Expected ${examConfig.questionCount} questions but got ${examData.questions.length}`);
         }
       }
 
@@ -948,8 +966,8 @@ Format your response as valid JSON:
         setExamState({
           questions: examData.questions,
           currentQuestion: 0,
-          answers: Array(finalQuestionCount).fill(-1),
-          confidenceLevels: Array(finalQuestionCount).fill(null),
+          answers: Array(examConfig.questionCount).fill(-1),
+          confidenceLevels: Array(examConfig.questionCount).fill(null),
           isComplete: false,
           score: 0,
           startTime: new Date(),
@@ -960,14 +978,14 @@ Format your response as valid JSON:
           predictedOutcome: 'Borderline'
         });
 
-        setTimeLeft(finalDuration * 60);
+        setTimeLeft(examConfig.duration * 60);
         setExamStarted(true);
       }
 
       const assistantMessage: ChatMessageType = {
         id: (Date.now() + 1).toString(),
         role: 'assistant',
-        content: `## 📚 Exam Started! ⏱️\n\n**Course:** ${selectedCourse?.course_name} (${selectedCourse?.course_code})\n**Field of Study:** ${examConfig.fieldOfStudy}\n**Level:** ${examConfig.level}\n\nYou have **${finalDuration} minutes** to complete **${finalQuestionCount}** questions.\n\n### Instructions:\n1. Read each question carefully\n2. Select the best answer\n3. ${showConfidenceCheck ? 'Rate your confidence after each answer' : ''}\n4. Use navigation buttons to move between questions\n5. Submit when you're ready\n6. Timer will auto-submit when time expires\n\n**Good luck!** 🍀`,
+        content: `## 📚 Exam Started! ⏱️\n\n**Course:** ${selectedCourse?.course_name} (${selectedCourse?.course_code})\n**Field of Study:** ${examConfig.fieldOfStudy}\n**Level:** ${examConfig.level}\n**Remaining Attempts:** ${remainingAttempts - 1}\n\nYou have **${examConfig.duration} minutes** to complete **${examConfig.questionCount}** questions.\n\n### Instructions:\n1. Read each question carefully\n2. Select the best answer\n3. ${showConfidenceCheck ? 'Rate your confidence after each answer' : ''}\n4. Use navigation buttons to move between questions\n5. Submit when you're ready\n6. Timer will auto-submit when time expires\n\n**Good luck!** 🍀`,
         timestamp: new Date(),
         chat_type: 'mcq-exam',
       };
@@ -1001,6 +1019,13 @@ Format your response as valid JSON:
     }
   };
   
+  const handleSubscriptionSuccess = async () => {
+    await refreshSubscription();
+    setShowSubscriptionModal(false);
+    // Retry starting the exam
+    handleStartExam();
+  };
+
   const createNewSessionAndReturn = () => {
     const tempSession: ExamSession = {
       id: `temp-${Date.now()}`,
@@ -1186,9 +1211,6 @@ Format your response as valid JSON:
         createNewSessionAndReturn();
       }
     }
-    
-    // Update subscription limits after deletion
-    await updateSubscriptionLimits();
   };
 
   const handleChatSubmit = async () => {
@@ -1242,7 +1264,7 @@ Format your response as valid JSON:
     }
   };
 
-  // Render functions
+  // Render functions (simplified for brevity - the structure continues)
   const renderTimer = () => {
     if (!examStarted || !timeLeft || !examState || examState.isComplete) return null;
     
@@ -1494,48 +1516,48 @@ Format your response as valid JSON:
   };
 
   const renderConfigDetails = () => {
-    const userSubscriptionTier = userProfile?.subscription_tier || 'free';
-    
-    const limits: Record<string, { mcqLimit: number; durationLimit: number; questionLimit: number; displayName: string; color: string }> = {
-      free: { mcqLimit: 1, durationLimit: 30, questionLimit: 20, displayName: 'Free Tier', color: '#10b981' },
-      exam_week: { mcqLimit: 999, durationLimit: 48, questionLimit: 50, displayName: 'EXAM-WEEK PASS', color: '#f59e0b' },
-      multi_course: { mcqLimit: 999, durationLimit: 168, questionLimit: 100, displayName: 'MULTI-COURSE PASS', color: '#8b5cf6' },
-      semester: { mcqLimit: 999, durationLimit: 720, questionLimit: 200, displayName: 'SEMESTER PASS', color: '#ec4899' }
-    };
-    
-    const currentLimit = limits[userSubscriptionTier] || limits.free;
-    
+    if (subscriptionLoading) {
+      return (
+        <div className="config-step">
+          <div className="loading-subscription">
+            <div className="loading-spinner"></div>
+            <p>Loading subscription data...</p>
+          </div>
+        </div>
+      );
+    }
+
     return (
       <div className="config-step">
         <div className="step-header">
           <h3>Configure Your Exam</h3>
         </div>
         
-        {/* Subscription Status Banner */}
-        <div className="subscription-status-banner" style={{ borderLeftColor: currentLimit.color }}>
-          <div className="status-icon">
-            {userSubscriptionTier === 'free' ? '🔓' : '⭐'}
+        {/* Enhanced Subscription Status Banner */}
+        <div className="subscription-status-banner">
+          <div className="subscription-details">
+            <span className="plan-badge">
+              📋 {currentPlan === 'free' ? 'FREE PLAN' : currentPlan.toUpperCase().replace('_', ' ')}
+            </span>
+            <span className={`attempts-badge ${remainingAttempts <= 2 ? 'warning' : ''}`}>
+              📝 Remaining Attempts: {remainingAttempts}
+            </span>
+            {subscription?.expiresAt && subscription.daysRemaining && subscription.daysRemaining > 0 && (
+              <span className="expiry-badge">
+                ⏰ Expires in {subscription.daysRemaining} days
+              </span>
+            )}
           </div>
-          <div className="status-info">
-            <div className="status-tier">{currentLimit.displayName}</div>
-            <div className="status-limits">
-              <span className={`attempts-badge ${remainingMCQAttempts === 0 ? 'exhausted' : ''}`}>
-                📝 {remainingMCQAttempts}/{currentLimit.mcqLimit === 999 ? '∞' : currentLimit.mcqLimit} MCQ practice{currentLimit.mcqLimit !== 1 ? 's' : ''} remaining
-              </span>
-              <span className="limit-badge">
-                ⏱️ {currentLimit.durationLimit} min max
-              </span>
-              <span className="limit-badge">
-                📋 {currentLimit.questionLimit} questions max
-              </span>
-            </div>
-          </div>
-          {userSubscriptionTier === 'free' && remainingMCQAttempts === 0 && (
+          
+          {(!hasActiveSubscription || remainingAttempts <= 2) && (
             <button 
-              className="upgrade-subtle-btn"
-              onClick={() => window.location.href = '/subscription'}
+              className="upgrade-banner-btn"
+              onClick={() => {
+                setSubscriptionBlockingMessage('Upgrade your plan to get more MCQ exam attempts and access premium features!');
+                setShowSubscriptionModal(true);
+              }}
             >
-              Upgrade →
+              🔒 Upgrade Plan
             </button>
           )}
         </div>
@@ -1555,7 +1577,7 @@ Format your response as valid JSON:
                 onChange={(e) => handleConfigChange('fieldOfStudy', e.target.value)}
                 placeholder="e.g., Computer Science, Medicine, Engineering"
                 className="form-input"
-                disabled={remainingMCQAttempts === 0}
+                disabled={remainingAttempts <= 0}
               />
             </div>
             
@@ -1565,7 +1587,7 @@ Format your response as valid JSON:
                 value={examConfig.level}
                 onChange={(e) => handleConfigChange('level', e.target.value)}
                 className="form-input"
-                disabled={remainingMCQAttempts === 0}
+                disabled={remainingAttempts <= 0}
               >
                 <option value="Undergraduate">Undergraduate</option>
                 <option value="Postgraduate">Postgraduate</option>
@@ -1577,35 +1599,35 @@ Format your response as valid JSON:
           
           <div className="form-row">
             <div className="form-group">
-              <label>Number of Questions (max {currentLimit.questionLimit})</label>
+              <label>Number of Questions</label>
               <input
                 type="number"
                 min="1"
-                max={currentLimit.questionLimit}
+                max="200"
                 value={tempQuestionCount}
                 onChange={handleQuestionCountChange}
                 onBlur={handleQuestionCountBlur}
                 placeholder="10"
                 className="form-input"
-                disabled={remainingMCQAttempts === 0}
+                disabled={remainingAttempts <= 0}
               />
-              <div className="form-hint">Range: 1-{currentLimit.questionLimit}</div>
+              <div className="form-hint">Range: 1-200 questions</div>
             </div>
             
             <div className="form-group">
-              <label>Duration minutes (max {currentLimit.durationLimit})</label>
+              <label>Duration minutes</label>
               <input
                 type="number"
                 min="1"
-                max={currentLimit.durationLimit}
+                max="720"
                 value={tempDuration}
                 onChange={handleDurationChange}
                 onBlur={handleDurationBlur}
                 placeholder="10"
                 className="form-input"
-                disabled={remainingMCQAttempts === 0}
+                disabled={remainingAttempts <= 0}
               />
-              <div className="form-hint">Range: 1-{currentLimit.durationLimit} minutes</div>
+              <div className="form-hint">Range: 1-720 minutes</div>
             </div>
           </div>
           
@@ -1615,7 +1637,7 @@ Format your response as valid JSON:
                 type="checkbox"
                 checked={showConfidenceCheck}
                 onChange={(e) => setShowConfidenceCheck(e.target.checked)}
-                disabled={remainingMCQAttempts === 0}
+                disabled={remainingAttempts <= 0}
               />
               <span>Enable confidence tracking after each question</span>
             </label>
@@ -1627,19 +1649,24 @@ Format your response as valid JSON:
           <button
             className="start-exam-btn"
             onClick={handleStartExam}
-            disabled={isLoading || !selectedCourse || remainingMCQAttempts === 0}
+            disabled={isLoading || !selectedCourse || remainingAttempts <= 0}
           >
             {isLoading ? (
               <>
                 <span className="loading-spinner"></span>
                 Creating Practice Test...
               </>
-            ) : remainingMCQAttempts === 0 ? (
-              `Upgrade to Continue`
+            ) : remainingAttempts <= 0 ? (
+              `🔒 Upgrade to Continue`
             ) : (
-              `🚀 Start MCQ Practice (${remainingMCQAttempts} left)`
+              `🚀 Start MCQ Practice (${remainingAttempts} attempts left)`
             )}
           </button>
+          {remainingAttempts <= 0 && (
+            <p className="no-attempts-message">
+              You have no exam attempts remaining. Please upgrade your plan to continue.
+            </p>
+          )}
         </div>
       </div>
     );
@@ -1665,6 +1692,24 @@ Format your response as valid JSON:
             <button onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
               {theme === 'dark' ? '☀️ Light' : '🌙 Dark'}
             </button>
+          </div>
+          
+          <div className="subscription-summary">
+            <div className="attempts-info">
+              <span className="attempts-icon">📝</span>
+              <span className="attempts-text">{remainingAttempts} attempts left</span>
+            </div>
+            {(!hasActiveSubscription || remainingAttempts <= 2) && (
+              <button 
+                className="upgrade-sidebar-btn"
+                onClick={() => {
+                  setSubscriptionBlockingMessage('Upgrade to get more exam attempts!');
+                  setShowSubscriptionModal(true);
+                }}
+              >
+                Upgrade
+              </button>
+            )}
           </div>
           
           <button className="new-exam-btn" onClick={createNewSessionAndReturn}>
@@ -1994,6 +2039,15 @@ Format your response as valid JSON:
           </div>
         </div>
       </div>
+
+      {/* Subscription Modal */}
+      <SubscriptionModal
+        isOpen={showSubscriptionModal}
+        onClose={() => setShowSubscriptionModal(false)}
+        onSubscriptionSuccess={handleSubscriptionSuccess}
+        requiredAction="exam"
+        message={subscriptionBlockingMessage}
+      />
     </div>
   );
 };

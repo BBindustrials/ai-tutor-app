@@ -1,3 +1,4 @@
+/* eslint-disable react/jsx-no-comment-textnodes */
 import React, {useEffect, useState} from 'react';
 import { Routes, Route } from 'react-router-dom';
 import { supabase } from '../services/supabase'; // adjust path if needed
@@ -10,7 +11,7 @@ import ChatPage from '../pages/ChatPage';
 import History from '../pages/History';
 import AuthCallback from '../pages/AuthCallback';
 //import SupportUs from '../pages/supportus';
-import Subscription from '../pages/Subscription';
+import SubscriptionPage from '../pages/SubscriptionPage';
 import CourseRegistration from '../pages/CourseRegistration';
 
 const AppRoutes: React.FC = () => {
@@ -42,7 +43,7 @@ const AppRoutes: React.FC = () => {
       <Route path="/profile" element={<ProfileForm />} />
       <Route path="/chat/:chatType" element={<ChatPage />} />
       <Route path="/history" element={<History />} />
-      <Route path="/subscription" element={<Subscription />} />
+      <Route path="/subscription" element={<SubscriptionPage />} />
       <Route path="/auth/callback" element={<AuthCallback />} />
     </Routes>
   );

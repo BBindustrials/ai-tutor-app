@@ -1,0 +1,1100 @@
+/* SubscriptionPage.css - Complete Version with Side Margins */
+/* Matching Landing Page Dark Theme with Purple/Gold Gradients */
+
+/* ============================================ */
+/* BASE STYLES & CONTAINER                      */
+/* ============================================ */
+
+.subscription-container {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 60px 80px !important;
+  font-family: 'Times New Roman', Times, Georgia, serif !important;
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%) !important;
+  min-height: 100vh;
+  color: #f1f5f9 !important;
+}
+
+/* Override all fonts */
+.subscription-container * {
+  font-family: 'Times New Roman', Times, Georgia, serif !important;
+}
+
+/* Light Theme */
+.subscription-container.light {
+  background: linear-gradient(135deg, #f5f7fa 0%, #e9ecef 100%) !important;
+  color: #1e293b !important;
+}
+
+/* ============================================ */
+/* HEADER SECTION                               */
+/* ============================================ */
+
+.subscription-header {
+  text-align: center;
+  margin-bottom: 50px;
+  padding: 50px 30px;
+  background: rgba(30, 41, 59, 0.8) !important;
+  border-radius: 28px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  backdrop-filter: blur(10px);
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.subscription-header::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #8b5cf6, #fbbf24, #8b5cf6);
+}
+
+.subscription-header h1 {
+  font-size: 48px;
+  font-weight: 800;
+  margin: 0 0 15px;
+  background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+}
+
+.subscription-header p {
+  font-size: 18px;
+  color: #cbd5e1 !important;
+  max-width: 650px;
+  margin: 0 auto;
+  line-height: 1.6;
+}
+
+.light .subscription-header {
+  background: rgba(255, 255, 255, 0.95) !important;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+.light .subscription-header p {
+  color: #64748b !important;
+}
+
+/* ============================================ */
+/* CURRENT SUBSCRIPTION CARD                    */
+/* ============================================ */
+
+.current-subscription-card {
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.1), rgba(251, 191, 36, 0.05));
+  border-radius: 24px;
+  padding: 28px 35px;
+  margin-bottom: 40px;
+  border: 1px solid rgba(139, 92, 246, 0.3);
+  transition: transform 0.3s ease;
+}
+
+.current-subscription-card:hover {
+  transform: translateY(-3px);
+}
+
+.card-header {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 25px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.light .card-header {
+  border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+.card-icon {
+  font-size: 32px;
+}
+
+.card-header h3 {
+  font-size: 22px;
+  font-weight: 700;
+  margin: 0;
+  color: #f1f5f9;
+}
+
+.light .card-header h3 {
+  color: #1e293b;
+}
+
+.subscription-status-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 25px;
+}
+
+.status-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.status-label {
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #94a3b8;
+}
+
+.light .status-label {
+  color: #64748b;
+}
+
+.status-value {
+  font-size: 22px;
+  font-weight: 700;
+  color: #fbbf24;
+}
+
+.status-value.warning {
+  color: #ef4444;
+}
+
+.status-value.expired {
+  color: #ef4444;
+}
+
+.status-value.plan-free {
+  color: #2ecc71;
+}
+
+.status-value.plan-exam_boost {
+  color: #3498db;
+}
+
+.status-value.plan-course_master {
+  color: #e67e22;
+}
+
+.status-value.plan-exam_domination {
+  color: #9b59b6;
+}
+
+.light .status-value {
+  color: #8b5cf6;
+}
+
+/* ============================================ */
+/* REFERRAL SECTION                             */
+/* ============================================ */
+
+.referral-section {
+  margin-bottom: 60px;
+}
+
+.referral-card {
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.08), rgba(251, 191, 36, 0.05));
+  border-radius: 28px;
+  padding: 35px;
+  border: 1px solid rgba(139, 92, 246, 0.3);
+  transition: all 0.3s ease;
+}
+
+.referral-card h3 {
+  font-size: 26px;
+  font-weight: 700;
+  margin: 0 0 15px;
+  background: linear-gradient(135deg, #fbbf24, #f59e0b);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.referral-description {
+  font-size: 15px;
+  color: #cbd5e1;
+  margin-bottom: 30px;
+  line-height: 1.6;
+}
+
+.light .referral-description {
+  color: #64748b;
+}
+
+/* Wallet Balance Card */
+.wallet-balance-card {
+  display: flex;
+  align-items: center;
+  gap: 25px;
+  padding: 25px;
+  background: rgba(16, 185, 129, 0.1);
+  border-radius: 20px;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  margin-bottom: 30px;
+  flex-wrap: wrap;
+}
+
+.wallet-icon {
+  font-size: 48px;
+}
+
+.wallet-info {
+  flex: 1;
+}
+
+.wallet-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #10b981;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 5px;
+}
+
+.wallet-amount {
+  font-size: 32px;
+  font-weight: 800;
+  color: #10b981;
+}
+
+.wallet-stats {
+  font-size: 12px;
+  color: #94a3b8;
+  margin-top: 5px;
+}
+
+.light .wallet-stats {
+  color: #64748b;
+}
+
+.use-wallet-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  padding: 12px 18px;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 12px;
+  transition: all 0.2s;
+}
+
+.light .use-wallet-checkbox {
+  background: rgba(0, 0, 0, 0.05);
+}
+
+.use-wallet-checkbox:hover {
+  background: rgba(139, 92, 246, 0.1);
+}
+
+.use-wallet-checkbox input {
+  width: 18px;
+  height: 18px;
+  cursor: pointer;
+  accent-color: #8b5cf6;
+}
+
+.use-wallet-checkbox span {
+  font-size: 14px;
+  font-weight: 500;
+  color: #cbd5e1;
+}
+
+.light .use-wallet-checkbox span {
+  color: #475569;
+}
+
+/* Generate Code Button */
+.btn-generate-code {
+  padding: 16px 32px;
+  background: linear-gradient(135deg, #8b5cf6, #6d28d9);
+  color: white;
+  border: none;
+  border-radius: 14px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s;
+  width: 100%;
+  margin-bottom: 25px;
+}
+
+.btn-generate-code:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(139, 92, 246, 0.3);
+}
+
+/* Referral Code Display */
+.referral-code-display {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 18px 25px;
+  background: rgba(30, 41, 59, 0.8);
+  border-radius: 14px;
+  margin-bottom: 30px;
+  flex-wrap: wrap;
+}
+
+.light .referral-code-display {
+  background: rgba(241, 245, 249, 0.8);
+}
+
+.code-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: #94a3b8;
+}
+
+.referral-code {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  background: linear-gradient(135deg, #fbbf24, #f59e0b);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  font-family: monospace;
+}
+
+.btn-copy {
+  padding: 10px 24px;
+  background: rgba(139, 92, 246, 0.2);
+  border: 1px solid rgba(139, 92, 246, 0.3);
+  border-radius: 10px;
+  color: #fbbf24;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-copy:hover {
+  background: rgba(139, 92, 246, 0.3);
+  transform: scale(1.02);
+}
+
+/* How It Works */
+.referral-how-it-works {
+  margin: 30px 0;
+  padding: 25px;
+  background: rgba(15, 23, 42, 0.5);
+  border-radius: 20px;
+}
+
+.light .referral-how-it-works {
+  background: rgba(0, 0, 0, 0.03);
+}
+
+.referral-how-it-works h4 {
+  font-size: 18px;
+  font-weight: 700;
+  margin: 0 0 20px;
+  color: #fbbf24;
+}
+
+.light .referral-how-it-works h4 {
+  color: #8b5cf6;
+}
+
+.steps {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+}
+
+.step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(30, 41, 59, 0.6);
+  padding: 10px 20px;
+  border-radius: 50px;
+}
+
+.light .step {
+  background: rgba(241, 245, 249, 0.8);
+}
+
+.step-number {
+  width: 32px;
+  height: 32px;
+  background: linear-gradient(135deg, #8b5cf6, #6d28d9);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 700;
+  color: white;
+}
+
+.step span:last-child {
+  font-size: 13px;
+  font-weight: 500;
+  color: #cbd5e1;
+}
+
+.light .step span:last-child {
+  color: #475569;
+}
+
+.step-arrow {
+  font-size: 24px;
+  color: #fbbf24;
+}
+
+/* Referral Input Group */
+.referral-input-group {
+  margin-top: 25px;
+  padding-top: 25px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.light .referral-input-group {
+  border-top: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+.referral-toggle {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+  padding: 14px;
+  background: rgba(139, 92, 246, 0.1);
+  border-radius: 14px;
+  transition: all 0.2s;
+}
+
+.referral-toggle:hover {
+  background: rgba(139, 92, 246, 0.15);
+}
+
+.referral-toggle span:first-child {
+  font-size: 14px;
+  font-weight: 500;
+  color: #fbbf24;
+}
+
+.toggle-icon {
+  font-size: 14px;
+  color: #94a3b8;
+}
+
+.referral-apply {
+  margin-top: 18px;
+  display: flex;
+  gap: 15px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.referral-input {
+  flex: 1;
+  padding: 14px 18px;
+  background: rgba(15, 23, 42, 0.8);
+  border: 1px solid rgba(139, 92, 246, 0.3);
+  border-radius: 12px;
+  font-size: 14px;
+  color: #f1f5f9;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.light .referral-input {
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(139, 92, 246, 0.3);
+  color: #1e293b;
+}
+
+.referral-input:focus {
+  outline: none;
+  border-color: #8b5cf6;
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.2);
+}
+
+.btn-apply {
+  padding: 14px 28px;
+  background: linear-gradient(135deg, #10b981, #059669);
+  color: white;
+  border: none;
+  border-radius: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-apply:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+}
+
+.valid-message {
+  font-size: 12px;
+  color: #10b981;
+  margin-top: 8px;
+}
+
+.invalid-message {
+  font-size: 12px;
+  color: #ef4444;
+  margin-top: 8px;
+}
+
+/* ============================================ */
+/* PLANS GRID - ALL 4 CARDS ON SAME LEVEL      */
+/* ============================================ */
+
+.plans-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 30px;
+  margin-bottom: 50px;
+  align-items: stretch;
+}
+
+/* Plan Card */
+.plan-card {
+  background: rgba(30, 41, 59, 0.8) !important;
+  border-radius: 28px;
+  padding: 30px 25px;
+  position: relative;
+  cursor: pointer;
+  transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  flex-direction: column;
+  text-align: center;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+  height: 100%;
+  min-height: 500px;
+}
+
+.light .plan-card {
+  background: rgba(255, 255, 255, 0.95) !important;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+.plan-card:hover {
+  transform: translateY(-8px);
+  box-shadow: 0 30px 60px rgba(0, 0, 0, 0.3);
+  border-color: rgba(139, 92, 246, 0.3);
+}
+
+.plan-card.selected {
+  border: 2px solid #fbbf24;
+  transform: translateY(-8px);
+  box-shadow: 0 25px 50px rgba(251, 191, 36, 0.2);
+}
+
+.plan-card.current-plan {
+  border: 2px solid #10b981;
+  opacity: 0.95;
+}
+
+/* Current Badge */
+.current-badge {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #10b981;
+  color: white;
+  padding: 5px 18px;
+  border-radius: 30px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  white-space: nowrap;
+  z-index: 2;
+}
+
+/* Plan Icon */
+.plan-icon {
+  width: 70px;
+  height: 70px;
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 34px;
+  margin: 0 auto 20px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+}
+
+/* Plan Name */
+.plan-name {
+  font-size: 22px;
+  font-weight: 800;
+  margin: 0 0 15px;
+  color: #f1f5f9;
+}
+
+.light .plan-name {
+  color: #1e293b;
+}
+
+/* Plan Price */
+.plan-price {
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.original-price {
+  font-size: 16px;
+  color: #94a3b8;
+  text-decoration: line-through;
+}
+
+.discounted-price {
+  font-size: 34px;
+  font-weight: 800;
+}
+
+.price-value {
+  font-size: 34px;
+  font-weight: 800;
+}
+
+.price-currency {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.discount-badge {
+  background: rgba(16, 185, 129, 0.2);
+  color: #10b981;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.wallet-badge {
+  background: rgba(139, 92, 246, 0.2);
+  color: #8b5cf6;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.wallet-savings {
+  font-size: 12px;
+  color: #8b5cf6;
+  margin-top: -10px;
+  margin-bottom: 15px;
+}
+
+/* Plan Details */
+.plan-details {
+  background: rgba(15, 23, 42, 0.5);
+  border-radius: 14px;
+  padding: 18px;
+  margin-bottom: 20px;
+}
+
+.light .plan-details {
+  background: rgba(0, 0, 0, 0.03);
+}
+
+.detail-item {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.light .detail-item {
+  border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+.detail-item:last-child {
+  border-bottom: none;
+}
+
+.detail-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: #94a3b8;
+}
+
+.light .detail-label {
+  color: #64748b;
+}
+
+.detail-value {
+  font-size: 14px;
+  font-weight: 700;
+  color: #fbbf24;
+}
+
+.light .detail-value {
+  color: #8b5cf6;
+}
+
+/* Plan Features */
+.plan-features {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 25px;
+  text-align: left;
+  flex: 1;
+}
+
+.plan-features li {
+  padding: 10px 0;
+  color: #cbd5e1;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.light .plan-features li {
+  color: #475569;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+.plan-features li:last-child {
+  border-bottom: none;
+}
+
+.plan-features li::before {
+  content: "✓";
+  color: #10b981;
+  font-weight: 700;
+  font-size: 16px;
+}
+
+/* Subscribe Button */
+.subscribe-btn {
+  width: 100%;
+  padding: 15px;
+  border: none;
+  border-radius: 14px;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.3s;
+  color: white;
+  margin-top: auto;
+}
+
+.subscribe-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  filter: brightness(1.05);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+}
+
+.subscribe-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.free-btn {
+  background: linear-gradient(135deg, #2ecc71, #27ae60);
+}
+
+.current-btn {
+  background: #94a3b8 !important;
+  cursor: default;
+}
+
+/* ============================================ */
+/* PAYMENT ERROR                                */
+/* ============================================ */
+
+.payment-error {
+  background: rgba(239, 68, 68, 0.15);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  border-radius: 14px;
+  padding: 15px 25px;
+  text-align: center;
+  color: #f87171;
+  font-size: 14px;
+  max-width: 600px;
+  margin: 20px auto;
+}
+
+/* ============================================ */
+/* FOOTER                                       */
+/* ============================================ */
+
+.subscription-footer {
+  text-align: center;
+  margin-top: 60px;
+  padding: 35px;
+  background: rgba(30, 41, 59, 0.5);
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.light .subscription-footer {
+  background: rgba(0, 0, 0, 0.03);
+}
+
+.subscription-footer p {
+  margin: 5px 0;
+  font-size: 14px;
+  color: #94a3b8;
+}
+
+.light .subscription-footer p {
+  color: #64748b;
+}
+
+.test-mode-note {
+  margin-top: 12px;
+  padding: 10px;
+  background: rgba(251, 191, 36, 0.1);
+  border-radius: 10px;
+  color: #fbbf24 !important;
+  font-size: 12px;
+}
+
+/* ============================================ */
+/* RESPONSIVE DESIGN                            */
+/* ============================================ */
+
+/* Large Desktop */
+@media (max-width: 1200px) {
+  .subscription-container {
+    padding: 50px 60px !important;
+  }
+  
+  .plans-grid {
+    gap: 25px;
+  }
+  
+  .plan-card {
+    padding: 25px 20px;
+    min-height: 480px;
+  }
+  
+  .plan-name {
+    font-size: 20px;
+  }
+  
+  .discounted-price,
+  .price-value {
+    font-size: 30px;
+  }
+}
+
+/* Tablet */
+@media (max-width: 1024px) {
+  .subscription-container {
+    padding: 40px 40px !important;
+  }
+  
+  .plans-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 30px;
+  }
+  
+  .plan-card {
+    min-height: auto;
+  }
+  
+  .subscription-status-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+  }
+  
+  .steps {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  
+  .step-arrow {
+    transform: rotate(90deg);
+  }
+}
+
+/* Mobile Landscape */
+@media (max-width: 768px) {
+  .subscription-container {
+    padding: 30px 25px !important;
+  }
+  
+  .subscription-header {
+    padding: 35px 20px;
+  }
+  
+  .subscription-header h1 {
+    font-size: 32px;
+  }
+  
+  .subscription-header p {
+    font-size: 14px;
+  }
+  
+  .plans-grid {
+    grid-template-columns: 1fr;
+    gap: 25px;
+  }
+  
+  .plan-card {
+    padding: 25px;
+    min-height: auto;
+  }
+  
+  .wallet-balance-card {
+    flex-direction: column;
+    text-align: center;
+  }
+  
+  .subscription-status-grid {
+    grid-template-columns: 1fr;
+    gap: 15px;
+  }
+  
+  .referral-code-display {
+    flex-direction: column;
+    text-align: center;
+  }
+  
+  .referral-apply {
+    flex-direction: column;
+  }
+  
+  .btn-apply {
+    width: 100%;
+  }
+  
+  .plan-price {
+    flex-direction: column;
+    align-items: center;
+  }
+  
+  .steps {
+    flex-direction: column;
+  }
+  
+  .step {
+    width: 100%;
+    justify-content: center;
+  }
+  
+  .step-arrow {
+    display: none;
+  }
+}
+
+/* Mobile Portrait */
+@media (max-width: 480px) {
+  .subscription-container {
+    padding: 20px 16px !important;
+  }
+  
+  .subscription-header h1 {
+    font-size: 28px;
+  }
+  
+  .subscription-header p {
+    font-size: 13px;
+  }
+  
+  .plan-name {
+    font-size: 18px;
+  }
+  
+  .price-value,
+  .discounted-price {
+    font-size: 28px;
+  }
+  
+  .status-value {
+    font-size: 18px;
+  }
+  
+  .wallet-amount {
+    font-size: 26px;
+  }
+  
+  .card-header h3 {
+    font-size: 18px;
+  }
+  
+  .referral-card {
+    padding: 25px 20px;
+  }
+  
+  .referral-card h3 {
+    font-size: 22px;
+  }
+  
+  .btn-generate-code {
+    padding: 14px 20px;
+    font-size: 14px;
+  }
+  
+  .referral-code {
+    font-size: 18px;
+  }
+  
+  .subscription-footer {
+    padding: 25px 20px;
+  }
+}
+
+/* ============================================ */
+/* ANIMATIONS                                   */
+/* ============================================ */
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.plan-card {
+  animation: fadeInUp 0.5s ease-out forwards;
+  opacity: 0;
+}
+
+.plan-card:nth-child(1) { animation-delay: 0.05s; }
+.plan-card:nth-child(2) { animation-delay: 0.1s; }
+.plan-card:nth-child(3) { animation-delay: 0.15s; }
+.plan-card:nth-child(4) { animation-delay: 0.2s; }
+
+/* ============================================ */
+/* SCROLLBAR STYLING                            */
+/* ============================================ */
+
+::-webkit-scrollbar {
+  width: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0f172a;
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(135deg, #8b5cf6, #fbbf24);
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #8b5cf6;
+}
+
+.light ::-webkit-scrollbar-track {
+  background: #e2e8f0;
+}
+
+.light ::-webkit-scrollbar-thumb {
+  background: linear-gradient(135deg, #8b5cf6, #fbbf24);
+}

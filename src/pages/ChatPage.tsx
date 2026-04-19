@@ -1,16 +1,11 @@
+/* eslint-disable react-hooks/exhaustive-deps */
 /* eslint-disable @typescript-eslint/no-unused-vars */
 // src/pages/ChatPage.tsx
 import React, { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { supabase } from '../services/supabase';
 import { UserProfile } from '../types';
-//import ConfusionSolver from '../components/chatbot/ConfusionSolver';
-//import SocraticTutor from '../components/chatbot/SocraticTutor';
 import AdaptiveTutor from '../components/chatbot/AdaptiveTutor';
-//import MathExplainer from '../components/chatbot/MathExplainer';
-//import IDDGuide from '../components/chatbot/IDDGuide';
-//import ProMentor from '../components/chatbot/ProMentor';
-//import BBPreneur from '../components/chatbot/BBPreneur';
 import '../styles/components/ChatPage.css';
 import MCQExamSimulator from '../components/chatbot/MCQExamSimulator';
 import TheoryExamSimulator from '../components/chatbot/TheoryExamSimulator';
@@ -49,6 +44,11 @@ const ChatPage: React.FC = () => {
 
       setUserProfile(profile);
       
+      // For theory-exam-simulator, we might want to load an existing session or create a new one
+      if (chatType === 'theory-exam-simulator') {
+        await loadExistingTheorySession(user.id);
+      }
+      
     } catch (err: any) {
       setError('An unexpected error occurred. Please try again.');
       console.error('Error initializing chat:', err);
@@ -57,9 +57,26 @@ const ChatPage: React.FC = () => {
     }
   };
 
-  useEffect(() => {
-    initializeChatSession();
-  }, [chatType]);
+  // Load existing theory exam sessions
+  const loadExistingTheorySession = async (userId: string) => {
+    try {
+      const { data: sessions, error } = await supabase
+        .from('exam_sessions')
+        .select('id')
+        .eq('user_id', userId)
+        .eq('exam_type', 'theory-simulator')
+        .order('created_at', { ascending: false })
+        .limit(1);
+
+      if (error) throw error;
+      
+      if (sessions && sessions.length > 0) {
+        setSessionId(sessions[0].id);
+      }
+    } catch (err) {
+      console.error('Error loading existing theory session:', err);
+    }
+  };
 
   const createNewSession = async (): Promise<string> => {
     try {
@@ -87,6 +104,10 @@ const ChatPage: React.FC = () => {
     }
   };
 
+  useEffect(() => {
+    initializeChatSession();
+  }, [chatType]);
+
   if (loading) {
     return (
       <div className="chat-page-container">
@@ -112,32 +133,29 @@ const ChatPage: React.FC = () => {
   }
 
   const renderChatComponent = () => {
-    const commonProps = {
-      userProfile,
-      onCreateSession: createNewSession
-    };
-
+    // Pass the sessionId to components that need it
     switch (chatType) {
-      /*case 'confusion-solver':
-        return <ConfusionSolver {...commonProps} />;
-      case 'socratic-tutor':
-        return <SocraticTutor {...commonProps} />; */
       case 'adaptive-tutor':
-        return <AdaptiveTutor {...commonProps} />;
-      /*case 'math-explainer':
-        return <MathExplainer {...commonProps} />;
-      case 'idd-guide':
-        return <IDDGuide {...commonProps} />;
-      case 'pro-mentor':
-        return <ProMentor {...commonProps} />;
-      case 'bb-preneur':
-        return <BBPreneur {...commonProps} />; */
+        return <AdaptiveTutor 
+          userProfile={userProfile} 
+        />;
+        
       case 'mcq-exam-simulator':
-        return <MCQExamSimulator {...commonProps} />;
+        return <MCQExamSimulator 
+          userProfile={userProfile} 
+          sessionId={sessionId}  // Pass sessionId
+        />;
+        
       case 'theory-exam-simulator':
-        return <TheoryExamSimulator {...commonProps} />;
+        return <TheoryExamSimulator 
+          userProfile={userProfile} 
+          sessionId={sessionId}  // CRITICAL: Pass sessionId here!
+        />;
+        
       case 'document-question-extractor':
-        return <DocumentQuestionExtractor {...commonProps} />;
+        return <DocumentQuestionExtractor 
+          userProfile={userProfile} 
+        />;
         
       default:
         return <div className="error-message">Chat type "{chatType}" not found</div>;
@@ -146,7 +164,6 @@ const ChatPage: React.FC = () => {
 
   return (
     <div className="chat-page-container">
-      {/* 🔹 Header removed — no more white bar */}
       {renderChatComponent()}
     </div>
   );

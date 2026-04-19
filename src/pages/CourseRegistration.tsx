@@ -5,6 +5,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../services/supabase';
+import { useSubscription } from '../hooks/useSubscription';
+import SubscriptionModal from '../components/common/SubscriptionModal';
 import './CourseRegistration.css';
 
 interface Course {
@@ -30,17 +32,21 @@ interface UserPlan {
   remaining_courses: number;
 }
 
-interface ExamConfig {
-  course_id: string;
-  course_name: string;
-  exam_type: 'mcq' | 'theory' | 'mixed';
-  duration_minutes: number;
-  question_count: number;
-  difficulty: 'easy' | 'medium' | 'hard';
-}
-
 const CourseRegistration: React.FC = () => {
   const navigate = useNavigate();
+  
+  // Get user profile ID and subscription
+  const [profileId, setProfileId] = useState<string>('');
+  const [showSubscriptionModal, setShowSubscriptionModal] = useState(false);
+  const [subscriptionBlockingMessage, setSubscriptionBlockingMessage] = useState('');
+  
+  const { 
+    remainingAttempts, 
+    hasActiveSubscription,
+    currentPlan,
+    subscription,
+    refreshSubscription
+  } = useSubscription(profileId);
   
   // States
   const [courses, setCourses] = useState<Course[]>([]);
@@ -52,7 +58,6 @@ const CourseRegistration: React.FC = () => {
   
   // Modal states
   const [showAddModal, setShowAddModal] = useState(false);
-  const [showExamModal, setShowExamModal] = useState(false);
   const [editingCourse, setEditingCourse] = useState<Course | null>(null);
   
   // Form states
@@ -62,19 +67,6 @@ const CourseRegistration: React.FC = () => {
   const [lecturerKeywords, setLecturerKeywords] = useState<string[]>([]);
   const [keywordInput, setKeywordInput] = useState('');
   
-  // Exam config states
-  const [examConfig, setExamConfig] = useState<ExamConfig>({
-    course_id: '',
-    course_name: '',
-    exam_type: 'mcq',
-    duration_minutes: 60,
-    question_count: 50,
-    difficulty: 'medium'
-  });
-  
-  // Selected course for exam
-  const [selectedCourseForExam, setSelectedCourseForExam] = useState<Course | null>(null);
-
   // Auto-save draft for new/edit course
   const [draftCourse, setDraftCourse] = useState({
     course_name: '',
@@ -82,6 +74,17 @@ const CourseRegistration: React.FC = () => {
     syllabus: '',
     lecturer_keywords: [] as string[]
   });
+
+  // Get profile ID on mount
+  useEffect(() => {
+    const getProfileId = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        setProfileId(user.id);
+      }
+    };
+    getProfileId();
+  }, []);
 
   useEffect(() => {
     loadUserData();
@@ -119,31 +122,29 @@ const CourseRegistration: React.FC = () => {
         return;
       }
 
-      // Get user profile with subscription tier
+      // Get user profile
       const { data: profile, error: profileError } = await supabase
         .from('profiles')
-        .select('subscription_tier, credits')
+        .select('*')
         .eq('id', user.id)
         .single();
 
       if (profileError) throw profileError;
 
-      // Determine plan limits based on subscription tier
-      let planId = 'free';
-      let planName = 'Free Plan';
+      // Determine plan limits based on subscription plan from profiles table
+      let planId = profile?.current_plan_id || 'free';
+      let planName = 'FREE STARTER';
       let coursesLimit = 1;
 
-      if (profile?.subscription_tier === 'exam_week') {
-        planId = 'exam_week';
-        planName = 'EXAM-WEEK PASS';
-        coursesLimit = 1;
-      } else if (profile?.subscription_tier === 'multi_course') {
-        planId = 'multi_course';
-        planName = 'MULTI-COURSE PASS';
-        coursesLimit = 4;
-      } else if (profile?.subscription_tier === 'semester') {
-        planId = 'semester';
-        planName = 'SEMESTER PASS';
+      // Course limits based on subscription plan
+      if (planId === 'exam_boost') {
+        planName = 'EXAM BOOST';
+        coursesLimit = 2;
+      } else if (planId === 'course_master') {
+        planName = 'COURSE MASTER';
+        coursesLimit = 5;
+      } else if (planId === 'exam_domination') {
+        planName = 'EXAM DOMINATION';
         coursesLimit = 10;
       }
 
@@ -202,9 +203,14 @@ const CourseRegistration: React.FC = () => {
       return;
     }
 
-    // Check course limit
+    // Check course limit based on subscription
     if (userPlan && courses.length >= userPlan.courses_limit) {
-      setError(`You have reached your course limit (${userPlan.courses_limit} courses). Please upgrade your plan to add more courses.`);
+      setSubscriptionBlockingMessage(
+        `You have reached your course limit (${userPlan.courses_limit} courses). 
+         Your ${userPlan.plan_name} plan allows up to ${userPlan.courses_limit} courses. 
+         Please upgrade to add more courses.`
+      );
+      setShowSubscriptionModal(true);
       return;
     }
 
@@ -252,7 +258,6 @@ const CourseRegistration: React.FC = () => {
     if (!editingCourse) return;
 
     try {
-      // Show saving indicator
       setAutoSaveStatus({ [editingCourse.id]: 'saving...' });
       
       const { error: updateError } = await supabase
@@ -271,7 +276,6 @@ const CourseRegistration: React.FC = () => {
       setAutoSaveStatus({ [editingCourse.id]: 'saved!' });
       setSuccess(`Course "${courseName}" updated successfully!`);
       
-      // Clear auto-save status after 2 seconds
       setTimeout(() => {
         setAutoSaveStatus({});
       }, 2000);
@@ -289,7 +293,6 @@ const CourseRegistration: React.FC = () => {
     }
   };
 
-  // Auto-save course changes (for editing)
   const autoSaveCourse = useCallback(async (courseId: string, updates: Partial<Course>) => {
     try {
       setAutoSaveStatus({ [courseId]: 'saving...' });
@@ -359,55 +362,11 @@ const CourseRegistration: React.FC = () => {
     }
   };
 
-  const handleStartExam = (course: Course) => {
-    // Start exam independently without saving anything
-    setSelectedCourseForExam(course);
-    setExamConfig({
-      course_id: course.id,
-      course_name: course.course_name,
-      exam_type: 'mcq',
-      duration_minutes: 60,
-      question_count: 50,
-      difficulty: 'medium'
-    });
-    setShowExamModal(true);
-  };
-
-  const handleLaunchExam = async () => {
-    if (!selectedCourseForExam) return;
-
-    try {
-      // Only increment usage count, don't save any other changes
-      const { error: updateError } = await supabase
-        .from('courses')
-        .update({ usage_count: (selectedCourseForExam.usage_count || 0) + 1 })
-        .eq('id', selectedCourseForExam.id);
-
-      if (updateError) throw updateError;
-
-      // Store exam config in session storage (temporary, not saved to DB)
-      sessionStorage.setItem('examConfig', JSON.stringify({
-        ...examConfig,
-        course: selectedCourseForExam,
-        started_at: new Date().toISOString()
-      }));
-
-      // Navigate to exam page - exam runs completely independent of course data
-      navigate('/exam', { 
-        state: { 
-          examConfig,
-          course: selectedCourseForExam,
-          examStarted: true,
-          timestamp: Date.now()
-        }
-      });
-
-      // Close modal
-      setShowExamModal(false);
-
-    } catch (err: any) {
-      setError('Failed to start exam: ' + err.message);
-    }
+  const handleSubscriptionSuccess = async () => {
+    await refreshSubscription();
+    setShowSubscriptionModal(false);
+    await loadUserData();
+    await loadUserCourses();
   };
 
   const resetForm = () => {
@@ -449,6 +408,16 @@ const CourseRegistration: React.FC = () => {
     }
   };
 
+  // Get plan color for styling
+  const getPlanColor = () => {
+    switch (userPlan?.plan_id) {
+      case 'exam_boost': return '#3498db';
+      case 'course_master': return '#e67e22';
+      case 'exam_domination': return '#9b59b6';
+      default: return '#2ecc71';
+    }
+  };
+
   if (loading) {
     return (
       <div className="course-registration-container">
@@ -469,29 +438,77 @@ const CourseRegistration: React.FC = () => {
         </button>
         <h1 className="courses-title">📚 My Courses</h1>
         <p className="courses-subtitle">
-          Manage your courses and start practicing with AI-powered exams
+          Manage your courses - your subscription determines how many courses you can add
         </p>
+      </div>
+
+      {/* Subscription Status Card */}
+      <div className="subscription-status-card">
+        <div className="subscription-status-header">
+          <span className="status-icon">📋</span>
+          <div className="status-info">
+            <div className="plan-name" style={{ color: getPlanColor() }}>
+              {userPlan?.plan_name || 'FREE STARTER'}
+            </div>
+            <div className="attempts-info">
+              <span className={`attempts-count ${remainingAttempts <= 2 ? 'warning' : ''}`}>
+                📝 {remainingAttempts} Exam {remainingAttempts === 1 ? 'Attempt' : 'Attempts'} Left
+              </span>
+              {subscription?.expiresAt && subscription.daysRemaining && subscription.daysRemaining > 0 && (
+                <span className="expiry-info">
+                  ⏰ Expires in {subscription.daysRemaining} days
+                </span>
+              )}
+            </div>
+          </div>
+          {(!hasActiveSubscription || remainingAttempts <= 2) && (
+            <button 
+              className="upgrade-subtle-btn"
+              onClick={() => {
+                setSubscriptionBlockingMessage('Upgrade your plan to get more exam attempts and increase your course limit!');
+                setShowSubscriptionModal(true);
+              }}
+            >
+              Upgrade Plan →
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Plan Info Card */}
       {userPlan && (
         <div className="plan-info-card">
           <div className="plan-info-header">
-            <span className="plan-badge">{userPlan.plan_name}</span>
+            <span className="plan-badge" style={{ backgroundColor: getPlanColor() }}>
+              {userPlan.plan_name}
+            </span>
             <span className="course-limit">
-              {userPlan.courses_created} / {userPlan.courses_limit} Courses Used
+              📚 {userPlan.courses_created} / {userPlan.courses_limit} Courses Used
             </span>
           </div>
           <div className="plan-progress">
             <div 
               className="plan-progress-bar"
-              style={{ width: `${(userPlan.courses_created / userPlan.courses_limit) * 100}%` }}
+              style={{ 
+                width: `${(userPlan.courses_created / userPlan.courses_limit) * 100}%`,
+                backgroundColor: getPlanColor()
+              }}
             />
           </div>
           {userPlan.remaining_courses === 0 && (
             <div className="upgrade-warning">
-              <span>⚠️ You've reached your course limit. </span>
-              <button onClick={() => navigate('/subscription')}>Upgrade Plan</button>
+              <span>⚠️ You've reached your course limit ({userPlan.courses_limit} courses). </span>
+              <button onClick={() => {
+                setSubscriptionBlockingMessage(`Your ${userPlan.plan_name} plan allows up to ${userPlan.courses_limit} courses. Upgrade to add more courses!`);
+                setShowSubscriptionModal(true);
+              }}>
+                Upgrade Plan
+              </button>
+            </div>
+          )}
+          {userPlan.remaining_courses > 0 && (
+            <div className="courses-remaining-info">
+              ✨ You can add {userPlan.remaining_courses} more course{userPlan.remaining_courses !== 1 ? 's' : ''}
             </div>
           )}
         </div>
@@ -527,6 +544,14 @@ const CourseRegistration: React.FC = () => {
         >
           + Add New Course
         </button>
+        {userPlan?.remaining_courses === 0 && (
+          <p className="limit-reached-note">
+            Course limit reached. <button onClick={() => {
+              setSubscriptionBlockingMessage(`Your ${userPlan.plan_name} plan allows up to ${userPlan.courses_limit} courses. Upgrade to add more!`);
+              setShowSubscriptionModal(true);
+            }}>Upgrade</button> to add more courses.
+          </p>
+        )}
       </div>
 
       {/* Courses Grid */}
@@ -535,6 +560,9 @@ const CourseRegistration: React.FC = () => {
           <div className="empty-icon">📖</div>
           <h3>No Courses Yet</h3>
           <p>Add your first course to start practicing with AI-powered exams</p>
+          <p className="empty-subtext">
+            Your {userPlan?.plan_name} plan allows up to {userPlan?.courses_limit} course{userPlan?.courses_limit !== 1 ? 's' : ''}
+          </p>
           <button 
             className="empty-state-btn"
             onClick={() => setShowAddModal(true)}
@@ -595,20 +623,8 @@ const CourseRegistration: React.FC = () => {
                   <span className="stat">
                     📅 Added {new Date(course.created_at).toLocaleDateString()}
                   </span>
-                  {course.last_saved && (
-                    <span className="stat">
-                      💾 Last saved {new Date(course.last_saved).toLocaleDateString()}
-                    </span>
-                  )}
                 </div>
               </div>
-              
-              <button 
-                className="start-exam-btn"
-                onClick={() => handleStartExam(course)}
-              >
-                🎯 Start Exam
-              </button>
             </div>
           ))}
         </div>
@@ -703,104 +719,14 @@ const CourseRegistration: React.FC = () => {
         </div>
       )}
 
-      {/* Exam Configuration Modal */}
-      {showExamModal && selectedCourseForExam && (
-        <div className="modal-overlay" onClick={() => setShowExamModal(false)}>
-          <div className="modal-content exam-modal" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <h2>Configure Your Exam</h2>
-              <button className="close-modal" onClick={() => setShowExamModal(false)}>×</button>
-            </div>
-            
-            <div className="modal-body">
-              <div className="selected-course-info">
-                <strong>Course:</strong> {selectedCourseForExam.course_name} ({selectedCourseForExam.course_code})
-              </div>
-              
-              <div className="form-group">
-                <label>Exam Type</label>
-                <select
-                  value={examConfig.exam_type}
-                  onChange={(e) => setExamConfig({ ...examConfig, exam_type: e.target.value as any })}
-                  className="form-select"
-                >
-                  <option value="mcq">Multiple Choice Questions (MCQ)</option>
-                  <option value="theory">Theory / Essay Questions</option>
-                  <option value="mixed">Mixed (MCQ + Theory)</option>
-                </select>
-              </div>
-              
-              <div className="form-group">
-                <label>Duration (minutes)</label>
-                <select
-                  value={examConfig.duration_minutes}
-                  onChange={(e) => setExamConfig({ ...examConfig, duration_minutes: parseInt(e.target.value) })}
-                  className="form-select"
-                >
-                  <option value={30}>30 minutes</option>
-                  <option value={60}>60 minutes</option>
-                  <option value={90}>90 minutes</option>
-                  <option value={120}>120 minutes</option>
-                  <option value={180}>180 minutes</option>
-                </select>
-              </div>
-              
-              <div className="form-group">
-                <label>Number of Questions</label>
-                <select
-                  value={examConfig.question_count}
-                  onChange={(e) => setExamConfig({ ...examConfig, question_count: parseInt(e.target.value) })}
-                  className="form-select"
-                >
-                  <option value={20}>20 questions</option>
-                  <option value={30}>30 questions</option>
-                  <option value={40}>40 questions</option>
-                  <option value={50}>50 questions</option>
-                  <option value={75}>75 questions</option>
-                  <option value={100}>100 questions</option>
-                </select>
-              </div>
-              
-              <div className="form-group">
-                <label>Difficulty Level</label>
-                <select
-                  value={examConfig.difficulty}
-                  onChange={(e) => setExamConfig({ ...examConfig, difficulty: e.target.value as any })}
-                  className="form-select"
-                >
-                  <option value="easy">Easy - Foundational concepts</option>
-                  <option value="medium">Medium - Application & analysis</option>
-                  <option value="hard">Hard - Advanced & critical thinking</option>
-                </select>
-              </div>
-              
-              {selectedCourseForExam.lecturer_keywords && selectedCourseForExam.lecturer_keywords.length > 0 && (
-                <div className="exam-hint">
-                  <strong>💡 AI will prioritize questions based on:</strong>
-                  <div className="keyword-list">
-                    {selectedCourseForExam.lecturer_keywords.map((keyword, i) => (
-                      <span key={i} className="keyword-pill">{keyword}</span>
-                    ))}
-                  </div>
-                </div>
-              )}
-              
-              <div className="exam-independence-note">
-                <p>✨ <strong>Exam Independence:</strong> Your exam will run independently without affecting saved course data.</p>
-              </div>
-            </div>
-            
-            <div className="modal-footer">
-              <button className="cancel-btn" onClick={() => setShowExamModal(false)}>
-                Cancel
-              </button>
-              <button className="submit-btn launch-exam" onClick={handleLaunchExam}>
-                🚀 Launch Exam
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Subscription Modal */}
+      <SubscriptionModal
+        isOpen={showSubscriptionModal}
+        onClose={() => setShowSubscriptionModal(false)}
+        onSubscriptionSuccess={handleSubscriptionSuccess}
+        requiredAction="feature"
+        message={subscriptionBlockingMessage}
+      />
     </div>
   );
 };

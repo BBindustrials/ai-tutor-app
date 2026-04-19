@@ -382,6 +382,7 @@ html, body {
   display: flex;
   align-items: center;
   gap: 0.625rem; /* Reduced from 0.75rem */
+  color: #f78503;
 }
 
 .spinner {
