@@ -1,6 +1,7 @@
+/* eslint-disable react-hooks/exhaustive-deps */
 /* eslint-disable @typescript-eslint/no-unused-vars */
 // SubscriptionPage.tsx
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../services/supabase';
 import { useSubscription } from '../hooks/useSubscription';
 import './SubscriptionPage.css';
@@ -16,7 +17,7 @@ declare global {
 interface Plan {
   id: string;
   name: string;
-  price: number; // in kobo (smallest currency unit)
+  price: number;
   priceDisplay: string;
   examAttempts: number;
   courses: number;
@@ -84,7 +85,85 @@ const plans: Plan[] = [
   },
 ];
 
-const SubscriptionPage: React.FC = () => {
+// Paystack Service Class
+class PaystackService {
+  private static instance: PaystackService;
+  private isScriptLoaded = false;
+  private scriptLoadingPromise: Promise<void> | null = null;
+
+  static getInstance(): PaystackService {
+    if (!PaystackService.instance) {
+      PaystackService.instance = new PaystackService();
+    }
+    return PaystackService.instance;
+  }
+
+  async loadScript(): Promise<void> {
+    if (this.isScriptLoaded) {
+      return;
+    }
+
+    if (this.scriptLoadingPromise) {
+      return this.scriptLoadingPromise;
+    }
+
+    this.scriptLoadingPromise = new Promise((resolve, reject) => {
+      if (window.PaystackPop) {
+        this.isScriptLoaded = true;
+        resolve();
+        return;
+      }
+
+      const script = document.createElement('script');
+      script.src = 'https://js.paystack.co/v1/inline.js';
+      script.async = true;
+      
+      script.onload = () => {
+        this.isScriptLoaded = true;
+        resolve();
+      };
+      
+      script.onerror = () => {
+        reject(new Error('Failed to load Paystack script'));
+      };
+      
+      document.head.appendChild(script);
+    });
+
+    return this.scriptLoadingPromise;
+  }
+
+  initializePayment(config: {
+    key: string;
+    email: string;
+    amount: number;
+    currency?: string;
+    ref: string;
+    metadata?: any;
+    callback: (response: any) => void;
+    onClose: () => void;
+  }): void {
+    if (!window.PaystackPop) {
+      throw new Error('Paystack script not loaded');
+    }
+
+    const handler = window.PaystackPop.setup({
+      key: config.key,
+      email: config.email,
+      amount: config.amount,
+      currency: config.currency || 'NGN',
+      ref: config.ref,
+      metadata: config.metadata,
+      callback: config.callback,
+      onClose: config.onClose,
+    });
+
+    handler.openIframe();
+  }
+}
+
+// Separate component that uses the subscription hook
+const SubscriptionContent: React.FC<{ profileId: string }> = ({ profileId }) => {
   const [selectedPlan, setSelectedPlan] = useState<Plan | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [paymentError, setPaymentError] = useState<string | null>(null);
@@ -92,11 +171,9 @@ const SubscriptionPage: React.FC = () => {
   const [showReferralInput, setShowReferralInput] = useState(false);
   const [referralValid, setReferralValid] = useState<boolean | null>(null);
   const [discountApplied, setDiscountApplied] = useState(false);
-  const [walletAmountToUse, setWalletAmountToUse] = useState<number>(0);
   const [useWallet, setUseWallet] = useState(false);
+  const [userEmail, setUserEmail] = useState<string>('');
   
-  // Get current user profile ID and subscription info
-  const [profileId, setProfileId] = useState<string>('');
   const [referralInfo, setReferralInfo] = useState<ReferralInfo | null>(null);
   const [loadingReferral, setLoadingReferral] = useState(false);
   
@@ -108,20 +185,8 @@ const SubscriptionPage: React.FC = () => {
     refreshSubscription
   } = useSubscription(profileId);
   
-  // Fetch current user profile ID
-  useEffect(() => {
-    const getProfile = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (user) {
-        setProfileId(user.id);
-        await loadReferralInfo(user.id);
-      }
-    };
-    getProfile();
-  },);
-  
   // Load referral information
-  const loadReferralInfo = async (userId: string) => {
+  const loadReferralInfo = useCallback(async (userId: string) => {
     setLoadingReferral(true);
     try {
       const { data, error } = await supabase
@@ -132,7 +197,6 @@ const SubscriptionPage: React.FC = () => {
       if (data && data.length > 0) {
         setReferralInfo(data[0]);
       } else {
-        // Generate referral code if none exists
         await generateReferralCodeForUser(userId);
       }
     } catch (error) {
@@ -140,7 +204,7 @@ const SubscriptionPage: React.FC = () => {
     } finally {
       setLoadingReferral(false);
     }
-  };
+  }, []);
   
   // Generate referral code for user
   const generateReferralCodeForUser = async (userId: string) => {
@@ -163,7 +227,25 @@ const SubscriptionPage: React.FC = () => {
     }
   };
   
-  // Validate referral code (check if valid and not self-referral)
+  // Get user email
+  useEffect(() => {
+    const getUserEmail = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user?.email) {
+        setUserEmail(user.email);
+      }
+    };
+    getUserEmail();
+  }, []);
+  
+  // Load referral info when profileId is available
+  useEffect(() => {
+    if (profileId) {
+      loadReferralInfo(profileId);
+    }
+  }, [profileId, loadReferralInfo]);
+  
+  // Validate referral code
   const validateReferralCode = async (code: string): Promise<boolean> => {
     try {
       const { data, error } = await supabase
@@ -174,7 +256,6 @@ const SubscriptionPage: React.FC = () => {
       
       if (error || !data) return false;
       
-      // Check if it's self-referral
       if (data.id === profileId) {
         alert('You cannot use your own referral code!');
         return false;
@@ -206,20 +287,18 @@ const SubscriptionPage: React.FC = () => {
     }
   };
   
-  // Calculate final price with discount and wallet
+  // Calculate final price
   const getFinalPrice = (plan: Plan): { amount: number; discountAmount: number; walletUsed: number } => {
     let finalAmount = plan.price;
     let discountAmount = 0;
     let walletUsed = 0;
     
-    // Apply referral discount (10%)
     if (discountApplied && plan.price > 0) {
       discountAmount = Math.floor(plan.price * 0.1);
       finalAmount = plan.price - discountAmount;
     }
     
-    // Apply wallet balance (cannot make final payment less than ₦100)
-    if (useWallet && referralInfo && finalAmount > 10000) { // ₦100 = 10000 kobo
+    if (useWallet && referralInfo && finalAmount > 10000) {
       const maxWalletUse = Math.min(referralInfo.wallet_balance * 100, finalAmount - 10000);
       walletUsed = Math.floor(maxWalletUse);
       finalAmount = finalAmount - walletUsed;
@@ -228,49 +307,37 @@ const SubscriptionPage: React.FC = () => {
     return { amount: finalAmount, discountAmount, walletUsed };
   };
   
-  const handleSubscribe = async (plan: Plan) => {
-    if (plan.price === 0) {
-      alert(`✅ Free plan activated! You now have access to ${plan.examAttempts} exam attempts and ${plan.courses} course(s).`);
-      return;
-    }
-    
+  // Handle payment success
+  const handlePaymentSuccess = async (response: any, plan: Plan, discountAmount: number, walletUsed: number) => {
     setIsProcessing(true);
     setPaymentError(null);
     
-    const { amount: finalAmount, discountAmount, walletUsed } = getFinalPrice(plan);
-    const email = localStorage.getItem('userEmail') || 'customer@example.com';
-    
-    // Load Paystack script
-    if (!window.PaystackPop) {
-      const script = document.createElement('script');
-      script.src = 'https://js.paystack.co/v1/inline.js';
-      document.head.appendChild(script);
-      await new Promise((resolve) => { script.onload = resolve; });
-    }
-    
-    const handler = window.PaystackPop.setup({
-      key: 'pk_test_8154af6fd890da09bee0adb5e03c792f73431803',
-      email: email,
-      amount: finalAmount,
-      currency: 'NGN',
-      ref: `SUB_${plan.id}_${Date.now()}_${Math.floor(Math.random() * 1000000)}`,
-      metadata: {
-        custom_fields: [
-          { display_name: "Plan", variable_name: "plan", value: plan.name },
-          { display_name: "Exam Attempts", variable_name: "exam_attempts", value: plan.examAttempts },
-          { display_name: "Courses", variable_name: "courses", value: plan.courses },
-          { display_name: "Expiry Days", variable_name: "expiry_days", value: plan.expiryDays || 'never' },
-          { display_name: "Referral Used", variable_name: "referral_used", value: discountApplied ? referralCode : 'none' },
-          { display_name: "Referral Discount", variable_name: "referral_discount", value: discountAmount / 100 },
-          { display_name: "Wallet Used", variable_name: "wallet_used", value: walletUsed / 100 },
-        ],
-      },
-      callback: async (response: any) => {
-        console.log('Payment successful:', response);
-        
-        // Call backend to activate subscription and process referral
-        // This would call your edge function or API endpoint
-        
+    try {
+      const apiUrl = process.env.REACT_APP_API_URL || 'http://localhost:3001/api';
+      console.log('📡 Sending verification to:', `${apiUrl}/verify-payment`);
+      console.log('📦 Payment response:', response);
+
+      const verificationResponse = await fetch(`${apiUrl}/verify-payment`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          reference: response.reference,
+          planId: plan.id,
+          profileId: profileId,
+          referralCode: discountApplied ? referralCode : null,
+          discountAmount: discountAmount,
+          walletUsed: walletUsed,
+          amount: getFinalPrice(plan).amount,
+        }),
+      });
+      
+      console.log('📡 Response status:', verificationResponse.status);
+      const result = await verificationResponse.json();
+      console.log('📡 Response data:', result);
+
+      if (result.success) {
         alert(`🎉 Payment successful! Your ${plan.name} plan is now active.\n\n` +
           `Transaction reference: ${response.reference}\n\n` +
           `You have access to:\n` +
@@ -280,16 +347,125 @@ const SubscriptionPage: React.FC = () => {
           `${discountApplied ? `✓ Referral discount applied: ₦${(discountAmount / 100).toLocaleString()}\n` : ''}` +
           `${walletUsed > 0 ? `✓ Wallet balance used: ₦${(walletUsed / 100).toLocaleString()}\n` : ''}`);
         
+        // Refresh subscription data
         await refreshSubscription();
-        setIsProcessing(false);
-      },
-      onClose: () => {
-        console.log('Payment window closed');
-        setIsProcessing(false);
-      },
-    });
+        
+        // Redirect to dashboard after 3 seconds
+        setTimeout(() => {
+          window.location.href = '/dashboard';
+        }, 3000);
+      } else {
+        console.error('Verification failed:', result.error);
+        setPaymentError(result.error || 'Payment verification failed. Please contact support.');
+      }
+    } catch (error) {
+      console.error('Error in verification:', error);
+      setPaymentError('An error occurred while verifying the payment. Please contact support.');
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+  
+  // Handle subscription
+  const handleSubscribe = async (plan: Plan) => {
+    if (plan.price === 0) {
+      // Activate free plan directly in database
+      await activateFreePlan(plan);
+      return;
+    }
     
-    handler.openIframe();
+    setIsProcessing(true);
+    setPaymentError(null);
+    
+    const { amount: finalAmount, discountAmount, walletUsed } = getFinalPrice(plan);
+    const email = userEmail || 'customer@example.com';
+    
+    try {
+      const paystackService = PaystackService.getInstance();
+      await paystackService.loadScript();
+      
+      const reference = `SUB_${plan.id}_${profileId}_${Date.now()}_${Math.floor(Math.random() * 1000000)}`;
+      
+      // Get Paystack key from environment
+      const paystackKey = process.env.REACT_APP_PAYSTACK_PUBLIC_KEY;
+      
+      if (!paystackKey) {
+        throw new Error('Paystack public key not found in environment variables');
+      }
+      
+      console.log('💳 Initializing payment with reference:', reference);
+      console.log('💰 Amount:', finalAmount / 100, 'NGN');
+      
+      paystackService.initializePayment({
+        key: paystackKey,
+        email: email,
+        amount: finalAmount,
+        ref: reference,
+        metadata: {
+          profile_id: profileId,
+          plan_id: plan.id,
+          custom_fields: [
+            { display_name: "Profile ID", variable_name: "profile_id", value: profileId },
+            { display_name: "Plan", variable_name: "plan", value: plan.name },
+            { display_name: "Plan ID", variable_name: "plan_id", value: plan.id },
+            { display_name: "Exam Attempts", variable_name: "exam_attempts", value: plan.examAttempts },
+            { display_name: "Courses", variable_name: "courses", value: plan.courses },
+            { display_name: "Expiry Days", variable_name: "expiry_days", value: plan.expiryDays || 'never' },
+            { display_name: "Referral Used", variable_name: "referral_used", value: discountApplied ? referralCode : 'none' },
+            { display_name: "Referral Discount", variable_name: "referral_discount", value: discountAmount / 100 },
+            { display_name: "Wallet Used", variable_name: "wallet_used", value: walletUsed / 100 },
+          ],
+        },
+        callback: (response: any) => {
+          console.log('✅ Payment successful:', response);
+          handlePaymentSuccess(response, plan, discountAmount, walletUsed);
+        },
+        onClose: () => {
+          console.log('❌ Payment window closed');
+          setIsProcessing(false);
+        },
+      });
+    } catch (error) {
+      console.error('Payment initialization error:', error);
+      setPaymentError('Failed to initialize payment. Please try again.');
+      setIsProcessing(false);
+    }
+  };
+  
+  // Activate free plan
+  const activateFreePlan = async (plan: Plan) => {
+    setIsProcessing(true);
+    try {
+      const apiUrl = process.env.REACT_APP_API_URL || 'http://localhost:3001/api';
+      
+      const response = await fetch(`${apiUrl}/activate-free-plan`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${localStorage.getItem('access_token')}`,
+        },
+        body: JSON.stringify({
+          profileId,
+          planId: plan.id,
+          examAttempts: plan.examAttempts,
+          courses: plan.courses,
+        }),
+      });
+      
+      const data = await response.json();
+      
+      if (data.success) {
+        alert(`✅ Free plan activated! You now have access to ${plan.examAttempts} exam attempts and ${plan.courses} course(s).`);
+        await refreshSubscription();
+      } else {
+        setPaymentError(data.error || 'Failed to activate free plan');
+      }
+    } catch (error) {
+      console.error('Error activating free plan:', error);
+      setPaymentError('Failed to activate free plan. Please try again.');
+    } finally {
+      setIsProcessing(false);
+    }
   };
   
   // Get current subscription display name
@@ -355,7 +531,7 @@ const SubscriptionPage: React.FC = () => {
         </div>
       </div>
       
-      {/* Referral Section - Two-Way Benefit System */}
+      {/* Referral Section */}
       <div className="referral-section">
         <div className="referral-card">
           <h3>🎁 Refer & Earn Program</h3>
@@ -413,7 +589,7 @@ const SubscriptionPage: React.FC = () => {
             </div>
           )}
           
-          {/* How It Works Info */}
+          {/* How It Works */}
           <div className="referral-how-it-works">
             <h4>How It Works</h4>
             <div className="steps">
@@ -450,10 +626,10 @@ const SubscriptionPage: React.FC = () => {
               <div className="referral-apply">
                 <input
                   type="text"
-                  placeholder="Enter friend's 5-character referral code"
+                  placeholder="Enter friend's referral code"
                   value={referralCode}
                   onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
-                  maxLength={5}
+                  maxLength={10}
                   className="referral-input"
                 />
                 <button className="btn-apply" onClick={handleApplyReferral}>
@@ -476,9 +652,6 @@ const SubscriptionPage: React.FC = () => {
           const { amount: finalPrice, discountAmount, walletUsed } = getFinalPrice(plan);
           const hasDiscount = discountApplied && plan.price > 0 && discountAmount > 0;
           const hasWalletUsed = useWallet && walletUsed > 0;
-          const discountPercent = hasDiscount ? 10 : 0;
-          
-          // Check if this is the current active plan
           const isCurrentPlan = currentPlan === plan.id && hasActiveSubscription;
           
           return (
@@ -503,7 +676,7 @@ const SubscriptionPage: React.FC = () => {
                     <span className="discounted-price" style={{ color: plan.color }}>
                       ₦{(finalPrice / 100).toLocaleString()}
                     </span>
-                    {hasDiscount && <span className="discount-badge">-{discountPercent}%</span>}
+                    {hasDiscount && <span className="discount-badge">-10%</span>}
                     {hasWalletUsed && <span className="wallet-badge">💰 Wallet</span>}
                   </>
                 ) : (
@@ -568,9 +741,68 @@ const SubscriptionPage: React.FC = () => {
           ⚠️ {paymentError}
         </div>
       )}
-
     </div>
   );
+};
+
+// Main SubscriptionPage component
+const SubscriptionPage: React.FC = () => {
+  const [profileId, setProfileId] = useState<string>('');
+  const [isLoading, setIsLoading] = useState(true);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  
+  useEffect(() => {
+    const checkAuthAndGetProfile = async () => {
+      try {
+        const { data: { user }, error: userError } = await supabase.auth.getUser();
+        
+        if (userError || !user) {
+          setIsAuthenticated(false);
+          setIsLoading(false);
+          return;
+        }
+        
+        setIsAuthenticated(true);
+        setProfileId(user.id);
+      } catch (error) {
+        console.error('Error checking authentication:', error);
+        setIsAuthenticated(false);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    
+    checkAuthAndGetProfile();
+  }, []);
+  
+  if (isLoading) {
+    return (
+      <div className="subscription-loading">
+        <div className="loader"></div>
+        <p>Loading subscription information...</p>
+      </div>
+    );
+  }
+  
+  if (!isAuthenticated || !profileId) {
+    return (
+      <div className="subscription-auth-required">
+        <div className="auth-card">
+          <span className="auth-icon">🔒</span>
+          <h2>Login Required</h2>
+          <p>Please log in to view and manage your subscription.</p>
+          <button 
+            className="btn-login"
+            onClick={() => window.location.href = '/login'}
+          >
+            Go to Login
+          </button>
+        </div>
+      </div>
+    );
+  }
+  
+  return <SubscriptionContent profileId={profileId} />;
 };
 
 export default SubscriptionPage;

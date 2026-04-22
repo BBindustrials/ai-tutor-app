@@ -456,15 +456,14 @@ export default function LandingPage() {
             
             {/* HERO TEXT: Exam in 24 hours? Test yourself the way your lecturer will score you. */}
             <h1 className="hero-title">
-              Exam in <span className="highlight-text">24 hours</span>?
-              <span className="gradient-text"> Test yourself the way your lecturer will score you.</span>
+              Exam in <span className="highlight-text">24 hours?</span>
+              <span className="gradient-text">Practice real theory exams and see how your lecturer will score you.</span>
             </h1>
             
             {/* SUBTEXT: Updated for 24-hour urgency */}
             <p className="hero-description"> 
-              You've read your notes. You've done past questions. But you're not sure if you're ready. 
-              Let our AI simulate your exam, mark your answers like a lecturer, and tell you the exact 
-              places you may lose marks—<strong>before you even enter the hall</strong>.
+            You’ve read your notes. You’ve practiced past questions—but are you really ready?
+            Simulate your exam with our AI, get lecturer-style grading, and see exactly where you’ll lose marks.—<strong> before you even enter that hall</strong>.
             </p>
             
             {/* Urgency Timer - Updated to 24 hours */}
