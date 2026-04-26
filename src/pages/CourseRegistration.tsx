@@ -66,6 +66,7 @@ const CourseRegistration: React.FC = () => {
   const [syllabus, setSyllabus] = useState('');
   const [lecturerKeywords, setLecturerKeywords] = useState<string[]>([]);
   const [keywordInput, setKeywordInput] = useState('');
+  const [syllabusCharCount, setSyllabusCharCount] = useState(0);
   
   // Auto-save draft for new/edit course
   const [draftCourse, setDraftCourse] = useState({
@@ -74,6 +75,9 @@ const CourseRegistration: React.FC = () => {
     syllabus: '',
     lecturer_keywords: [] as string[]
   });
+
+  // Character limit constant
+  const SYLLABUS_MAX_CHARS = 380;
 
   // Get profile ID on mount
   useEffect(() => {
@@ -105,6 +109,11 @@ const CourseRegistration: React.FC = () => {
       setDraftCourse(draft);
     }
   }, [courseName, courseCode, syllabus, lecturerKeywords, showAddModal]);
+
+  // Update character count when syllabus changes
+  useEffect(() => {
+    setSyllabusCharCount(syllabus.length);
+  }, [syllabus]);
 
   const loadDraftFromStorage = () => {
     const savedDraft = localStorage.getItem('course_draft');
@@ -202,6 +211,10 @@ const CourseRegistration: React.FC = () => {
       setError('Please enter course code');
       return;
     }
+    if (syllabus.length > SYLLABUS_MAX_CHARS) {
+      setError(`Course outline exceeds ${SYLLABUS_MAX_CHARS} character limit. Current: ${syllabus.length}/${SYLLABUS_MAX_CHARS}`);
+      return;
+    }
 
     // Check course limit based on subscription
     if (userPlan && courses.length >= userPlan.courses_limit) {
@@ -256,6 +269,12 @@ const CourseRegistration: React.FC = () => {
 
   const handleEditCourse = async () => {
     if (!editingCourse) return;
+
+    // Validation for edit
+    if (syllabus.length > SYLLABUS_MAX_CHARS) {
+      setError(`Course outline exceeds ${SYLLABUS_MAX_CHARS} character limit. Current: ${syllabus.length}/${SYLLABUS_MAX_CHARS}`);
+      return;
+    }
 
     try {
       setAutoSaveStatus({ [editingCourse.id]: 'saving...' });
@@ -375,6 +394,7 @@ const CourseRegistration: React.FC = () => {
     setSyllabus('');
     setLecturerKeywords([]);
     setKeywordInput('');
+    setSyllabusCharCount(0);
   };
 
   const openEditModal = (course: Course) => {
@@ -383,6 +403,7 @@ const CourseRegistration: React.FC = () => {
     setCourseCode(course.course_code);
     setSyllabus(course.syllabus || '');
     setLecturerKeywords(course.lecturer_keywords || []);
+    setSyllabusCharCount(course.syllabus?.length || 0);
     setShowAddModal(true);
   };
 
@@ -404,13 +425,26 @@ const CourseRegistration: React.FC = () => {
         setCourseCode(draftCourse.course_code);
         setSyllabus(draftCourse.syllabus);
         setLecturerKeywords(draftCourse.lecturer_keywords);
+        setSyllabusCharCount(draftCourse.syllabus.length);
       }
+    }
+  };
+
+  const handleSyllabusChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    const value = e.target.value;
+    if (value.length <= SYLLABUS_MAX_CHARS) {
+      setSyllabus(value);
+      setError('');
+    } else {
+      setError(`Course outline cannot exceed ${SYLLABUS_MAX_CHARS} characters.`);
+      setTimeout(() => setError(''), 3000);
     }
   };
 
   // Get plan color for styling
   const getPlanColor = () => {
-    switch (userPlan?.plan_id) {
+    if (!userPlan) return '#2ecc71';
+    switch (userPlan.plan_id) {
       case 'exam_boost': return '#3498db';
       case 'course_master': return '#e67e22';
       case 'exam_domination': return '#9b59b6';
@@ -561,7 +595,7 @@ const CourseRegistration: React.FC = () => {
           <h3>No Courses Yet</h3>
           <p>Add your first course to start practicing with AI-powered exams</p>
           <p className="empty-subtext">
-            Your {userPlan?.plan_name} plan allows up to {userPlan?.courses_limit} course{userPlan?.courses_limit !== 1 ? 's' : ''}
+            Your {userPlan?.plan_name || 'FREE STARTER'} plan allows up to {userPlan?.courses_limit || 1} course{userPlan?.courses_limit !== 1 ? 's' : ''}
           </p>
           <button 
             className="empty-state-btn"
@@ -572,7 +606,7 @@ const CourseRegistration: React.FC = () => {
         </div>
       ) : (
         <div className="courses-grid">
-          {courses.map((course, index) => (
+          {courses.map((course) => (
             <div key={course.id} className="course-card">
               <div className="course-card-header">
                 <div className="course-number">#{course.slot_index}</div>
@@ -664,13 +698,33 @@ const CourseRegistration: React.FC = () => {
               
               <div className="form-group">
                 <label>Course Outline / Syllabus</label>
-                <textarea
-                  value={syllabus}
-                  onChange={(e) => setSyllabus(e.target.value)}
-                  placeholder="Paste your course syllabus or outline here..."
-                  className="form-textarea"
-                  rows={4}
-                />
+                <div className="syllabus-instructions">
+                  <div className="instruction-banner">
+                    <span className="instruction-icon">ℹ️</span>
+                    <span className="instruction-text">
+                      <strong>Instructions:</strong> Separate each topic with a comma. 
+                      Example: "Introduction to Programming, Variables and Data Types, Control Structures, Functions, Arrays"
+                    </span>
+                  </div>
+                  <textarea
+                    value={syllabus}
+                    onChange={handleSyllabusChange}
+                    placeholder="Enter your course topics separated by commas. Example: Topic 1, Topic 2, Topic 3, Topic 4"
+                    className="form-textarea"
+                    rows={4}
+                  />
+                  <div className={`char-counter ${syllabusCharCount >= SYLLABUS_MAX_CHARS ? 'warning' : ''}`}>
+                    <span className="char-count">
+                      {syllabusCharCount} / {SYLLABUS_MAX_CHARS} characters
+                    </span>
+                    {syllabusCharCount >= SYLLABUS_MAX_CHARS && (
+                      <span className="char-warning">⚠️ Character limit reached</span>
+                    )}
+                  </div>
+                  <small className="form-hint">
+                    <strong>Tip:</strong> Enter each topic separated by a comma. Our AI will use these topics to generate relevant exam questions.
+                  </small>
+                </div>
               </div>
               
               <div className="form-group">

@@ -1,4 +1,5 @@
-// src/hooks/useSubscription.ts - Updated version
+/* eslint-disable @typescript-eslint/no-unused-vars */
+// src/hooks/useSubscription.ts
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '../services/supabase';
 import { UserSubscription, SubscriptionCheckResult } from '../types/subscription';
@@ -24,76 +25,8 @@ export const useSubscription = (profileId: string) => {
     }
     
     try {
-      // First, check profiles table for existing subscription
-      const { data: profile, error: profileError } = await supabase
-        .from('profiles')
-        .select('current_plan_id, current_exam_attempts, current_courses, subscription_expires_at')
-        .eq('id', profileId)
-        .single();
-      
-      if (profileError) {
-        console.error('Error fetching profile:', profileError);
-      }
-      
-      // If profile has subscription data, use it
-      if (profile && profile.current_plan_id && profile.current_plan_id !== 'free') {
-        console.log('📊 Found subscription in profiles table:', profile);
-        
-        let daysRemaining: number | null = null;
-        let isActive = true;
-        let status: 'active' | 'expired' | 'never' = 'active';
-        
-        if (profile.subscription_expires_at) {
-          const expiryDate = new Date(profile.subscription_expires_at);
-          const now = new Date();
-          
-          if (expiryDate > now) {
-            daysRemaining = Math.ceil((expiryDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
-          } else {
-            isActive = false;
-            status = 'expired';
-            daysRemaining = 0;
-          }
-        }
-        
-        let planName = 'FREE STARTER';
-        switch (profile.current_plan_id) {
-          case 'exam_boost':
-            planName = 'EXAM BOOST';
-            break;
-          case 'course_master':
-            planName = 'COURSE MASTER';
-            break;
-          case 'exam_domination':
-            planName = 'EXAM DOMINATION';
-            break;
-        }
-        
-        const subscriptionData: UserSubscription = {
-          id: profileId,
-          profileId: profileId,
-          planId: profile.current_plan_id,
-          planName: planName,
-          examAttemptsRemaining: profile.current_exam_attempts || 0,
-          coursesRemaining: profile.current_courses || 0,
-          expiresAt: profile.subscription_expires_at,
-          isActive: isActive,
-          status: status,
-          daysRemaining: daysRemaining
-        };
-        
-        console.log('✅ Setting subscription data from profiles:', subscriptionData);
-        
-        if (isMountedRef.current) {
-          setSubscription(subscriptionData);
-          setError(null);
-          setLoading(false);
-        }
-        return;
-      }
-      
-      // If no profile data, try user_subscriptions table
-      const { data: subscriptions, error: subscriptionError } = await supabase
+      // FIRST: Check user_subscriptions table
+      let { data: subscriptions, error: subscriptionError } = await supabase
         .from('user_subscriptions')
         .select('*')
         .eq('profile_id', profileId)
@@ -101,36 +34,19 @@ export const useSubscription = (profileId: string) => {
         .order('created_at', { ascending: false })
         .limit(1);
       
-      if (subscriptionError) {
-        console.error('Error fetching from user_subscriptions:', subscriptionError);
-        // If RLS error, just show free plan
-        if (subscriptionError.code === '42501') {
-          console.log('RLS policy error, showing free plan');
-          const freePlanData: UserSubscription = {
-            id: profileId,
-            profileId: profileId,
-            planId: 'free',
-            planName: 'FREE STARTER',
-            examAttemptsRemaining: 2,
-            coursesRemaining: 1,
-            expiresAt: null,
-            isActive: true,
-            status: 'never',
-            daysRemaining: null
-          };
-          
-          if (isMountedRef.current) {
-            setSubscription(freePlanData);
-            setLoading(false);
-          }
-          return;
-        }
+      // If no active subscription, check for any subscription (including expired)
+      if (!subscriptions || subscriptions.length === 0) {
+        const { data: anySubscription } = await supabase
+          .from('user_subscriptions')
+          .select('*')
+          .eq('profile_id', profileId)
+          .order('created_at', { ascending: false })
+          .limit(1);
         
-        if (isMountedRef.current) {
-          setError('Failed to fetch subscription data');
-          setLoading(false);
+        if (anySubscription && anySubscription.length > 0) {
+          console.log('Found expired/inactive subscription for user');
+          subscriptions = anySubscription;
         }
-        return;
       }
       
       console.log('📊 Subscription data from user_subscriptions:', subscriptions);
@@ -139,16 +55,17 @@ export const useSubscription = (profileId: string) => {
         const sub = subscriptions[0];
         
         let daysRemaining: number | null = null;
-        let isActive = true;
-        let status: 'active' | 'expired' | 'never' = 'active';
+        let isActive = sub.status === 'active';
+        let status: 'active' | 'expired' | 'never' = sub.status === 'active' ? 'active' : 'expired';
         
         if (sub.expires_at) {
           const expiryDate = new Date(sub.expires_at);
           const now = new Date();
-          
-          if (expiryDate > now) {
+          if (expiryDate > now && sub.status === 'active') {
             daysRemaining = Math.ceil((expiryDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
-          } else {
+            isActive = true;
+            status = 'active';
+          } else if (sub.expires_at) {
             isActive = false;
             status = 'expired';
             daysRemaining = 0;
@@ -157,15 +74,10 @@ export const useSubscription = (profileId: string) => {
         
         let planName = 'FREE STARTER';
         switch (sub.plan_id) {
-          case 'exam_boost':
-            planName = 'EXAM BOOST';
-            break;
-          case 'course_master':
-            planName = 'COURSE MASTER';
-            break;
-          case 'exam_domination':
-            planName = 'EXAM DOMINATION';
-            break;
+          case 'exam_boost': planName = 'EXAM BOOST'; break;
+          case 'course_master': planName = 'COURSE MASTER'; break;
+          case 'exam_domination': planName = 'EXAM DOMINATION'; break;
+          default: planName = 'FREE STARTER';
         }
         
         const subscriptionData: UserSubscription = {
@@ -181,23 +93,61 @@ export const useSubscription = (profileId: string) => {
           daysRemaining: daysRemaining
         };
         
-        console.log('✅ Setting subscription data:', subscriptionData);
+        console.log('✅ Setting subscription data from user_subscriptions:', subscriptionData);
         
         if (isMountedRef.current) {
           setSubscription(subscriptionData);
           setError(null);
           setLoading(false);
         }
-      } else {
-        // No subscription found, but don't try to create one automatically
-        // Just set free plan
-        console.log('No subscription found, showing free plan');
-        const freePlanData: UserSubscription = {
+        return;
+      }
+      
+      // SECOND: If no record in user_subscriptions, create one from profiles or default
+      console.log('No existing subscription found, checking profiles table...');
+      
+      const { data: profile, error: profileError } = await supabase
+        .from('profiles')
+        .select('current_plan_id, current_exam_attempts, current_courses, subscription_expires_at')
+        .eq('id', profileId)
+        .single();
+      
+      let examAttempts = 2; // Default free plan
+      let planId = 'free';
+      let expiresAt = null;
+      
+      if (!profileError && profile) {
+        examAttempts = profile.current_exam_attempts || 2;
+        planId = profile.current_plan_id || 'free';
+        expiresAt = profile.subscription_expires_at;
+        console.log('Found profile data:', profile);
+      }
+      
+      // Create a subscription record for this user
+      const { data: newSubscription, error: insertError } = await supabase
+        .from('user_subscriptions')
+        .insert({
+          profile_id: profileId,
+          plan_id: planId,
+          exam_attempts_remaining: examAttempts,
+          courses_remaining: profile?.current_courses || 1,
+          expires_at: expiresAt,
+          status: 'active',
+          created_at: new Date(),
+          updated_at: new Date(),
+        })
+        .select()
+        .single();
+      
+      if (insertError) {
+        console.error('Error creating subscription:', insertError);
+        // Fallback to showing default values without DB record
+        const fallbackData: UserSubscription = {
           id: profileId,
           profileId: profileId,
           planId: 'free',
           planName: 'FREE STARTER',
-          examAttemptsRemaining: 2,
+          examAttemptsRemaining: examAttempts,
           coursesRemaining: 1,
           expiresAt: null,
           isActive: true,
@@ -206,9 +156,32 @@ export const useSubscription = (profileId: string) => {
         };
         
         if (isMountedRef.current) {
-          setSubscription(freePlanData);
+          setSubscription(fallbackData);
           setLoading(false);
         }
+        return;
+      }
+      
+      console.log('✅ Created new subscription record:', newSubscription);
+      
+      const subscriptionData: UserSubscription = {
+        id: newSubscription.id,
+        profileId: newSubscription.profile_id,
+        planId: newSubscription.plan_id,
+        planName: newSubscription.plan_id === 'free' ? 'FREE STARTER' : 
+                  newSubscription.plan_id === 'exam_boost' ? 'EXAM BOOST' :
+                  newSubscription.plan_id === 'course_master' ? 'COURSE MASTER' : 'EXAM DOMINATION',
+        examAttemptsRemaining: newSubscription.exam_attempts_remaining || 0,
+        coursesRemaining: newSubscription.courses_remaining || 0,
+        expiresAt: newSubscription.expires_at,
+        isActive: true,
+        status: 'active',
+        daysRemaining: null
+      };
+      
+      if (isMountedRef.current) {
+        setSubscription(subscriptionData);
+        setLoading(false);
       }
       
     } catch (err) {
@@ -219,9 +192,6 @@ export const useSubscription = (profileId: string) => {
       }
     }
   }, [profileId]);
-  
-  // Remove the auto-creation of free plan to avoid RLS errors
-  // The free plan is now handled in the UI
   
   // Check if can take exam
   const checkExamAccess = useCallback(async (examType: 'mcq' | 'theory'): Promise<SubscriptionCheckResult> => {
@@ -234,14 +204,17 @@ export const useSubscription = (profileId: string) => {
     }
     
     try {
-      // Check profiles table first
-      const { data: profile, error } = await supabase
-        .from('profiles')
-        .select('current_exam_attempts, subscription_expires_at')
-        .eq('id', profileId)
-        .single();
+      // Get the latest subscription
+      const { data: subscriptions, error } = await supabase
+        .from('user_subscriptions')
+        .select('exam_attempts_remaining, expires_at, status')
+        .eq('profile_id', profileId)
+        .eq('status', 'active')
+        .order('created_at', { ascending: false })
+        .limit(1);
       
       if (error) {
+        console.error('Error checking access:', error);
         return {
           canAccess: false,
           reason: 'no_subscription',
@@ -249,13 +222,41 @@ export const useSubscription = (profileId: string) => {
         };
       }
       
-      const remainingAttempts = profile?.current_exam_attempts || 0;
+      let remainingAttempts = 0;
+      
+      if (subscriptions && subscriptions.length > 0) {
+        const sub = subscriptions[0];
+        remainingAttempts = sub.exam_attempts_remaining || 0;
+        
+        // Check if expired
+        if (sub.expires_at) {
+          const expiryDate = new Date(sub.expires_at);
+          const now = new Date();
+          if (expiryDate <= now) {
+            return {
+              canAccess: false,
+              reason: 'expired',
+              message: 'Your subscription has expired. Please renew.',
+              remainingAttempts: 0
+            };
+          }
+        }
+      } else {
+        // No subscription record - check profiles table as fallback
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('current_exam_attempts')
+          .eq('id', profileId)
+          .single();
+        
+        remainingAttempts = profile?.current_exam_attempts || 0;
+      }
       
       if (remainingAttempts <= 0) {
         return {
           canAccess: false,
           reason: 'no_attempts',
-          message: 'No exam attempts remaining. Please upgrade.',
+          message: 'No exam attempts remaining. Please upgrade your plan.',
           remainingAttempts: 0
         };
       }
@@ -277,29 +278,55 @@ export const useSubscription = (profileId: string) => {
     }
   }, [profileId]);
   
-  // Deduct exam attempt
+  // DEDUCT EXAM ATTEMPT - FIXED FOR ALL USERS
   const deductExamAttempt = useCallback(async (examId: number, examType: 'mcq' | 'theory'): Promise<boolean> => {
     if (!profileId) {
       console.error('No profileId provided for deduction');
       return false;
     }
     
-    console.log(`🔄 Deducing exam attempt for profileId: ${profileId}`);
+    console.log(`🔄 Deducing exam attempt for profileId: ${profileId}, ExamType: ${examType}`);
     
     try {
-      // Get current attempts from profiles table
-      const { data: profile, error: fetchError } = await supabase
-        .from('profiles')
-        .select('current_exam_attempts')
-        .eq('id', profileId)
-        .single();
+      // STEP 1: Get current subscription record
+      let subscriptionId: string | null = null;
+      let currentAttempts = 0;
+      
+      const { data: subscriptions, error: fetchError } = await supabase
+        .from('user_subscriptions')
+        .select('id, exam_attempts_remaining')
+        .eq('profile_id', profileId)
+        .eq('status', 'active')
+        .order('created_at', { ascending: false })
+        .limit(1);
       
       if (fetchError) {
-        console.error('Error fetching current attempts:', fetchError);
+        console.error('Error fetching subscription:', fetchError);
         return false;
       }
       
-      const currentAttempts = profile?.current_exam_attempts || 0;
+      if (subscriptions && subscriptions.length > 0) {
+        subscriptionId = subscriptions[0].id;
+        currentAttempts = subscriptions[0].exam_attempts_remaining || 0;
+        console.log(`📊 Found subscription: ID=${subscriptionId}, attempts=${currentAttempts}`);
+      } else {
+        // No active subscription - check if there's any subscription record
+        const { data: anySub, error: anyError } = await supabase
+          .from('user_subscriptions')
+          .select('id, exam_attempts_remaining')
+          .eq('profile_id', profileId)
+          .order('created_at', { ascending: false })
+          .limit(1);
+        
+        if (anyError || !anySub || anySub.length === 0) {
+          console.error('No subscription record found for user');
+          return false;
+        }
+        
+        subscriptionId = anySub[0].id;
+        currentAttempts = anySub[0].exam_attempts_remaining || 0;
+        console.log(`📊 Found existing subscription (inactive): ID=${subscriptionId}, attempts=${currentAttempts}`);
+      }
       
       if (currentAttempts <= 0) {
         console.log('No attempts left to deduct');
@@ -307,11 +334,25 @@ export const useSubscription = (profileId: string) => {
       }
       
       const newAttempts = currentAttempts - 1;
-      
       console.log(`📊 Deducting: ${currentAttempts} -> ${newAttempts}`);
       
-      // Update the attempts in profiles table
-      const { error: updateError } = await supabase
+      // STEP 2: Update user_subscriptions table
+      const { error: updateSubError } = await supabase
+        .from('user_subscriptions')
+        .update({ 
+          exam_attempts_remaining: newAttempts,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', subscriptionId);
+      
+      if (updateSubError) {
+        console.error('Error updating user_subscriptions:', updateSubError);
+        return false;
+      }
+      console.log('✅ Updated user_subscriptions table');
+      
+      // STEP 3: Also update profiles table for consistency
+      const { error: updateProfileError } = await supabase
         .from('profiles')
         .update({ 
           current_exam_attempts: newAttempts,
@@ -319,15 +360,33 @@ export const useSubscription = (profileId: string) => {
         })
         .eq('id', profileId);
       
-      if (updateError) {
-        console.error('Error updating exam attempts:', updateError);
-        return false;
+      if (updateProfileError) {
+        console.error('Error updating profiles table:', updateProfileError);
+        // Don't fail - main table was updated
+      } else {
+        console.log('✅ Updated profiles table');
       }
       
-      console.log(`✅ Successfully deducted exam attempt. New attempts: ${newAttempts}`);
+      // STEP 4: Update local state immediately
+      if (isMountedRef.current && subscription) {
+        const updatedSubscription = {
+          ...subscription,
+          examAttemptsRemaining: newAttempts
+        };
+        setSubscription(updatedSubscription);
+        console.log('🔄 Local state updated to:', newAttempts);
+      }
       
-      // Update local state
-      await fetchSubscription();
+      // STEP 5: Verify the update
+      const { data: verifyData, error: verifyError } = await supabase
+        .from('user_subscriptions')
+        .select('exam_attempts_remaining')
+        .eq('id', subscriptionId)
+        .single();
+      
+      if (!verifyError && verifyData) {
+        console.log('✅ Verification - New attempts in DB:', verifyData.exam_attempts_remaining);
+      }
       
       return true;
       
@@ -335,7 +394,7 @@ export const useSubscription = (profileId: string) => {
       console.error('Error in deductExamAttempt:', error);
       return false;
     }
-  }, [profileId, fetchSubscription]);
+  }, [profileId, subscription]);
   
   // Refresh subscription data
   const refreshSubscription = useCallback(async () => {
@@ -343,7 +402,6 @@ export const useSubscription = (profileId: string) => {
     await fetchSubscription();
   }, [fetchSubscription]);
   
-  // Get current plan name
   const getCurrentPlan = (): string => {
     if (!subscription) return 'free';
     return subscription.planId;

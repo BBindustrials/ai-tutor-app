@@ -23,22 +23,25 @@ import BBEdtechLogo from '../assets/bb-edtech-logo.png';
 import FeatureDemoThumbnail from '../assets/feature-demo-thumbnail.png';
 import ProductTourThumbnail from '../assets/product-tour-thumbnail.png';
 
-// YouTube Video IDs (replace with your actual YouTube video IDs)
+// Screenshot images for features (replace with actual screenshot image imports)
+import ExamSimulationScreenshot from '../assets/exam-simulation-screenshot.png';
+import AIExplanationsScreenshot from '../assets/ai-explanations-screenshot.png';
+import PerformanceAnalyticsScreenshot from '../assets/performance-analytics-screenshot.png';
+import AdaptiveTutorScreenshot from '../assets/adaptive-tutor-screenshot.png';
+
+// YouTube Video IDs (Only one video is used for the product tour)
 const YOUTUBE_VIDEOS = {
-  PRODUCT_TOUR: "7ZeI00-4svE",
-  EXAM_SIMULATION: "-tCoFMvRCEg",
-  AI_EXPLANATIONS: "kmQMZMfUUrE",
-  PERFORMANCE_ANALYTICS: "DSBK-oQSN9c",
-  ADAPTIVE_TUTOR: "ZVibVSk60Po"
+  // Updated product tour video to the new 24-hour prep demo
+  PRODUCT_TOUR: "sv7sZPBE9qs",
 };
 
 // Generate YouTube embed URLs
-const getYouTubeEmbedUrl = (videoId: string, autoplay = false) => {
-  return `https://www.youtube.com/embed/${videoId}?rel=0&modestbranding=1&showinfo=0&autoplay=${autoplay ? 1 : 0}`;
-};
-
-const getYouTubeThumbnailUrl = (videoId: string, quality = "hqdefault") => {
-  return `https://img.youtube.com/vi/${videoId}/${quality}.jpg`;
+const getYouTubeEmbedUrl = (videoId: string, autoplay = false, startAt?: number) => {
+  let url = `https://www.youtube.com/embed/${videoId}?rel=0&modestbranding=1&showinfo=0&autoplay=${autoplay ? 1 : 0}`;
+  if (startAt) {
+    url += `&start=${startAt}`;
+  }
+  return url;
 };
 
 // Nigerian University Exam Types (Undergraduate & Postgraduate)
@@ -50,13 +53,14 @@ const supportedExams = [
 ];
 
 // Core Features - Reframed for both Undergraduate & Postgraduate pain points
+// Each feature now uses a screenshot image instead of a YouTube video
 const coreFeatures = [
   {
     icon: <Brain />,
     title: "Stop Going Blank in the Exam Hall",
     description: "Simulate the actual pressure before you get there. Our AI recreates exam conditions so when you face the real thing, your brain knows exactly what to do. No more 'I read this but can't remember' moments.",
     color: "var(--primary-blue)",
-    youtubeId: YOUTUBE_VIDEOS.EXAM_SIMULATION,
+    screenshot: ExamSimulationScreenshot,
     benefits: [
       "Experience real exam timing and pressure",
       "Build recall under stress conditions",
@@ -68,7 +72,7 @@ const coreFeatures = [
     title: "Get the Examiner's Marking Guide",
     description: "You've been practicing without knowing how examiners actually grade. Now get instant feedback that shows you exactly why answers are right or wrong—and what examiners deduct points for.",
     color: "var(--primary-purple)",
-    youtubeId: YOUTUBE_VIDEOS.AI_EXPLANATIONS,
+    screenshot: AIExplanationsScreenshot,
     benefits: [
       "See exactly how your lecturer/supervisor thinks",
       "Learn common mistake patterns",
@@ -80,7 +84,7 @@ const coreFeatures = [
     title: "Know What You Don't Know",
     description: "Forget bulky notes without direction. Our AI identifies the exact topics where you're weak, so you focus only on what matters in your remaining hours. Stop wasting time on what you already know.",
     color: "var(--primary-green)",
-    youtubeId: YOUTUBE_VIDEOS.PERFORMANCE_ANALYTICS,
+    screenshot: PerformanceAnalyticsScreenshot,
     benefits: [
       "Identify weak spots instantly",
       "Personalized study priorities",
@@ -92,7 +96,7 @@ const coreFeatures = [
     title: "What to Study When Time is Critical",
     description: "With 24 hours left, you can't cover everything. Our AI prioritizes the highest-yield topics most likely to appear in your exam, based on past question patterns and syllabus weighting.",
     color: "var(--primary-orange)",
-    youtubeId: YOUTUBE_VIDEOS.ADAPTIVE_TUTOR,
+    screenshot: AdaptiveTutorScreenshot,
     benefits: [
       "Focus on what actually comes out",
       "Optimize your limited time",
@@ -181,11 +185,6 @@ const testimonials = [
   }
 ];
 
-// Nigerian Universities List
-const nigerianUniversities = [
-  "UNILAG", "UNN", "OAU", "UI", "FUTA", "Covenant", "LASU", "UNIBEN", "ABU", "UNIMAID"
-];
-
 // Custom Hook for Scroll Animation
 const useScrollAnimation = (threshold = 0.2) => {
   const ref = useRef<HTMLElement>(null);
@@ -219,7 +218,6 @@ export default function LandingPage() {
   const [videoTitle, setVideoTitle] = useState("");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [currentFeatureIndex, setCurrentFeatureIndex] = useState(0);
-  const [examHoursLeft, setExamHoursLeft] = useState(24); // Changed to 24 hours
 
   // Navigation handlers
   const handleGetStarted = () => navigate('/signup');
@@ -255,8 +253,8 @@ export default function LandingPage() {
     navigate('/login');
   };
 
-  // Handle video playback
-  const playVideo = (youtubeId: string, title: string) => {
+  // Handle video playback (only for product tour now)
+  const playVideo = (youtubeId: string, title: string, startAt?: number) => {
     setCurrentVideo(youtubeId);
     setVideoTitle(title);
     setShowVideoModal(true);
@@ -269,17 +267,10 @@ export default function LandingPage() {
     document.body.style.overflow = 'auto';
   };
 
-  // Play feature demo video
-  const handleFeatureDemo = (featureIndex: number) => {
-    const feature = coreFeatures[featureIndex];
-    if (feature.youtubeId) {
-      playVideo(feature.youtubeId, `${feature.title} Demo`);
-    }
-  };
-
   // Play product tour video
   const handleProductTour = () => {
-    playVideo(YOUTUBE_VIDEOS.PRODUCT_TOUR, "BB EDTECH AI Product Tour");
+    // The video starts at 49 seconds as requested
+    playVideo(YOUTUBE_VIDEOS.PRODUCT_TOUR, "BB EDTECH AI Demo: How to Prepare for a Difficult Exam in 24 Hours");
   };
 
   // Close modal on escape key
@@ -310,7 +301,7 @@ export default function LandingPage() {
   const [workflowRef, workflowVisible] = useScrollAnimation(0.3);
   const [testimonialsRef, testimonialsVisible] = useScrollAnimation(0.3);
 
-  // Readiness Check Questions (Updated for both levels)
+  // Readiness Check Questions
   const readinessQuestions = [
     "I've studied but can't tell what will come out",
     "I practice but have no one to mark my answers",
@@ -336,7 +327,7 @@ export default function LandingPage() {
             </div>
             <div className="video-container">
               <iframe
-                src={getYouTubeEmbedUrl(currentVideo, true)}
+                src={getYouTubeEmbedUrl(currentVideo, true, 49)} // Start at 49 seconds
                 title={videoTitle}
                 frameBorder="0"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
@@ -462,8 +453,8 @@ export default function LandingPage() {
             
             {/* SUBTEXT: Updated for 24-hour urgency */}
             <p className="hero-description"> 
-            You’ve read your notes. You’ve practiced past questions—but are you really ready?
-            Simulate your exam with our AI, get lecturer-style grading, and see exactly where you’ll lose marks.—<strong> before you even enter that hall</strong>.
+            You've read your notes. You've practiced past questions—but are you really ready?
+            Simulate your exam with our AI, get lecturer-style grading, and see exactly where you'll lose marks.—<strong> before you even enter that hall</strong>.
             </p>
             
             {/* Urgency Timer - Updated to 24 hours */}
@@ -576,7 +567,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Supported Exams Section - Updated for Nigerian Undergraduates & Postgraduates */}
+      {/* Supported Exams Section */}
       <section id="exams" className="exams-section">
         <div className="container">
           <div className="section-header">
@@ -601,7 +592,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Core Features - Reframed for ICP */}
+      {/* Core Features - with screenshots */}
       <section
         id="features"
         ref={featuresRef}
@@ -627,45 +618,15 @@ export default function LandingPage() {
                   <li key={i}><CheckCircle size={18} /> {benefit}</li>
                 ))}
               </ul>
-              <button 
-                className="learn-more-btn"
-                onClick={() => handleFeatureDemo(currentFeatureIndex)}
-              >
-                <PlayCircle size={16} />
-                See it in action <ArrowRight size={16} />
-              </button>
             </div>
             <div className="feature-visual">
               <div className="feature-demo-container">
-                <div className="demo-video-placeholder">
-                  <div 
-                    className="demo-play-button"
-                    onClick={() => handleFeatureDemo(currentFeatureIndex)}
-                  >
-                    <div className="play-icon-wrapper">
-                      <PlayCircle size={48} />
-                    </div>
-                    <div className="demo-text">
-                      <h4>Watch {coreFeatures[currentFeatureIndex].title.split('.')[0]}</h4>
-                      <p>See how it works in 60 seconds</p>
-                    </div>
-                  </div>
-                  <div className="demo-thumbnail">
-                    {coreFeatures[currentFeatureIndex].youtubeId ? (
-                      <img 
-                        src={getYouTubeThumbnailUrl(coreFeatures[currentFeatureIndex].youtubeId, "maxresdefault")}
-                        alt={`${coreFeatures[currentFeatureIndex].title} Demo`}
-                        onError={(e) => {
-                          e.currentTarget.src = FeatureDemoThumbnail;
-                        }}
-                      />
-                    ) : (
-                      <img 
-                        src={FeatureDemoThumbnail} 
-                        alt={`${coreFeatures[currentFeatureIndex].title} Demo`} 
-                      />
-                    )}
-                  </div>
+                <div className="demo-screenshot-placeholder">
+                  <img 
+                    src={coreFeatures[currentFeatureIndex].screenshot} 
+                    alt={`${coreFeatures[currentFeatureIndex].title} Screenshot`}
+                    className="feature-screenshot"
+                  />
                 </div>
               </div>
             </div>
@@ -684,7 +645,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Who It's For - Focused on Nigerian students (Undergraduate & Postgraduate) */}
+      {/* Who It's For */}
       <section
         id="who-its-for"
         ref={audienceRef}
@@ -731,7 +692,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Comparison Section - What they use vs what we add */}
+      {/* Comparison Section */}
       <section className="comparison-section">
         <div className="container">
           <div className="section-header">
@@ -771,7 +732,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* 24-Hour Last-Minute Prep Plan - UPDATED */}
+      {/* 24-Hour Last-Minute Prep Plan */}
       <section className="last-minute-plan">
         <div className="container">
           <div className="plan-header">
@@ -864,7 +825,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Testimonials - Nigerian-focused (Undergraduate & Postgraduate) */}
+      {/* Testimonials */}
       <section
         id="testimonials"
         ref={testimonialsRef}
@@ -915,36 +876,66 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Final CTA - Urgent 24-Hour */}
+      {/* FINAL CTA SECTION - REDESIGNED WITH PRODUCT TOUR VIDEO */}
+      {/* This section strategically places your demo video front-and-center to drive conversions */}
       <section className="final-cta">
         <div className="container">
-          <div className="cta-content">
-            <h3 className="cta-title">Your Exam is Just Hours Away. <span className="highlight-text">Every Minute Counts.</span></h3>
-            <p className="cta-subtitle">
-              In the time it takes to read this, you could have taken a 10-minute diagnostic and know exactly where you stand.
-              Stop the panic. Get clarity now — with only 24 hours left.
-            </p>
-            <div className="cta-buttons">
+          <div className="final-cta-grid">
+            {/* Left Column: Compelling Copy */}
+            <div className="cta-copy-content">
+              <h2 className="cta-title">See <span className="highlight-text">BB EDTECH AI</span> in Action</h2>
+              <p className="cta-subtitle">
+                Watch this 3-minute demo to see exactly how you can transform your last 24 hours before an exam.
+              </p>
+              <div className="cta-features">
+                <div className="feature-item">
+                  <PlayCircle size={20} color="var(--primary-green)" />
+                  <span>Real-time exam simulation walkthrough</span>
+                </div>
+                <div className="feature-item">
+                  <PlayCircle size={20} color="var(--primary-green)" />
+                  <span>See how AI grading & feedback works</span>
+                </div>
+                <div className="feature-item">
+                  <PlayCircle size={20} color="var(--primary-green)" />
+                  <span>Learn how to focus your last 24 hours</span>
+                </div>
+              </div>
               <button className="cta-btn-primary" onClick={handleGetStarted}>
                 Start Your 24-Hour Diagnostic Now ⚡
               </button>
-              <button className="cta-btn-secondary" onClick={handleProductTour}>
-                <Video size={20} />
-                Watch Product Tour
-              </button>
+              <p className="cta-note">No credit card required. Get your personalized plan instantly.</p>
             </div>
-            <div className="cta-features">
-              <div className="feature-item">
-                <CheckCircle size={20} />
-                <span>Know exactly what to study in your final hours</span>
-              </div>
-              <div className="feature-item">
-                <CheckCircle size={20} />
-                <span>Get lecturer-level feedback instantly</span>
-              </div>
-              <div className="feature-item">
-                <CheckCircle size={20} />
-                <span>Walk into your exam confident and prepared</span>
+
+            {/* Right Column: Embedded Product Tour Video */}
+            <div className="cta-video-wrapper">
+              <div 
+                className="cta-video-card" 
+                onClick={handleProductTour}
+                role="button"
+                tabIndex={0}
+                onKeyPress={(e) => e.key === 'Enter' && handleProductTour()}
+              >
+                <div className="cta-video-thumbnail">
+                  {/* Using a high-quality thumbnail from the video */}
+                  <img 
+                    src={`https://img.youtube.com/vi/${YOUTUBE_VIDEOS.PRODUCT_TOUR}/maxresdefault.jpg`}
+                    alt="BB EDTECH AI Demo Video Thumbnail"
+                    className="video-thumb-img"
+                    onError={(e) => {
+                      e.currentTarget.src = `https://img.youtube.com/vi/${YOUTUBE_VIDEOS.PRODUCT_TOUR}/hqdefault.jpg`;
+                    }}
+                  />
+                  <div className="play-button-overlay">
+                    <div className="play-icon-large">
+                      <PlayCircle size={72} />
+                    </div>
+                  </div>
+                </div>
+                <div className="cta-video-caption">
+                  <p>▶️ Watch: "How to Prepare for a Difficult Exam in 24 Hours"</p>
+                  <span>Click to play demo (4 min 27 sec)</span>
+                </div>
               </div>
             </div>
           </div>
@@ -968,7 +959,7 @@ export default function LandingPage() {
                 </div>
               </div>
               <p className="footer-tagline">
-                AI-powered exam training for Nigerian undergraduates and postgraduates — bridging understanding and performance.
+                AI-powered exam training for undergraduates and postgraduates — bridging understanding and performance.
               </p>
             </div>
             
@@ -976,8 +967,8 @@ export default function LandingPage() {
               <div className="footer-column">
                 <h4>Product</h4>
                 <ul>
-                  <li><button onClick={handleLearnMore}>Features</button></li>
-                  <li><button onClick={() => navigate('/pricing')}>Pricing</button></li>
+                  <li><button onClick={() => navigate('/features')}>Features</button></li>
+                  <li><button onClick={() => navigate('/subscription')}>Pricing</button></li>
                   <li><button onClick={handleProductTour}>Product Tour</button></li>
                 </ul>
               </div>
@@ -1003,7 +994,7 @@ export default function LandingPage() {
           </div>
           
           <div className="footer-bottom">
-            <p>© {new Date().getFullYear()} BB EDTECH<sup>AI</sup>. All rights reserved. Empowering Nigerian students from undergraduate to postgraduate.</p>
+            <p>© {new Date().getFullYear()} BB EDTECH<sup>AI</sup>. All rights reserved. Empowering students from undergraduate to postgraduate.</p>
           </div>
         </div>
       </footer>
