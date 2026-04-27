@@ -9,7 +9,7 @@ const app = express();
 
 // Configure CORS
 app.use(cors({
-  origin: ['http://localhost:3000', 'http://localhost:3001'],
+  origin: ['http://localhost:3000', 'http://localhost:3001', 'https://paystack.com'],
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization']
@@ -43,13 +43,21 @@ app.post('/api/verify-payment', async (req, res) => {
 
   try {
     // Verify with Paystack API
-    console.log('🔍 Verifying payment with Paystack...');
+    console.log('🔍 Verifying payment with Paystack for reference:', reference);
+    
+    const paystackSecretKey = process.env.PAYSTACK_SECRET_KEY;
+    if (!paystackSecretKey) {
+      console.error('❌ PAYSTACK_SECRET_KEY not found in environment');
+      return res.status(500).json({ error: 'Payment gateway not configured' });
+    }
+    
     const response = await axios.get(
       `https://api.paystack.co/transaction/verify/${reference}`,
       {
         headers: {
-          Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}`,
+          Authorization: `Bearer ${paystackSecretKey}`,
         },
+        timeout: 30000 // 30 second timeout
       }
     );
 
@@ -80,8 +88,10 @@ app.post('/api/verify-payment', async (req, res) => {
         ? new Date(Date.now() + planDetails.expiryDays * 24 * 60 * 60 * 1000)
         : null;
 
-      // 1. Deactivate existing active subscriptions in user_subscriptions
-      console.log('Deactivating old subscriptions...');
+      console.log(`Activating ${planId} plan for user ${profileId}`);
+      console.log(`Attempts: ${planDetails.examAttempts}, Courses: ${planDetails.courses}, Expires: ${expiresAt}`);
+
+      // 1. Deactivate existing active subscriptions
       const { error: deactivateError } = await supabase
         .from('user_subscriptions')
         .update({ 
@@ -95,8 +105,7 @@ app.post('/api/verify-payment', async (req, res) => {
         console.error('Error deactivating old subscriptions:', deactivateError);
       }
 
-      // 2. Create new subscription in user_subscriptions
-      console.log('Creating new subscription...');
+      // 2. Create new subscription
       const { data: newSubscription, error: subscriptionError } = await supabase
         .from('user_subscriptions')
         .insert({
@@ -120,10 +129,9 @@ app.post('/api/verify-payment', async (req, res) => {
         });
       }
 
-      console.log('✅ Subscription activated in user_subscriptions:', newSubscription);
+      console.log('✅ Subscription activated:', newSubscription);
 
-      // 3. Update profiles table for compatibility
-      console.log('Updating profiles table...');
+      // 3. Update profiles table
       const { error: updateProfileError } = await supabase
         .from('profiles')
         .update({
@@ -131,7 +139,6 @@ app.post('/api/verify-payment', async (req, res) => {
           current_exam_attempts: planDetails.examAttempts,
           current_courses: planDetails.courses,
           subscription_expires_at: expiresAt,
-          courses_limit: planDetails.courses,
           updated_at: new Date()
         })
         .eq('id', profileId);
@@ -139,36 +146,31 @@ app.post('/api/verify-payment', async (req, res) => {
       if (updateProfileError) {
         console.error('Error updating profile:', updateProfileError);
       } else {
-        console.log('✅ Profile table updated successfully');
+        console.log('✅ Profile updated');
       }
 
       // 4. Record transaction
-      const { error: transactionError } = await supabase
-        .from('transactions')
-        .insert({
-          reference: reference,
-          profile_id: profileId,
-          plan_id: planId,
-          amount: amount ? amount / 100 : data.data.amount / 100,
-          status: 'success',
-          payment_data: data.data,
-          created_at: new Date(),
-        });
+      await supabase.from('transactions').insert({
+        reference: reference,
+        profile_id: profileId,
+        plan_id: planId,
+        amount: amount ? amount / 100 : data.data.amount / 100,
+        status: 'success',
+        payment_data: data.data,
+        created_at: new Date(),
+      });
 
-      if (transactionError) {
-        console.error('Error recording transaction:', transactionError);
-      }
-
-      // 5. Process referral commission if referral code was used
+      // 5. Process referral if applicable
       if (referralCode && referralCode !== 'none') {
         await processReferralCommission(profileId, referralCode, data.data.amount);
       }
 
-      // 6. Process wallet usage if wallet was used
+      // 6. Process wallet if applicable
       if (walletUsed && walletUsed > 0) {
         await deductWalletBalance(profileId, walletUsed);
       }
 
+      console.log('✅ Payment verification complete!');
       return res.status(200).json({
         success: true,
         message: 'Payment verified and subscription activated',
@@ -184,6 +186,9 @@ app.post('/api/verify-payment', async (req, res) => {
     }
   } catch (error) {
     console.error('❌ Error in verification:', error.message);
+    if (error.response) {
+      console.error('Paystack response:', error.response.data);
+    }
     return res.status(500).json({
       success: false,
       error: error.message || 'Error verifying payment',
@@ -202,14 +207,14 @@ app.post('/api/activate-free-plan', async (req, res) => {
   }
 
   try {
-    // 1. Deactivate existing subscriptions in user_subscriptions
+    // Deactivate existing subscriptions
     await supabase
       .from('user_subscriptions')
       .update({ status: 'expired', updated_at: new Date() })
       .eq('profile_id', profileId)
       .eq('status', 'active');
 
-    // 2. Create free subscription in user_subscriptions
+    // Create free subscription
     const { data: subscription, error: subscriptionError } = await supabase
       .from('user_subscriptions')
       .insert({
@@ -230,26 +235,19 @@ app.post('/api/activate-free-plan', async (req, res) => {
       return res.status(500).json({ error: 'Failed to activate free plan' });
     }
 
-    console.log('✅ Free plan activated in user_subscriptions:', subscription);
+    console.log('✅ Free plan activated:', subscription);
 
-    // 3. Update profiles table
-    const { error: updateProfileError } = await supabase
+    // Update profiles table
+    await supabase
       .from('profiles')
       .update({
         current_plan_id: planId,
         current_exam_attempts: examAttempts,
         current_courses: courses,
         subscription_expires_at: null,
-        courses_limit: courses,
         updated_at: new Date()
       })
       .eq('id', profileId);
-
-    if (updateProfileError) {
-      console.error('Error updating profile:', updateProfileError);
-    } else {
-      console.log('✅ Profile table updated for free plan');
-    }
 
     return res.status(200).json({
       success: true,
@@ -262,32 +260,21 @@ app.post('/api/activate-free-plan', async (req, res) => {
   }
 });
 
-// Helper function to get plan details - UPDATED with new pricing
+// Helper function to get plan details
 function getPlanDetails(planId) {
   const plans = {
     exam_boost: { examAttempts: 4, courses: 2, expiryDays: 3 },
     course_master: { examAttempts: 10, courses: 5, expiryDays: 7 },
-    exam_domination: { examAttempts: 999999, courses: 10, expiryDays: 30 }, // Unlimited attempts
+    exam_domination: { examAttempts: 999999, courses: 10, expiryDays: 30 },
     free: { examAttempts: 2, courses: 1, expiryDays: null },
   };
+  console.log(`Plan details for ${planId}:`, plans[planId] || plans.free);
   return plans[planId] || plans.free;
-}
-
-// Helper function to get course limit based on plan
-function getCourseLimit(planId) {
-  const limits = {
-    exam_boost: 2,
-    course_master: 5,
-    exam_domination: 10,
-    free: 1,
-  };
-  return limits[planId] || 1;
 }
 
 // Process referral commission
 async function processReferralCommission(newUserId, referralCode, amountPaid) {
   try {
-    // Get the referrer's profile
     const { data: referrer, error } = await supabase
       .from('profiles')
       .select('id, wallet_balance, total_earnings, total_referrals')
@@ -299,18 +286,15 @@ async function processReferralCommission(newUserId, referralCode, amountPaid) {
       return;
     }
 
-    // Don't allow self-referral
     if (referrer.id === newUserId) {
       console.log('Self-referral detected, skipping commission');
       return;
     }
 
-    // Calculate commission (10% of amount paid)
     const amountInNaira = amountPaid / 100;
     const commission = amountInNaira * 0.1;
 
-    // Update referrer's wallet balance
-    const { error: updateError } = await supabase
+    await supabase
       .from('profiles')
       .update({
         wallet_balance: (referrer.wallet_balance || 0) + commission,
@@ -320,12 +304,6 @@ async function processReferralCommission(newUserId, referralCode, amountPaid) {
       })
       .eq('id', referrer.id);
 
-    if (updateError) {
-      console.error('Error updating referrer wallet:', updateError);
-      return;
-    }
-
-    // Record the referral transaction
     await supabase.from('referral_transactions').insert({
       referrer_id: referrer.id,
       new_user_id: newUserId,
@@ -343,7 +321,6 @@ async function processReferralCommission(newUserId, referralCode, amountPaid) {
 // Deduct wallet balance
 async function deductWalletBalance(userId, walletUsed) {
   try {
-    // walletUsed is in kobo, convert to Naira
     const amountInNaira = walletUsed / 100;
     
     const { data: profile, error: fetchError } = await supabase
@@ -359,7 +336,7 @@ async function deductWalletBalance(userId, walletUsed) {
 
     const newBalance = Math.max(0, (profile.wallet_balance || 0) - amountInNaira);
 
-    const { error: updateError } = await supabase
+    await supabase
       .from('profiles')
       .update({ 
         wallet_balance: newBalance,
@@ -367,11 +344,7 @@ async function deductWalletBalance(userId, walletUsed) {
       })
       .eq('id', userId);
 
-    if (updateError) {
-      console.error('Error deducting wallet balance:', updateError);
-    } else {
-      console.log(`✅ Wallet deducted: ₦${amountInNaira.toFixed(2)}. New balance: ₦${newBalance.toFixed(2)}`);
-    }
+    console.log(`✅ Wallet deducted: ₦${amountInNaira.toFixed(2)}. New balance: ₦${newBalance.toFixed(2)}`);
   } catch (error) {
     console.error('Error in deductWalletBalance:', error);
   }
@@ -383,5 +356,4 @@ app.listen(PORT, () => {
   console.log(`📡 Test endpoint: http://localhost:${PORT}/api/test`);
   console.log(`💳 Verify payment endpoint: http://localhost:${PORT}/api/verify-payment`);
   console.log(`🔗 CORS enabled for http://localhost:3000`);
-  console.log(`📊 Plan limits: Exam Boost(4/2/3d), Course Master(10/5/7d), Exam Domination(Unlimited/10/30d)`);
 });

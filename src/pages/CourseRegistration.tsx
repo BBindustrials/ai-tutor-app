@@ -7,6 +7,7 @@ import { useNavigate } from 'react-router-dom';
 import { supabase } from '../services/supabase';
 import { useSubscription } from '../hooks/useSubscription';
 import SubscriptionModal from '../components/common/SubscriptionModal';
+import './CourseRegistration.css';
 
 interface Course {
   id: string;
