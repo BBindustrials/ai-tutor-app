@@ -24,6 +24,7 @@ interface Plan {
   expiryDays: number | null;
   color: string;
   icon: string;
+  tagline: string;
   features: string[];
 }
 
@@ -45,6 +46,7 @@ const plans: Plan[] = [
     expiryDays: null,
     color: '#2ecc71',
     icon: '🌟',
+    tagline: 'Get started with basic features',
     features: ['2 Exam Attempts', '1 Course Access', 'Basic Support'],
   },
   {
@@ -57,6 +59,7 @@ const plans: Plan[] = [
     expiryDays: 3,
     color: '#3498db',
     icon: '⚡',
+    tagline: 'Start serious practice now — no time to waste time.',
     features: ['4 Exam Attempts', '2 Courses', 'Expires in 3 days', 'Priority Support'],
   },
   {
@@ -69,19 +72,21 @@ const plans: Plan[] = [
     expiryDays: 7,
     color: '#e67e22',
     icon: '👑',
+    tagline: 'Cover multiple courses — give no chance to shege.',
     features: ['10 Exam Attempts', '5 Courses', 'Expires in 7 days', 'Priority Support'],
   },
   {
     id: 'exam_domination',
     name: 'EXAM DOMINATION',
-    price: 5000 * 100,
-    priceDisplay: '₦5,000',
-    examAttempts: 20,
+    price: 6000 * 100,
+    priceDisplay: '₦6,000',
+    examAttempts: 999999,
     courses: 10,
-    expiryDays: 20,
+    expiryDays: 30,
     color: '#9b59b6',
     icon: '🏆',
-    features: ['20 Exam Attempts', '10 Courses', 'Expires in 20 days', 'Premium Support'],
+    tagline: 'One payment. Full exam preparation till your exams are over.',
+    features: ['Unlimited Exam Attempts', '10 Courses', 'Expires in 30 days', 'Premium Support', 'Priority Assistance'],
   },
 ];
 
@@ -338,19 +343,18 @@ const SubscriptionContent: React.FC<{ profileId: string }> = ({ profileId }) => 
       console.log('📡 Response data:', result);
 
       if (result.success) {
+        const attemptsText = plan.id === 'exam_domination' ? 'Unlimited' : plan.examAttempts;
         alert(`🎉 Payment successful! Your ${plan.name} plan is now active.\n\n` +
           `Transaction reference: ${response.reference}\n\n` +
           `You have access to:\n` +
-          `- ${plan.examAttempts} Exam Attempts\n` +
+          `- ${attemptsText} Exam Attempts\n` +
           `- ${plan.courses} Course(s)\n` +
           `${plan.expiryDays ? `- Expires in ${plan.expiryDays} days` : '- No expiry'}\n\n` +
           `${discountApplied ? `✓ Referral discount applied: ₦${(discountAmount / 100).toLocaleString()}\n` : ''}` +
           `${walletUsed > 0 ? `✓ Wallet balance used: ₦${(walletUsed / 100).toLocaleString()}\n` : ''}`);
         
-        // Refresh subscription data
         await refreshSubscription();
         
-        // Redirect to dashboard after 3 seconds
         setTimeout(() => {
           window.location.href = '/dashboard';
         }, 3000);
@@ -369,7 +373,6 @@ const SubscriptionContent: React.FC<{ profileId: string }> = ({ profileId }) => 
   // Handle subscription
   const handleSubscribe = async (plan: Plan) => {
     if (plan.price === 0) {
-      // Activate free plan directly in database
       await activateFreePlan(plan);
       return;
     }
@@ -386,7 +389,6 @@ const SubscriptionContent: React.FC<{ profileId: string }> = ({ profileId }) => 
       
       const reference = `SUB_${plan.id}_${profileId}_${Date.now()}_${Math.floor(Math.random() * 1000000)}`;
       
-      // Get Paystack key from environment
       const paystackKey = process.env.REACT_APP_PAYSTACK_PUBLIC_KEY;
       
       if (!paystackKey) {
@@ -488,6 +490,12 @@ const SubscriptionContent: React.FC<{ profileId: string }> = ({ profileId }) => 
     return `${days} days remaining`;
   };
 
+  // Format attempts display
+  const getAttemptsDisplay = (plan: Plan) => {
+    if (plan.id === 'exam_domination') return 'Unlimited';
+    return `${plan.examAttempts} attempts`;
+  };
+
   return (
     <div className="subscription-container">
       <div className="subscription-header">
@@ -511,7 +519,7 @@ const SubscriptionContent: React.FC<{ profileId: string }> = ({ profileId }) => 
           <div className="status-item">
             <span className="status-label">Remaining Attempts:</span>
             <span className={`status-value ${remainingAttempts <= 2 ? 'warning' : ''}`}>
-              {remainingAttempts} exam {remainingAttempts === 1 ? 'attempt' : 'attempts'}
+              {remainingAttempts >= 999999 ? 'Unlimited' : `${remainingAttempts} exam ${remainingAttempts === 1 ? 'attempt' : 'attempts'}`}
             </span>
           </div>
           {subscription?.expiresAt && subscription.daysRemaining && subscription.daysRemaining > 0 && (
@@ -646,18 +654,19 @@ const SubscriptionContent: React.FC<{ profileId: string }> = ({ profileId }) => 
         </div>
       </div>
 
-      {/* Plans Grid */}
+      {/* Plans Grid - ALL 4 PLANS IN ONE ROW */}
       <div className="plans-grid">
         {plans.map((plan) => {
           const { amount: finalPrice, discountAmount, walletUsed } = getFinalPrice(plan);
           const hasDiscount = discountApplied && plan.price > 0 && discountAmount > 0;
           const hasWalletUsed = useWallet && walletUsed > 0;
           const isCurrentPlan = currentPlan === plan.id && hasActiveSubscription;
+          const attemptsDisplay = getAttemptsDisplay(plan);
           
           return (
             <div 
               key={plan.id} 
-              className={`plan-card ${selectedPlan?.id === plan.id ? 'selected' : ''} ${plan.id === 'free' ? 'free-plan' : ''} ${isCurrentPlan ? 'current-plan' : ''}`}
+              className={`plan-card ${selectedPlan?.id === plan.id ? 'selected' : ''} ${isCurrentPlan ? 'current-plan' : ''}`}
               style={{ borderTopColor: plan.color }}
               onClick={() => setSelectedPlan(plan)}
             >
@@ -674,17 +683,19 @@ const SubscriptionContent: React.FC<{ profileId: string }> = ({ profileId }) => 
                   <>
                     <span className="original-price">{plan.priceDisplay}</span>
                     <span className="discounted-price" style={{ color: plan.color }}>
-                      ₦{(finalPrice / 100).toLocaleString()}
+                      {plan.price === 0 ? 'FREE' : `₦${(finalPrice / 100).toLocaleString()}`}
                     </span>
                     {hasDiscount && <span className="discount-badge">-10%</span>}
                     {hasWalletUsed && <span className="wallet-badge">💰 Wallet</span>}
                   </>
                 ) : (
                   <span className="price-value" style={{ color: plan.color }}>
-                    {plan.priceDisplay === 'FREE' ? 'FREE' : `₦${(plan.price / 100).toLocaleString()}`}
+                    {plan.priceDisplay === 'FREE' ? 'FREE' : plan.priceDisplay}
                   </span>
                 )}
               </div>
+              
+              <p className="plan-tagline">{plan.tagline}</p>
               
               {hasWalletUsed && walletUsed > 0 && (
                 <div className="wallet-savings">
@@ -695,16 +706,16 @@ const SubscriptionContent: React.FC<{ profileId: string }> = ({ profileId }) => 
               <div className="plan-details">
                 <div className="detail-item">
                   <span className="detail-label">Exam Attempts:</span>
-                  <span className="detail-value">{plan.examAttempts}</span>
+                  <span className="detail-value">{attemptsDisplay}</span>
                 </div>
                 <div className="detail-item">
                   <span className="detail-label">Courses:</span>
                   <span className="detail-value">{plan.courses}</span>
                 </div>
                 <div className="detail-item">
-                  <span className="detail-label">Expiry:</span>
+                  <span className="detail-label">Duration:</span>
                   <span className="detail-value">
-                    {plan.expiryDays ? `${plan.expiryDays} days` : 'Never'}
+                    {plan.expiryDays ? `${plan.expiryDays} days` : 'Never expires'}
                   </span>
                 </div>
               </div>
@@ -729,7 +740,7 @@ const SubscriptionContent: React.FC<{ profileId: string }> = ({ profileId }) => 
                 {isProcessing && selectedPlan?.id === plan.id ? 'Processing...' : 
                  isCurrentPlan ? 'Current Plan' :
                  plan.price === 0 ? 'Get Started' : 
-                 `Subscribe - ₦${(finalPrice / 100).toLocaleString()}`}
+                 `Subscribe - ${plan.priceDisplay}`}
               </button>
             </div>
           );

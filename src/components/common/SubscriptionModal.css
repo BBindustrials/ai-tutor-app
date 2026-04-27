@@ -1,4 +1,4 @@
-/* SubscriptionModal.css - Complete Version */
+/* SubscriptionModal.css - Complete Version with Full-Size Subscription Page */
 /* Matching Landing Page Dark Theme with Purple/Gold Gradients */
 
 /* ============================================ */
@@ -11,17 +11,26 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(0, 0, 0, 0.85);
+  background: rgba(0, 0, 0, 0.95);
   backdrop-filter: blur(12px);
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 9999;
+  z-index: 10000;
   animation: fadeIn 0.3s ease-out;
 }
 
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 /* ============================================ */
-/* MODAL CONTAINER                              */
+/* MODAL CONTAINER - DEFAULT SIZE               */
 /* ============================================ */
 
 .subscription-modal-container {
@@ -30,17 +39,41 @@
   max-width: 550px;
   max-height: 90vh;
   background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
-  border-radius: 28px;
-  box-shadow: 0 25px 50px rgba(0, 0, 0, 0.5);
+  border-radius: 32px;
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(139, 92, 246, 0.2);
   overflow: hidden;
-  animation: slideUp 0.3s ease-out;
-  border: 1px solid rgba(139, 92, 246, 0.3);
+  animation: slideUp 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: all 0.3s ease;
 }
 
-/* Light Theme - Modal Container */
-.subscription-modal-container.light {
+/* ============================================ */
+/* MODAL CONTAINER - EXPANDED SIZE (when showing subscription page) */
+/* ============================================ */
+
+.subscription-modal-container.expanded,
+.subscription-modal-container:has(.subscription-embed) {
+  max-width: 1440px;
+  width: 95%;
+  height: 95vh;
+  max-height: 95vh;
+  border-radius: 28px;
+}
+
+/* Light Theme Support */
+.light .subscription-modal-container {
   background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
-  border: 1px solid rgba(139, 92, 246, 0.2);
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.15);
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(30px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 /* ============================================ */
@@ -49,32 +82,33 @@
 
 .modal-close-btn {
   position: absolute;
-  top: 16px;
+  top: 20px;
   right: 20px;
-  width: 36px;
-  height: 36px;
-  background: rgba(139, 92, 246, 0.1);
-  border: 1px solid rgba(139, 92, 246, 0.3);
+  width: 40px;
+  height: 40px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
   border-radius: 50%;
   font-size: 24px;
   font-weight: 600;
+  color: #94a3b8;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
   transition: all 0.2s ease;
-  z-index: 10;
-  color: #cbd5e1;
+  z-index: 100;
+  line-height: 1;
+  backdrop-filter: blur(5px);
 }
 
 .modal-close-btn:hover {
   background: rgba(239, 68, 68, 0.2);
-  border-color: #ef4444;
+  border-color: rgba(239, 68, 68, 0.4);
   color: #ef4444;
   transform: scale(1.05);
 }
 
-/* Light Theme Close Button */
 .light .modal-close-btn {
   background: rgba(0, 0, 0, 0.05);
   color: #64748b;
@@ -82,26 +116,42 @@
 
 .light .modal-close-btn:hover {
   background: rgba(239, 68, 68, 0.1);
-  color: #ef4444;
+  color: #dc2626;
 }
 
 /* ============================================ */
-/* MODAL CONTENT (Initial View)                 */
+/* MODAL CONTENT (UPGRADE REQUIRED VIEW)        */
 /* ============================================ */
 
 .modal-content {
   padding: 40px 35px 35px;
   text-align: center;
+  overflow-y: auto;
+  max-height: 85vh;
 }
 
 /* Modal Icon */
 .modal-icon {
   font-size: 64px;
   margin-bottom: 20px;
-  animation: bounce 0.5s ease-out;
+  animation: bounceIn 0.5s ease-out;
 }
 
-/* Modal Title */
+@keyframes bounceIn {
+  0% {
+    transform: scale(0);
+    opacity: 0;
+  }
+  50% {
+    transform: scale(1.1);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+/* Headings */
 .modal-content h2 {
   font-size: 28px;
   font-weight: 800;
@@ -123,10 +173,11 @@
 
 /* Modal Message */
 .modal-message {
-  font-size: 16px;
-  line-height: 1.6;
-  margin: 0 0 25px;
+  font-size: 15px;
   color: #cbd5e1;
+  line-height: 1.6;
+  margin-bottom: 28px;
+  padding: 0 10px;
 }
 
 .light .modal-message {
@@ -134,20 +185,126 @@
 }
 
 /* ============================================ */
+/* PRICING SUMMARY                              */
+/* ============================================ */
+
+.pricing-summary {
+  background: rgba(15, 23, 42, 0.6);
+  border-radius: 20px;
+  padding: 20px;
+  margin-bottom: 25px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.light .pricing-summary {
+  background: rgba(241, 245, 249, 0.8);
+  border: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+/* Plan Option */
+.plan-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  margin-bottom: 10px;
+  background: rgba(30, 41, 59, 0.5);
+  border-radius: 14px;
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+
+.plan-option:last-child {
+  margin-bottom: 0;
+}
+
+.plan-option:hover {
+  background: rgba(139, 92, 246, 0.15);
+  transform: translateX(5px);
+}
+
+.light .plan-option {
+  background: rgba(0, 0, 0, 0.03);
+}
+
+.light .plan-option:hover {
+  background: rgba(139, 92, 246, 0.1);
+}
+
+/* Featured Plan */
+.plan-option.featured {
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.15), rgba(251, 191, 36, 0.08));
+  border: 1px solid rgba(139, 92, 246, 0.3);
+  position: relative;
+  overflow: hidden;
+}
+
+.plan-option.featured::before {
+  content: '★ BEST VALUE ★';
+  position: absolute;
+  top: 6px;
+  right: -30px;
+  background: #fbbf24;
+  color: #0f172a;
+  font-size: 9px;
+  font-weight: 800;
+  padding: 3px 30px;
+  transform: rotate(45deg);
+  white-space: nowrap;
+}
+
+.light .plan-option.featured::before {
+  color: white;
+  background: #8b5cf6;
+}
+
+/* Plan Name */
+.plan-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: #f1f5f9;
+}
+
+.light .plan-name {
+  color: #1e293b;
+}
+
+/* Plan Price */
+.plan-price {
+  font-size: 18px;
+  font-weight: 800;
+  color: #fbbf24;
+}
+
+.light .plan-price {
+  color: #8b5cf6;
+}
+
+/* Plan Duration */
+.plan-duration {
+  font-size: 11px;
+  color: #94a3b8;
+  font-weight: 500;
+}
+
+.light .plan-duration {
+  color: #64748b;
+}
+
+/* ============================================ */
 /* USAGE STATS                                  */
 /* ============================================ */
 
 .usage-stats {
-  background: rgba(30, 41, 59, 0.6);
+  background: rgba(15, 23, 42, 0.4);
   border-radius: 16px;
-  padding: 20px;
-  margin-bottom: 30px;
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  padding: 16px 20px;
+  margin-bottom: 28px;
+  text-align: left;
 }
 
 .light .usage-stats {
-  background: rgba(241, 245, 249, 0.8);
-  border: 1px solid rgba(0, 0, 0, 0.05);
+  background: rgba(0, 0, 0, 0.03);
 }
 
 .stat {
@@ -155,20 +312,20 @@
   justify-content: space-between;
   align-items: center;
   padding: 10px 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-}
-
-.light .stat {
-  border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .stat:last-child {
   border-bottom: none;
 }
 
+.light .stat {
+  border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+}
+
 .stat-label {
-  font-size: 14px;
-  font-weight: 500;
+  font-size: 13px;
+  font-weight: 600;
   color: #94a3b8;
 }
 
@@ -177,7 +334,7 @@
 }
 
 .stat-value {
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
   color: #fbbf24;
 }
@@ -193,53 +350,60 @@
 .modal-buttons {
   display: flex;
   gap: 15px;
+  justify-content: center;
   margin-bottom: 20px;
 }
 
-.btn-secondary,
-.btn-primary {
-  flex: 1;
-  padding: 14px 20px;
-  border: none;
-  border-radius: 12px;
-  font-size: 15px;
+/* Secondary Button */
+.btn-secondary {
+  padding: 12px 24px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 40px;
+  font-size: 14px;
   font-weight: 600;
+  color: #cbd5e1;
   cursor: pointer;
-  transition: all 0.3s ease;
-  text-align: center;
+  transition: all 0.2s ease;
+  flex: 1;
+  max-width: 160px;
 }
 
-/* Secondary Button (Maybe Later) */
-.btn-secondary {
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  color: #cbd5e1;
+.btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.15);
+  transform: translateY(-2px);
 }
 
 .light .btn-secondary {
   background: rgba(0, 0, 0, 0.05);
-  border: 1px solid rgba(0, 0, 0, 0.1);
-  color: #64748b;
+  color: #475569;
+  border-color: rgba(0, 0, 0, 0.1);
 }
 
-.btn-secondary:hover {
-  background: rgba(239, 68, 68, 0.1);
-  border-color: rgba(239, 68, 68, 0.3);
-  color: #f87171;
-  transform: translateY(-2px);
+.light .btn-secondary:hover {
+  background: rgba(0, 0, 0, 0.1);
 }
 
-/* Primary Button (View Plans) */
+/* Primary Button */
 .btn-primary {
+  padding: 12px 24px;
   background: linear-gradient(135deg, #8b5cf6, #6d28d9);
+  border: none;
+  border-radius: 40px;
+  font-size: 14px;
+  font-weight: 700;
   color: white;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  flex: 1;
+  max-width: 160px;
   box-shadow: 0 4px 12px rgba(139, 92, 246, 0.3);
 }
 
 .btn-primary:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(139, 92, 246, 0.4);
-  filter: brightness(1.05);
+  box-shadow: 0 6px 20px rgba(139, 92, 246, 0.4);
+  filter: brightness(1.02);
 }
 
 /* ============================================ */
@@ -247,82 +411,70 @@
 /* ============================================ */
 
 .modal-footer-text {
-  font-size: 13px;
+  font-size: 12px;
   color: #94a3b8;
   margin: 0;
-  line-height: 1.5;
+  padding-top: 15px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .light .modal-footer-text {
-  color: #94a3b8;
+  color: #64748b;
+  border-top: 1px solid rgba(0, 0, 0, 0.05);
 }
 
 /* ============================================ */
-/* SUBSCRIPTION EMBED (Full Page View)          */
+/* SUBSCRIPTION EMBED VIEW - FULL SIZE          */
 /* ============================================ */
 
 .subscription-embed {
   width: 100%;
-  height: 85vh;
+  height: 100%;
+  max-height: 95vh;
   overflow-y: auto;
-  background: #0f172a;
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+  border-radius: 28px;
 }
 
-/* Scrollbar for Subscription Embed */
+.light .subscription-embed {
+  background: linear-gradient(135deg, #f5f7fa 0%, #e9ecef 100%);
+}
+
+/* Custom scrollbar for subscription embed */
 .subscription-embed::-webkit-scrollbar {
   width: 8px;
 }
 
 .subscription-embed::-webkit-scrollbar-track {
-  background: #1e293b;
-  border-radius: 4px;
+  background: rgba(139, 92, 246, 0.1);
+  border-radius: 10px;
 }
 
 .subscription-embed::-webkit-scrollbar-thumb {
   background: linear-gradient(135deg, #8b5cf6, #fbbf24);
-  border-radius: 4px;
+  border-radius: 10px;
 }
 
-/* Light Theme Embed */
-.light .subscription-embed {
-  background: #f8fafc;
+.subscription-embed::-webkit-scrollbar-thumb:hover {
+  background: #8b5cf6;
 }
 
-.light .subscription-embed::-webkit-scrollbar-track {
-  background: #e2e8f0;
+/* When showing subscription page, adjust container padding */
+.subscription-embed .subscription-container {
+  padding: 30px 40px !important;
+  max-height: 95vh;
+  overflow-y: auto;
 }
 
 /* ============================================ */
-/* ANIMATIONS                                   */
+/* BACK BUTTON INSIDE SUBSCRIPTION EMBED        */
 /* ============================================ */
 
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes slideUp {
-  from {
-    opacity: 0;
-    transform: translateY(30px) scale(0.95);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-@keyframes bounce {
-  0%, 100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-10px);
-  }
+.subscription-embed .back-button {
+  position: sticky;
+  top: 20px;
+  left: 20px;
+  z-index: 100;
 }
 
 /* ============================================ */
@@ -334,6 +486,13 @@
   .subscription-modal-container {
     width: 95%;
     max-width: 500px;
+  }
+  
+  .subscription-modal-container.expanded,
+  .subscription-modal-container:has(.subscription-embed) {
+    width: 98%;
+    height: 98vh;
+    max-height: 98vh;
   }
   
   .modal-content {
@@ -352,14 +511,52 @@
     font-size: 14px;
   }
   
-  .btn-secondary,
-  .btn-primary {
-    padding: 12px 16px;
+  .plan-option {
+    padding: 12px 14px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  
+  .plan-name {
     font-size: 14px;
   }
   
-  .subscription-embed {
-    height: 80vh;
+  .plan-price {
+    font-size: 16px;
+  }
+  
+  .plan-duration {
+    width: 100%;
+    margin-left: 0;
+    text-align: left;
+  }
+  
+  .modal-buttons {
+    gap: 12px;
+  }
+  
+  .btn-secondary,
+  .btn-primary {
+    padding: 10px 20px;
+    font-size: 13px;
+    max-width: 140px;
+  }
+  
+  .stat {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  
+  .plan-option.featured::before {
+    font-size: 8px;
+    top: 4px;
+    right: -35px;
+    padding: 2px 35px;
+  }
+  
+  .subscription-embed .subscription-container {
+    padding: 20px 25px !important;
   }
 }
 
@@ -367,8 +564,15 @@
 @media (max-width: 480px) {
   .subscription-modal-container {
     width: 98%;
-    max-width: none;
-    border-radius: 20px;
+    max-width: 400px;
+  }
+  
+  .subscription-modal-container.expanded,
+  .subscription-modal-container:has(.subscription-embed) {
+    width: 100%;
+    height: 100vh;
+    max-height: 100vh;
+    border-radius: 0;
   }
   
   .modal-content {
@@ -389,9 +593,26 @@
     margin-bottom: 20px;
   }
   
-  .usage-stats {
+  .pricing-summary {
     padding: 15px;
-    margin-bottom: 25px;
+    margin-bottom: 20px;
+  }
+  
+  .plan-option {
+    padding: 10px 12px;
+  }
+  
+  .plan-name {
+    font-size: 13px;
+  }
+  
+  .plan-price {
+    font-size: 15px;
+  }
+  
+  .usage-stats {
+    padding: 12px 16px;
+    margin-bottom: 20px;
   }
   
   .stat {
@@ -400,18 +621,19 @@
   
   .stat-label,
   .stat-value {
-    font-size: 13px;
+    font-size: 12px;
   }
   
   .modal-buttons {
     flex-direction: column;
-    gap: 12px;
+    gap: 10px;
+    margin-bottom: 16px;
   }
   
   .btn-secondary,
   .btn-primary {
-    width: 100%;
-    padding: 12px;
+    max-width: 100%;
+    padding: 12px 20px;
   }
   
   .modal-footer-text {
@@ -420,19 +642,28 @@
   
   .modal-close-btn {
     top: 12px;
-    right: 16px;
-    width: 32px;
-    height: 32px;
-    font-size: 20px;
+    right: 12px;
+    width: 36px;
+    height: 36px;
+    font-size: 22px;
+    background: rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(5px);
   }
   
-  .subscription-embed {
-    height: 75vh;
+  .plan-option.featured::before {
+    font-size: 7px;
+    top: 3px;
+    right: -38px;
+    padding: 2px 38px;
+  }
+  
+  .subscription-embed .subscription-container {
+    padding: 16px 16px !important;
   }
 }
 
 /* Small Mobile */
-@media (max-width: 360px) {
+@media (max-width: 380px) {
   .modal-content {
     padding: 25px 16px 20px;
   }
@@ -445,99 +676,98 @@
     font-size: 20px;
   }
   
-  .modal-message {
+  .plan-name {
     font-size: 12px;
   }
   
-  .usage-stats {
-    padding: 12px;
+  .plan-price {
+    font-size: 14px;
   }
   
-  .stat-label,
-  .stat-value {
-    font-size: 12px;
+  .plan-duration {
+    font-size: 10px;
   }
+  
+  .plan-option.featured::before {
+    display: none;
+  }
+}
+
+/* ============================================ */
+/* ANIMATIONS                                   */
+/* ============================================ */
+
+@keyframes pulse {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.05);
+  }
+}
+
+.modal-icon {
+  animation: bounceIn 0.5s ease-out;
+}
+
+.plan-option.featured {
+  animation: pulse 2s ease-in-out infinite;
+}
+
+.plan-option.featured:hover {
+  animation: none;
 }
 
 /* ============================================ */
 /* DARK MODE SPECIFIC OVERRIDES                 */
 /* ============================================ */
 
-@media (prefers-color-scheme: dark) {
-  .subscription-modal-container:not(.light) {
-    background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+/* Ensure proper contrast in dark mode */
+.dark .modal-content h2,
+.dark .plan-name,
+.dark .stat-value {
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+
+.dark .btn-primary {
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+
+/* ============================================ */
+/* LIGHT MODE SPECIFIC OVERRIDES                */
+/* ============================================ */
+
+.light .modal-content {
+  background: #ffffff;
+}
+
+.light .pricing-summary,
+.light .usage-stats {
+  background: #f8fafc;
+}
+
+.light .plan-option:hover {
+  background: rgba(139, 92, 246, 0.08);
+}
+
+/* ============================================ */
+/* HIGH CONTRAST / REDUCED MOTION SUPPORT       */
+/* ============================================ */
+
+@media (prefers-reduced-motion: reduce) {
+  .subscription-modal-overlay,
+  .subscription-modal-container,
+  .modal-icon,
+  .plan-option.featured {
+    animation: none;
+  }
+  
+  .btn-secondary,
+  .btn-primary,
+  .modal-close-btn {
+    transition: none;
   }
 }
-
-/* ============================================ */
-/* LOADING STATE (Optional)                     */
-/* ============================================ */
-
-.modal-loading {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 60px 40px;
-  text-align: center;
-  color: #ff7b00;
-}
-
-.loading-spinner-modal {
-  width: 48px;
-  height: 48px;
-  border: 3px solid rgba(139, 92, 246, 0.2);
-  border-top: 3px solid #8b5cf6;
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
-  margin-bottom: 20px;
-}
-
-.modal-loading p {
-  color: #fa7c07;
-  font-size: 14px;
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-/* ============================================ */
-/* SUCCESS STATE (Optional)                     */
-/* ============================================ */
-
-.modal-success {
-  text-align: center;
-  padding: 40px;
-}
-
-.success-icon {
-  font-size: 64px;
-  margin-bottom: 20px;
-  animation: bounce 0.5s ease-out;
-}
-
-.modal-success h3 {
-  font-size: 24px;
-  font-weight: 700;
-  margin: 0 0 12px;
-  color: #10b981;
-}
-
-.modal-success p {
-  color: #cbd5e1;
-  margin-bottom: 25px;
-}
-
-.light .modal-success p {
-  color: #64748b;
-}
-
-/* ============================================ */
-/* HIGH CONTRAST MODE                           */
-/* ============================================ */
 
 @media (prefers-contrast: high) {
   .subscription-modal-container {
@@ -549,26 +779,8 @@
     border: 1px solid white;
   }
   
-  .btn-secondary {
-    border: 1px solid white;
-  }
-}
-
-/* ============================================ */
-/* REDUCED MOTION                               */
-/* ============================================ */
-
-@media (prefers-reduced-motion: reduce) {
-  .subscription-modal-overlay,
-  .subscription-modal-container,
-  .modal-icon,
-  .btn-secondary,
-  .btn-primary {
-    animation: none;
-    transition: none;
-  }
-  
-  .modal-icon {
-    animation: none;
+  .modal-close-btn {
+    background: #ef4444;
+    color: white;
   }
 }

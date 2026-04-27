@@ -7,7 +7,6 @@ import { useNavigate } from 'react-router-dom';
 import { supabase } from '../services/supabase';
 import { useSubscription } from '../hooks/useSubscription';
 import SubscriptionModal from '../components/common/SubscriptionModal';
-import './CourseRegistration.css';
 
 interface Course {
   id: string;
@@ -76,8 +75,8 @@ const CourseRegistration: React.FC = () => {
     lecturer_keywords: [] as string[]
   });
 
-  // Character limit constant
-  const SYLLABUS_MAX_CHARS = 380;
+  // Character limit constant - Extended to 1250 characters
+  const SYLLABUS_MAX_CHARS = 1250;
 
   // Get profile ID on mount
   useEffect(() => {
@@ -243,11 +242,9 @@ const CourseRegistration: React.FC = () => {
         updated_at: new Date().toISOString()
       };
 
-      const { data, error: insertError } = await supabase
+      const { error: insertError } = await supabase
         .from('courses')
-        .insert([newCourse])
-        .select()
-        .single();
+        .insert([newCourse]);
 
       if (insertError) throw insertError;
 
@@ -311,36 +308,6 @@ const CourseRegistration: React.FC = () => {
       setAutoSaveStatus({});
     }
   };
-
-  const autoSaveCourse = useCallback(async (courseId: string, updates: Partial<Course>) => {
-    try {
-      setAutoSaveStatus({ [courseId]: 'saving...' });
-      
-      const { error: updateError } = await supabase
-        .from('courses')
-        .update({
-          ...updates,
-          updated_at: new Date().toISOString()
-        })
-        .eq('id', courseId);
-
-      if (updateError) throw updateError;
-
-      setAutoSaveStatus({ [courseId]: 'saved!' });
-      
-      setTimeout(() => {
-        setAutoSaveStatus(prev => {
-          const newState = { ...prev };
-          delete newState[courseId];
-          return newState;
-        });
-      }, 2000);
-      
-    } catch (err: any) {
-      setAutoSaveStatus({ [courseId]: 'save failed' });
-      console.error('Auto-save failed:', err);
-    }
-  }, []);
 
   const handleDeleteCourse = async (course: Course) => {
     if (!confirm(`Are you sure you want to delete "${course.course_name}"? This action cannot be undone.`)) {
@@ -434,7 +401,6 @@ const CourseRegistration: React.FC = () => {
     const value = e.target.value;
     if (value.length <= SYLLABUS_MAX_CHARS) {
       setSyllabus(value);
-      setError('');
     } else {
       setError(`Course outline cannot exceed ${SYLLABUS_MAX_CHARS} characters.`);
       setTimeout(() => setError(''), 3000);
@@ -581,7 +547,7 @@ const CourseRegistration: React.FC = () => {
         {userPlan?.remaining_courses === 0 && (
           <p className="limit-reached-note">
             Course limit reached. <button onClick={() => {
-              setSubscriptionBlockingMessage(`Your ${userPlan.plan_name} plan allows up to ${userPlan.courses_limit} courses. Upgrade to add more!`);
+              setSubscriptionBlockingMessage(`Your ${userPlan?.plan_name} plan allows up to ${userPlan?.courses_limit} courses. Upgrade to add more!`);
               setShowSubscriptionModal(true);
             }}>Upgrade</button> to add more courses.
           </p>
@@ -595,7 +561,7 @@ const CourseRegistration: React.FC = () => {
           <h3>No Courses Yet</h3>
           <p>Add your first course to start practicing with AI-powered exams</p>
           <p className="empty-subtext">
-            Your {userPlan?.plan_name || 'FREE STARTER'} plan allows up to {userPlan?.courses_limit || 1} course{userPlan?.courses_limit !== 1 ? 's' : ''}
+            Your {userPlan?.plan_name} plan allows up to {userPlan?.courses_limit} course{userPlan?.courses_limit !== 1 ? 's' : ''}
           </p>
           <button 
             className="empty-state-btn"
@@ -711,7 +677,7 @@ const CourseRegistration: React.FC = () => {
                     onChange={handleSyllabusChange}
                     placeholder="Enter your course topics separated by commas. Example: Topic 1, Topic 2, Topic 3, Topic 4"
                     className="form-textarea"
-                    rows={4}
+                    rows={6}
                   />
                   <div className={`char-counter ${syllabusCharCount >= SYLLABUS_MAX_CHARS ? 'warning' : ''}`}>
                     <span className="char-count">

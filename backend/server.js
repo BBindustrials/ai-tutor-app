@@ -72,7 +72,7 @@ app.post('/api/verify-payment', async (req, res) => {
         });
       }
 
-      // Get plan details
+      // Get plan details with updated pricing
       const planDetails = getPlanDetails(planId);
       
       // Calculate expiry date
@@ -122,7 +122,7 @@ app.post('/api/verify-payment', async (req, res) => {
 
       console.log('✅ Subscription activated in user_subscriptions:', newSubscription);
 
-      // 3. Update profiles table for compatibility (important for useSubscription hook)
+      // 3. Update profiles table for compatibility
       console.log('Updating profiles table...');
       const { error: updateProfileError } = await supabase
         .from('profiles')
@@ -131,6 +131,7 @@ app.post('/api/verify-payment', async (req, res) => {
           current_exam_attempts: planDetails.examAttempts,
           current_courses: planDetails.courses,
           subscription_expires_at: expiresAt,
+          courses_limit: planDetails.courses,
           updated_at: new Date()
         })
         .eq('id', profileId);
@@ -239,6 +240,7 @@ app.post('/api/activate-free-plan', async (req, res) => {
         current_exam_attempts: examAttempts,
         current_courses: courses,
         subscription_expires_at: null,
+        courses_limit: courses,
         updated_at: new Date()
       })
       .eq('id', profileId);
@@ -260,15 +262,26 @@ app.post('/api/activate-free-plan', async (req, res) => {
   }
 });
 
-// Helper function to get plan details
+// Helper function to get plan details - UPDATED with new pricing
 function getPlanDetails(planId) {
   const plans = {
     exam_boost: { examAttempts: 4, courses: 2, expiryDays: 3 },
     course_master: { examAttempts: 10, courses: 5, expiryDays: 7 },
-    exam_domination: { examAttempts: 20, courses: 10, expiryDays: 20 },
+    exam_domination: { examAttempts: 999999, courses: 10, expiryDays: 30 }, // Unlimited attempts
     free: { examAttempts: 2, courses: 1, expiryDays: null },
   };
   return plans[planId] || plans.free;
+}
+
+// Helper function to get course limit based on plan
+function getCourseLimit(planId) {
+  const limits = {
+    exam_boost: 2,
+    course_master: 5,
+    exam_domination: 10,
+    free: 1,
+  };
+  return limits[planId] || 1;
 }
 
 // Process referral commission
@@ -321,7 +334,7 @@ async function processReferralCommission(newUserId, referralCode, amountPaid) {
       created_at: new Date(),
     });
 
-    console.log(`✅ Commission of ₦${commission} credited to referrer ${referrer.id}`);
+    console.log(`✅ Commission of ₦${commission.toFixed(2)} credited to referrer ${referrer.id}`);
   } catch (error) {
     console.error('Error processing referral:', error);
   }
@@ -357,7 +370,7 @@ async function deductWalletBalance(userId, walletUsed) {
     if (updateError) {
       console.error('Error deducting wallet balance:', updateError);
     } else {
-      console.log(`✅ Wallet deducted: ₦${amountInNaira}. New balance: ₦${newBalance}`);
+      console.log(`✅ Wallet deducted: ₦${amountInNaira.toFixed(2)}. New balance: ₦${newBalance.toFixed(2)}`);
     }
   } catch (error) {
     console.error('Error in deductWalletBalance:', error);
@@ -370,4 +383,5 @@ app.listen(PORT, () => {
   console.log(`📡 Test endpoint: http://localhost:${PORT}/api/test`);
   console.log(`💳 Verify payment endpoint: http://localhost:${PORT}/api/verify-payment`);
   console.log(`🔗 CORS enabled for http://localhost:3000`);
+  console.log(`📊 Plan limits: Exam Boost(4/2/3d), Course Master(10/5/7d), Exam Domination(Unlimited/10/30d)`);
 });

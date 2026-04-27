@@ -1,5 +1,4 @@
-/* SubscriptionPage.css - Complete Version */
-/* ============================================ */
+/* SubscriptionPage.css - Complete Version with All Plans on One Row */
 /* Matching Landing Page Dark Theme with Purple/Gold Gradients */
 
 /* ============================================ */
@@ -25,95 +24,6 @@
 .subscription-container.light {
   background: linear-gradient(135deg, #f5f7fa 0%, #e9ecef 100%) !important;
   color: #1e293b !important;
-}
-
-/* ============================================ */
-/* LOADING & AUTH STATES                        */
-/* ============================================ */
-
-.subscription-loading {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
-  color: #f1f5f9;
-}
-
-.loader {
-  width: 50px;
-  height: 50px;
-  border: 4px solid rgba(139, 92, 246, 0.2);
-  border-top: 4px solid #fbbf24;
-  border-radius: 50%;
-  animation: spin 1s linear infinite;
-  margin-bottom: 20px;
-}
-
-@keyframes spin {
-  to { transform: rotate(360deg); }
-}
-
-.subscription-auth-required {
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
-  padding: 20px;
-}
-
-.auth-card {
-  background: rgba(30, 41, 59, 0.95);
-  backdrop-filter: blur(10px);
-  border-radius: 28px;
-  padding: 50px 40px;
-  text-align: center;
-  max-width: 450px;
-  width: 100%;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: 0 25px 50px rgba(0, 0, 0, 0.3);
-}
-
-.auth-icon {
-  font-size: 64px;
-  margin-bottom: 20px;
-  display: inline-block;
-}
-
-.auth-card h2 {
-  font-size: 28px;
-  font-weight: 800;
-  margin: 0 0 15px;
-  background: linear-gradient(135deg, #fbbf24, #f59e0b);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
-.auth-card p {
-  font-size: 16px;
-  color: #cbd5e1;
-  margin-bottom: 30px;
-  line-height: 1.6;
-}
-
-.btn-login {
-  background: linear-gradient(135deg, #8b5cf6, #6d28d9);
-  color: white;
-  border: none;
-  padding: 14px 32px;
-  border-radius: 40px;
-  font-size: 16px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.3s;
-}
-
-.btn-login:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(139, 92, 246, 0.3);
 }
 
 /* ============================================ */
@@ -162,6 +72,15 @@
   line-height: 1.6;
 }
 
+.light .subscription-header {
+  background: rgba(255, 255, 255, 0.95) !important;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+.light .subscription-header p {
+  color: #64748b !important;
+}
+
 /* ============================================ */
 /* CURRENT SUBSCRIPTION CARD                    */
 /* ============================================ */
@@ -188,6 +107,10 @@
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
 
+.light .card-header {
+  border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+}
+
 .card-icon {
   font-size: 32px;
 }
@@ -197,6 +120,10 @@
   font-weight: 700;
   margin: 0;
   color: #f1f5f9;
+}
+
+.light .card-header h3 {
+  color: #1e293b;
 }
 
 .subscription-status-grid {
@@ -217,6 +144,10 @@
   text-transform: uppercase;
   letter-spacing: 0.5px;
   color: #94a3b8;
+}
+
+.light .status-label {
+  color: #64748b;
 }
 
 .status-value {
@@ -247,6 +178,10 @@
 
 .status-value.plan-exam_domination {
   color: #9b59b6;
+}
+
+.light .status-value {
+  color: #8b5cf6;
 }
 
 /* ============================================ */
@@ -280,6 +215,10 @@
   color: #cbd5e1;
   margin-bottom: 30px;
   line-height: 1.6;
+}
+
+.light .referral-description {
+  color: #64748b;
 }
 
 /* Wallet Balance Card */
@@ -324,6 +263,10 @@
   margin-top: 5px;
 }
 
+.light .wallet-stats {
+  color: #64748b;
+}
+
 .use-wallet-checkbox {
   display: flex;
   align-items: center;
@@ -333,6 +276,10 @@
   background: rgba(255, 255, 255, 0.05);
   border-radius: 12px;
   transition: all 0.2s;
+}
+
+.light .use-wallet-checkbox {
+  background: rgba(0, 0, 0, 0.05);
 }
 
 .use-wallet-checkbox:hover {
@@ -350,6 +297,10 @@
   font-size: 14px;
   font-weight: 500;
   color: #cbd5e1;
+}
+
+.light .use-wallet-checkbox span {
+  color: #475569;
 }
 
 /* Generate Code Button */
@@ -372,12 +323,6 @@
   box-shadow: 0 8px 20px rgba(139, 92, 246, 0.3);
 }
 
-.btn-generate-code:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-  transform: none;
-}
-
 /* Referral Code Display */
 .referral-code-display {
   display: flex;
@@ -388,6 +333,10 @@
   border-radius: 14px;
   margin-bottom: 30px;
   flex-wrap: wrap;
+}
+
+.light .referral-code-display {
+  background: rgba(241, 245, 249, 0.8);
 }
 
 .code-label {
@@ -431,11 +380,19 @@
   border-radius: 20px;
 }
 
+.light .referral-how-it-works {
+  background: rgba(0, 0, 0, 0.03);
+}
+
 .referral-how-it-works h4 {
   font-size: 18px;
   font-weight: 700;
   margin: 0 0 20px;
   color: #fbbf24;
+}
+
+.light .referral-how-it-works h4 {
+  color: #8b5cf6;
 }
 
 .steps {
@@ -452,6 +409,10 @@
   background: rgba(30, 41, 59, 0.6);
   padding: 10px 20px;
   border-radius: 50px;
+}
+
+.light .step {
+  background: rgba(241, 245, 249, 0.8);
 }
 
 .step-number {
@@ -473,6 +434,10 @@
   color: #cbd5e1;
 }
 
+.light .step span:last-child {
+  color: #475569;
+}
+
 .step-arrow {
   font-size: 24px;
   color: #fbbf24;
@@ -483,6 +448,10 @@
   margin-top: 25px;
   padding-top: 25px;
   border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.light .referral-input-group {
+  border-top: 1px solid rgba(0, 0, 0, 0.1);
 }
 
 .referral-toggle {
@@ -531,6 +500,12 @@
   letter-spacing: 1px;
 }
 
+.light .referral-input {
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(139, 92, 246, 0.3);
+  color: #1e293b;
+}
+
 .referral-input:focus {
   outline: none;
   border-color: #8b5cf6;
@@ -566,7 +541,7 @@
 }
 
 /* ============================================ */
-/* PLANS GRID - ALL CARDS ON SAME LEVEL        */
+/* PLANS GRID - ALL 4 PLANS ON ONE ROW          */
 /* ============================================ */
 
 .plans-grid {
@@ -577,8 +552,9 @@
   align-items: stretch;
 }
 
-/* Plan Card */
-.plan-card {
+/* Plan Card - All cards same height */
+.plan-card,
+.free-plan-card {
   background: rgba(30, 41, 59, 0.8) !important;
   border-radius: 28px;
   padding: 30px 25px;
@@ -586,30 +562,36 @@
   cursor: pointer;
   transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  border-top-width: 4px;
-  border-top-style: solid;
   display: flex;
   flex-direction: column;
   text-align: center;
   box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
   height: 100%;
-  min-height: 520px;
+  min-height: 550px;
 }
 
-.plan-card:hover {
+.light .plan-card,
+.light .free-plan-card {
+  background: rgba(255, 255, 255, 0.95) !important;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+.plan-card:hover,
+.free-plan-card:hover {
   transform: translateY(-8px);
   box-shadow: 0 30px 60px rgba(0, 0, 0, 0.3);
   border-color: rgba(139, 92, 246, 0.3);
-  border-top-color: inherit;
 }
 
-.plan-card.selected {
+.plan-card.selected,
+.free-plan-card.selected {
   border: 2px solid #fbbf24;
   transform: translateY(-8px);
   box-shadow: 0 25px 50px rgba(251, 191, 36, 0.2);
 }
 
-.plan-card.current-plan {
+.plan-card.current-plan,
+.free-plan-card.current-plan {
   border: 2px solid #10b981;
   opacity: 0.95;
 }
@@ -633,7 +615,8 @@
 }
 
 /* Plan Icon */
-.plan-icon {
+.plan-icon,
+.free-plan-icon {
   width: 70px;
   height: 70px;
   border-radius: 20px;
@@ -645,12 +628,22 @@
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
 }
 
-/* Plan Name */
-.plan-name {
+.free-plan-icon {
+  background: linear-gradient(135deg, #2ecc71, #27ae60);
+}
+
+/* Plan Name - WHITE TEXT */
+.plan-name,
+.free-plan-card h3 {
   font-size: 22px;
   font-weight: 800;
   margin: 0 0 15px;
-  color: #f1f5f9;
+  color: #ffffff !important;
+}
+
+.light .plan-name,
+.light .free-plan-card h3 {
+  color: #1e293b !important;
 }
 
 /* Plan Price */
@@ -679,6 +672,11 @@
   font-weight: 800;
 }
 
+.price-currency {
+  font-size: 20px;
+  font-weight: 600;
+}
+
 .discount-badge {
   background: rgba(16, 185, 129, 0.2);
   color: #10b981;
@@ -704,6 +702,31 @@
   margin-bottom: 15px;
 }
 
+/* Plan Tagline */
+.plan-tagline {
+  font-size: 13px;
+  color: #cbd5e1;
+  margin-bottom: 20px;
+  line-height: 1.4;
+  font-style: italic;
+}
+
+.light .plan-tagline {
+  color: #64748b;
+}
+
+/* Free Plan Description */
+.free-plan-description {
+  font-size: 13px;
+  color: #cbd5e1;
+  margin-bottom: 20px;
+  line-height: 1.4;
+}
+
+.light .free-plan-description {
+  color: #64748b;
+}
+
 /* Plan Details */
 .plan-details {
   background: rgba(15, 23, 42, 0.5);
@@ -712,11 +735,19 @@
   margin-bottom: 20px;
 }
 
+.light .plan-details {
+  background: rgba(0, 0, 0, 0.03);
+}
+
 .detail-item {
   display: flex;
   justify-content: space-between;
   padding: 10px 0;
   border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.light .detail-item {
+  border-bottom: 1px solid rgba(0, 0, 0, 0.05);
 }
 
 .detail-item:last-child {
@@ -729,14 +760,23 @@
   color: #94a3b8;
 }
 
+.light .detail-label {
+  color: #64748b;
+}
+
 .detail-value {
   font-size: 14px;
   font-weight: 700;
   color: #fbbf24;
 }
 
+.light .detail-value {
+  color: #8b5cf6;
+}
+
 /* Plan Features */
-.plan-features {
+.plan-features,
+.free-plan-features {
   list-style: none;
   padding: 0;
   margin: 0 0 25px;
@@ -744,7 +784,8 @@
   flex: 1;
 }
 
-.plan-features li {
+.plan-features li,
+.free-plan-features span {
   padding: 10px 0;
   color: #cbd5e1;
   font-size: 14px;
@@ -754,15 +795,36 @@
   border-bottom: 1px solid rgba(255, 255, 255, 0.05);
 }
 
-.plan-features li:last-child {
+.light .plan-features li,
+.light .free-plan-features span {
+  color: #475569;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+.plan-features li:last-child,
+.free-plan-features span:last-child {
   border-bottom: none;
 }
 
-.plan-features li::before {
+.plan-features li::before,
+.free-plan-features span::before {
   content: "✓";
   color: #10b981;
   font-weight: 700;
   font-size: 16px;
+}
+
+/* Free Plan Features - special styling */
+.free-plan-features {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.free-plan-features span {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 
 /* Subscribe Button */
@@ -788,16 +850,25 @@
 .subscribe-btn:disabled {
   opacity: 0.6;
   cursor: not-allowed;
-  transform: none;
 }
 
 .free-btn {
-  background: linear-gradient(135deg, #2ecc71, #27ae60) !important;
+  background: linear-gradient(135deg, #2ecc71, #27ae60);
 }
 
 .current-btn {
   background: #94a3b8 !important;
   cursor: default;
+}
+
+/* ============================================ */
+/* FREE PLAN SECTION (Integrated with Grid)     */
+/* ============================================ */
+
+/* The free plan is now part of the plans-grid */
+/* This section is kept for backward compatibility */
+.free-plan-section {
+  display: contents;
 }
 
 /* ============================================ */
@@ -817,6 +888,112 @@
 }
 
 /* ============================================ */
+/* FOOTER / AUTH REQUIRED                       */
+/* ============================================ */
+
+.subscription-footer {
+  text-align: center;
+  margin-top: 60px;
+  padding: 35px;
+  background: rgba(30, 41, 59, 0.5);
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.light .subscription-footer {
+  background: rgba(0, 0, 0, 0.03);
+}
+
+.subscription-footer p {
+  margin: 5px 0;
+  font-size: 14px;
+  color: #94a3b8;
+}
+
+.light .subscription-footer p {
+  color: #64748b;
+}
+
+/* Loading State */
+.subscription-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+  color: #f1f5f9;
+}
+
+.loader {
+  width: 50px;
+  height: 50px;
+  border: 3px solid rgba(139, 92, 246, 0.3);
+  border-radius: 50%;
+  border-top-color: #8b5cf6;
+  animation: spin 1s ease-in-out infinite;
+  margin-bottom: 20px;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Auth Required State */
+.subscription-auth-required {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+  padding: 20px;
+}
+
+.auth-card {
+  background: rgba(30, 41, 59, 0.95);
+  border-radius: 28px;
+  padding: 50px 40px;
+  text-align: center;
+  max-width: 450px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.auth-icon {
+  font-size: 64px;
+  display: block;
+  margin-bottom: 20px;
+}
+
+.auth-card h2 {
+  font-size: 28px;
+  margin: 0 0 15px;
+  color: #f1f5f9;
+}
+
+.auth-card p {
+  color: #94a3b8;
+  margin-bottom: 30px;
+  line-height: 1.6;
+}
+
+.btn-login {
+  padding: 14px 32px;
+  background: linear-gradient(135deg, #8b5cf6, #6d28d9);
+  color: white;
+  border: none;
+  border-radius: 40px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.btn-login:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(139, 92, 246, 0.3);
+}
+
+/* ============================================ */
 /* RESPONSIVE DESIGN                            */
 /* ============================================ */
 
@@ -830,12 +1007,14 @@
     gap: 25px;
   }
   
-  .plan-card {
+  .plan-card,
+  .free-plan-card {
     padding: 25px 20px;
-    min-height: 500px;
+    min-height: 520px;
   }
   
-  .plan-name {
+  .plan-name,
+  .free-plan-card h3 {
     font-size: 20px;
   }
   
@@ -856,7 +1035,8 @@
     gap: 30px;
   }
   
-  .plan-card {
+  .plan-card,
+  .free-plan-card {
     min-height: auto;
   }
   
@@ -898,7 +1078,8 @@
     gap: 25px;
   }
   
-  .plan-card {
+  .plan-card,
+  .free-plan-card {
     padding: 25px;
     min-height: auto;
   }
@@ -943,18 +1124,6 @@
   .step-arrow {
     display: none;
   }
-  
-  .current-subscription-card {
-    padding: 20px;
-  }
-  
-  .card-header h3 {
-    font-size: 18px;
-  }
-  
-  .status-value {
-    font-size: 18px;
-  }
 }
 
 /* Mobile Portrait */
@@ -971,7 +1140,8 @@
     font-size: 13px;
   }
   
-  .plan-name {
+  .plan-name,
+  .free-plan-card h3 {
     font-size: 18px;
   }
   
@@ -980,8 +1150,16 @@
     font-size: 28px;
   }
   
+  .status-value {
+    font-size: 18px;
+  }
+  
   .wallet-amount {
     font-size: 26px;
+  }
+  
+  .card-header h3 {
+    font-size: 18px;
   }
   
   .referral-card {
@@ -1001,28 +1179,8 @@
     font-size: 18px;
   }
   
-  .plan-icon {
-    width: 60px;
-    height: 60px;
-    font-size: 28px;
-  }
-  
-  .plan-details {
-    padding: 12px;
-  }
-  
-  .detail-item {
-    padding: 8px 0;
-  }
-  
-  .plan-features li {
-    padding: 8px 0;
-    font-size: 13px;
-  }
-  
-  .subscribe-btn {
-    padding: 12px;
-    font-size: 14px;
+  .subscription-footer {
+    padding: 25px 20px;
   }
 }
 
@@ -1041,15 +1199,20 @@
   }
 }
 
-.plan-card {
+.plan-card,
+.free-plan-card {
   animation: fadeInUp 0.5s ease-out forwards;
   opacity: 0;
 }
 
-.plan-card:nth-child(1) { animation-delay: 0.05s; }
-.plan-card:nth-child(2) { animation-delay: 0.1s; }
-.plan-card:nth-child(3) { animation-delay: 0.15s; }
-.plan-card:nth-child(4) { animation-delay: 0.2s; }
+.plan-card:nth-child(1),
+.plans-grid > :nth-child(1) { animation-delay: 0.05s; }
+.plan-card:nth-child(2),
+.plans-grid > :nth-child(2) { animation-delay: 0.1s; }
+.plan-card:nth-child(3),
+.plans-grid > :nth-child(3) { animation-delay: 0.15s; }
+.plan-card:nth-child(4),
+.plans-grid > :nth-child(4) { animation-delay: 0.2s; }
 
 /* ============================================ */
 /* SCROLLBAR STYLING                            */
@@ -1071,4 +1234,12 @@
 
 ::-webkit-scrollbar-thumb:hover {
   background: #8b5cf6;
+}
+
+.light ::-webkit-scrollbar-track {
+  background: #e2e8f0;
+}
+
+.light ::-webkit-scrollbar-thumb {
+  background: linear-gradient(135deg, #8b5cf6, #fbbf24);
 }

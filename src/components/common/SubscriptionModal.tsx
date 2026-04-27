@@ -54,10 +54,32 @@ const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
             <h2>Upgrade Required</h2>
             <p className="modal-message">{message || getDefaultMessage()}</p>
             
+            <div className="pricing-summary">
+              <div className="plan-option">
+                <span className="plan-name">⚡ EXAM BOOST</span>
+                <span className="plan-price">₦1,000</span>
+                <span className="plan-duration">3 days • 4 attempts</span>
+              </div>
+              <div className="plan-option">
+                <span className="plan-name">👑 COURSE MASTER</span>
+                <span className="plan-price">₦2,500</span>
+                <span className="plan-duration">7 days • 10 attempts</span>
+              </div>
+              <div className="plan-option featured">
+                <span className="plan-name">🏆 EXAM DOMINATION</span>
+                <span className="plan-price">₦6,000</span>
+                <span className="plan-duration">30 days • Unlimited attempts</span>
+              </div>
+            </div>
+            
             <div className="usage-stats">
               <div className="stat">
                 <span className="stat-label">Free Plan Limits:</span>
                 <span className="stat-value">2 Exam Attempts • 1 Course</span>
+              </div>
+              <div className="stat">
+                <span className="stat-label">Premium Benefits:</span>
+                <span className="stat-value">More attempts • More courses • Priority support</span>
               </div>
             </div>
             
@@ -69,7 +91,7 @@ const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
                 className="btn-primary" 
                 onClick={() => setShowSubscriptionPage(true)}
               >
-                View Plans
+                View All Plans
               </button>
             </div>
             
