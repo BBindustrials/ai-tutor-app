@@ -9,7 +9,8 @@ const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 // Helper to chunk course outline into manageable sections
 const chunkCourseOutline = (outline: string, maxChunkSize: number = 4000): string[] => {
   const chunks: string[] = [];
-  const topics = outline.split(/\n(?=\d+\.|\-|\•)/); // Split by numbered/bulleted topics
+  // FIXED: Removed unnecessary escape characters from regex
+  const topics = outline.split(/\n(?=\d+\.|[-•])/); // Split by numbered/bulleted topics
   
   let currentChunk = '';
   for (const topic of topics) {
