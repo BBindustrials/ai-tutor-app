@@ -167,6 +167,16 @@ class PaystackService {
   }
 }
 
+// Helper function to get API URL based on environment
+const getApiUrl = () => {
+  // Production - Vercel serverless functions
+  if (process.env.NODE_ENV === 'production') {
+    return '/api/subscription';
+  }
+  // Development - local backend
+  return process.env.REACT_APP_API_URL || 'http://localhost:3001/api';
+};
+
 // Separate component that uses the subscription hook
 const SubscriptionContent: React.FC<{ profileId: string }> = ({ profileId }) => {
   const [selectedPlan, setSelectedPlan] = useState<Plan | null>(null);
@@ -318,11 +328,13 @@ const SubscriptionContent: React.FC<{ profileId: string }> = ({ profileId }) => 
     setPaymentError(null);
     
     try {
-      const apiUrl = process.env.REACT_APP_API_URL || 'http://localhost:3001/api';
-      console.log('📡 Sending verification to:', `${apiUrl}/verify-payment`);
+      const apiUrl = getApiUrl();
+      const endpoint = `${apiUrl}/verify-paystack`;
+      
+      console.log('📡 Sending verification to:', endpoint);
       console.log('📦 Payment response:', response);
 
-      const verificationResponse = await fetch(`${apiUrl}/verify-payment`, {
+      const verificationResponse = await fetch(endpoint, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -438,9 +450,10 @@ const SubscriptionContent: React.FC<{ profileId: string }> = ({ profileId }) => 
   const activateFreePlan = async (plan: Plan) => {
     setIsProcessing(true);
     try {
-      const apiUrl = process.env.REACT_APP_API_URL || 'http://localhost:3001/api';
+      const apiUrl = getApiUrl();
+      const endpoint = `${apiUrl}/activate-free-plan`;
       
-      const response = await fetch(`${apiUrl}/activate-free-plan`, {
+      const response = await fetch(endpoint, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
