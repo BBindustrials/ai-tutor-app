@@ -14,20 +14,22 @@ export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS,PATCH,DELETE,POST,PUT');
   res.setHeader('Access-Control-Allow-Headers', 'X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version');
 
+  // Handle preflight OPTIONS request
   if (req.method === 'OPTIONS') {
     res.status(200).end();
     return;
   }
 
+  // Only allow POST method
   if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Method not allowed' });
+    return res.status(405).json({ error: 'Method not allowed. Use POST.' });
   }
 
-  // eslint-disable-next-line no-unused-vars
   const { reference, planId, profileId, referralCode, discountAmount, walletUsed, amount } = req.body;
 
   console.log('📥 Verification request received:', { reference, planId, profileId });
 
+  // Validate required fields
   if (!reference) {
     return res.status(400).json({ error: 'Transaction reference is required' });
   }
@@ -36,17 +38,38 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: 'Profile ID is required' });
   }
 
+  if (!planId) {
+    return res.status(400).json({ error: 'Plan ID is required' });
+  }
+
   try {
     // Verify payment with Paystack API
-    console.log('🔍 Verifying payment with Paystack...');
+    console.log('🔍 Verifying payment with Paystack for reference:', reference);
+    
+    const paystackSecretKey = process.env.PAYSTACK_SECRET_KEY;
+    if (!paystackSecretKey) {
+      console.error('❌ PAYSTACK_SECRET_KEY not found in environment');
+      return res.status(500).json({ error: 'Payment gateway not configured' });
+    }
+    
     const response = await fetch(
       `https://api.paystack.co/transaction/verify/${reference}`,
       {
+        method: 'GET',
         headers: {
-          Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}`,
+          'Authorization': `Bearer ${paystackSecretKey}`,
+          'Content-Type': 'application/json',
         },
       }
     );
+
+    if (!response.ok) {
+      console.error('Paystack API error:', response.status, response.statusText);
+      return res.status(500).json({ 
+        success: false, 
+        error: `Paystack API error: ${response.status}` 
+      });
+    }
 
     const data = await response.json();
     console.log('Paystack verification status:', data.data?.status);
@@ -82,7 +105,7 @@ export default async function handler(req, res) {
         .from('user_subscriptions')
         .update({ 
           status: 'expired',
-          updated_at: new Date()
+          updated_at: new Date().toISOString()
         })
         .eq('profile_id', profileId)
         .eq('status', 'active');
@@ -99,10 +122,10 @@ export default async function handler(req, res) {
           plan_id: planId,
           exam_attempts_remaining: planDetails.examAttempts,
           courses_remaining: planDetails.courses,
-          expires_at: expiresAt,
+          expires_at: expiresAt ? expiresAt.toISOString() : null,
           status: 'active',
-          created_at: new Date(),
-          updated_at: new Date(),
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
         })
         .select()
         .single();
@@ -124,28 +147,38 @@ export default async function handler(req, res) {
           current_plan_id: planId,
           current_exam_attempts: planDetails.examAttempts,
           current_courses: planDetails.courses,
-          subscription_expires_at: expiresAt,
-          updated_at: new Date()
+          subscription_expires_at: expiresAt ? expiresAt.toISOString() : null,
+          updated_at: new Date().toISOString()
         })
         .eq('id', profileId);
 
       if (updateProfileError) {
         console.error('Error updating profile:', updateProfileError);
+      } else {
+        console.log('✅ Profile updated successfully');
       }
 
       // 4. Record transaction
-      await supabase.from('transactions').insert({
-        reference: reference,
-        profile_id: profileId,
-        plan_id: planId,
-        amount: amount ? amount / 100 : data.data.amount / 100,
-        status: 'success',
-        payment_data: data.data,
-        created_at: new Date(),
-      });
+      const { error: transactionError } = await supabase
+        .from('transactions')
+        .insert({
+          reference: reference,
+          profile_id: profileId,
+          plan_id: planId,
+          amount: amount ? amount / 100 : data.data.amount / 100,
+          status: 'success',
+          payment_data: data.data,
+          created_at: new Date().toISOString(),
+        });
+
+      if (transactionError) {
+        console.error('Error recording transaction:', transactionError);
+      } else {
+        console.log('✅ Transaction recorded');
+      }
 
       // 5. Process referral commission if referral code was used
-      if (referralCode && referralCode !== 'none') {
+      if (referralCode && referralCode !== 'none' && referralCode !== null) {
         await processReferralCommission(profileId, referralCode, data.data.amount);
       }
 
@@ -165,7 +198,7 @@ export default async function handler(req, res) {
       console.log('Payment verification failed:', data.data?.status);
       return res.status(400).json({
         success: false,
-        error: 'Payment verification failed. Status: ' + data.data?.status,
+        error: `Payment verification failed. Status: ${data.data?.status || 'Unknown'}`,
       });
     }
   } catch (error) {
@@ -191,6 +224,8 @@ function getPlanDetails(planId) {
 // Process referral commission
 async function processReferralCommission(newUserId, referralCode, amountPaid) {
   try {
+    console.log(`Processing referral commission for code: ${referralCode}`);
+    
     const { data: referrer, error } = await supabase
       .from('profiles')
       .select('id, wallet_balance, total_earnings, total_referrals')
@@ -216,7 +251,7 @@ async function processReferralCommission(newUserId, referralCode, amountPaid) {
         wallet_balance: (referrer.wallet_balance || 0) + commission,
         total_earnings: (referrer.total_earnings || 0) + commission,
         total_referrals: (referrer.total_referrals || 0) + 1,
-        updated_at: new Date(),
+        updated_at: new Date().toISOString(),
       })
       .eq('id', referrer.id);
 
@@ -230,7 +265,7 @@ async function processReferralCommission(newUserId, referralCode, amountPaid) {
       new_user_id: newUserId,
       amount: commission,
       status: 'completed',
-      created_at: new Date(),
+      created_at: new Date().toISOString(),
     });
 
     console.log(`✅ Commission of ₦${commission.toFixed(2)} credited to referrer ${referrer.id}`);
@@ -261,7 +296,7 @@ async function deductWalletBalance(userId, walletUsed) {
       .from('profiles')
       .update({ 
         wallet_balance: newBalance,
-        updated_at: new Date()
+        updated_at: new Date().toISOString()
       })
       .eq('id', userId);
 

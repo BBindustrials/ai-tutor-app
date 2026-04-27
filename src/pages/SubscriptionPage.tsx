@@ -167,11 +167,14 @@ class PaystackService {
   }
 }
 
-// Helper function to get API URL based on environment
+// Helper function to get API URL based on environment - FIXED
 const getApiUrl = () => {
-  // Production - Vercel serverless functions
-  if (process.env.NODE_ENV === 'production') {
-    return '/api/subscription';
+  // Check if we're in the browser
+  if (typeof window !== 'undefined') {
+    // Production - Vercel deployment (not localhost)
+    if (window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
+      return '/api/subscription';
+    }
   }
   // Development - local backend
   return process.env.REACT_APP_API_URL || 'http://localhost:3001/api';
@@ -351,6 +354,14 @@ const SubscriptionContent: React.FC<{ profileId: string }> = ({ profileId }) => 
       });
       
       console.log('📡 Response status:', verificationResponse.status);
+      
+      // Check if response is ok before parsing JSON
+      if (!verificationResponse.ok) {
+        const errorText = await verificationResponse.text();
+        console.error('Error response:', errorText);
+        throw new Error(`Server responded with ${verificationResponse.status}: ${errorText}`);
+      }
+      
       const result = await verificationResponse.json();
       console.log('📡 Response data:', result);
 
@@ -409,6 +420,7 @@ const SubscriptionContent: React.FC<{ profileId: string }> = ({ profileId }) => 
       
       console.log('💳 Initializing payment with reference:', reference);
       console.log('💰 Amount:', finalAmount / 100, 'NGN');
+      console.log('🔑 Using Paystack key:', paystackKey.substring(0, 10) + '...');
       
       paystackService.initializePayment({
         key: paystackKey,
