@@ -1,3 +1,4 @@
+/* eslint-disable no-unused-vars */
 // api/subscription/verify-paystack.js
 import { createClient } from '@supabase/supabase-js';
 

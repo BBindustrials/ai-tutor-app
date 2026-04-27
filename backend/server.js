@@ -28,7 +28,7 @@ app.get('/api/test', (req, res) => {
 });
 
 // Verify payment endpoint
-app.post('/api/verify-payment', async (req, res) => {
+app.post('/api/verify-paystack', async (req, res) => {
   console.log('📥 Received verification request:', req.body);
   
   const { reference, planId, profileId, referralCode, discountAmount, walletUsed, amount } = req.body;
@@ -354,6 +354,6 @@ const PORT = process.env.PORT || 3001;
 app.listen(PORT, () => {
   console.log(`✅ Backend server running on http://localhost:${PORT}`);
   console.log(`📡 Test endpoint: http://localhost:${PORT}/api/test`);
-  console.log(`💳 Verify payment endpoint: http://localhost:${PORT}/api/verify-payment`);
+  console.log(`💳 Verify payment endpoint: http://localhost:${PORT}/api/verify-paystack`);
   console.log(`🔗 CORS enabled for http://localhost:3000`);
 });
