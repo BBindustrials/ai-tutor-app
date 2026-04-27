@@ -23,6 +23,7 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
+  // eslint-disable-next-line no-unused-vars
   const { reference, planId, profileId, referralCode, discountAmount, walletUsed, amount } = req.body;
 
   console.log('📥 Verification request received:', { reference, planId, profileId });
